@@ -712,3 +712,22 @@
 - Rejected: switching the stream to `EventSource`, which cannot send the Bearer header; Hoa's fetch-based reader stays.
 - Validation: frontend ESLint, Prettier and `tsc -b` exit 0 in WSL; Vitest in the WSL mirror `~/lk/frontend` (it hangs on `/mnt/d`): 435 tests in 61 files pass. The page tests reach the polling fallback (their fake stream is not `text/event-stream`); the SSE reader is covered only by `verdict-events.test.ts`. CI on merge commit 7c0312f: https://github.com/tkob-team/LeeTKOB/actions/runs/46171234876 (7/7 pass).
 - Incident: the first copy to the WSL mirror ran as `rsync -a --delete / /` because `wsl.exe` expanded `$S`/`$D` to empty strings before the inner bash ran. It was stopped within about three minutes. Source and destination were the same tree, so no existing file was replaced, and the WSL root and the repository were checked intact afterwards. Later runs used a script file that checks both paths before syncing.
+
+## 2026-12-01 - T127 human review gate storage contract (B, Hoa)
+
+- Tool: OpenAI Codex with the mattpocock-skills code-review and PR references.
+- Asked for: verify whether T127 was complete, finish any missing work and open its pull request.
+- Kept: the counted-submission rule from FAQ-02, the existing read-only review queue, PostgreSQL as
+  the storage boundary and the rule that students see no checker finding before publication.
+- Changed: added the human-gate contract and V6 migration. The migration persists queue membership,
+  a private pass-sampling seed, append-only TA review events and irreversible lab publication. It
+  also keeps queue flags consistent when the checker changes a proposal before sampling. Migration
+  tests cover queue transitions, evidence constraints, append-only audit and paired publication
+  columns.
+- Rejected: selecting pass samples by insertion order, rewriting checker proposals when a TA reviews
+  them, allowing audit events to be edited or deleted, and including unfinished T120/T125 API or UI
+  work in the T127 pull request.
+- Validation: the new queue-transition test failed against the first trigger because a changed pass
+  stayed queued. A second regression test showed that both publication columns could still be
+  cleared together. After both trigger fixes, all seven T127 migration tests passed on PostgreSQL
+  17 through Testcontainers. Full repository gate results are recorded in the pull request.
