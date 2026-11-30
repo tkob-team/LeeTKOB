@@ -212,9 +212,19 @@ scripts/marking-proxy-check.sh eval/dev out/marking-dev -- --no-fallback
 node eval/dev/eval.mjs --data eval/dev --predictions out/marking-dev/predictions.jsonl
 ```
 
-Time and cost: <!-- T116: filled in from the committed marking run --> the dev set has 47
-semantic pairs (one model call each); at `GEMINI_RPM=15` the calls take about 3.2 minutes.
-Estimated cost at paid-tier prices: 47 × USD 0.00047 = USD 0.022 (Free tier: USD 0). A
+Measured on 2026-12-01 with this script and `--no-fallback`
+([eval/runs/2026-12-01-marking-image/](eval/runs/2026-12-01-marking-image/), key from Google
+project `leetkob-pa4-marking`, value not in the repository):
+
+| Set | Pairs | Model calls | Run time | Estimated cost | `eval.mjs` |
+| --- | --- | --- | --- | --- | --- |
+| `eval/dev` | 102 | 47, all answered | 202 s | USD 0.022 | exit 0: 0 wrongful, recall 37/37, 0 unsure |
+| `eval/own` | 14 | 5, all answered | 18 s | USD 0.0024 | exit 0: 0 wrongful, recall 8/8, 0 unsure |
+
+Run time is the checker container only (proxy start and image build excluded); at
+`GEMINI_RPM=15` it is mostly pacing (one call every 4 s). Cost uses the paid-tier prices
+below (average 945 input and 78 output tokens per call). The `--network none -e MODEL_OFF=1`
+run on `eval/dev` takes 1 s and makes no call (0 wrongful, 47 semantic pairs `unsure`). A
 held-out set that would need more than 1200 s of calls (about 300 semantic pairs at 15 RPM)
 ends with the rest `unsure`.
 
