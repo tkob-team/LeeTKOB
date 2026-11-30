@@ -366,6 +366,34 @@ class ReviewQueueContractTest {
         .andExpect(jsonPath("$.items[0].constraints[1].review").isEmpty());
   }
 
+  @Test
+  void undecidedQueuedSubmissionComesBeforeReviewedQueuedSubmissionAcrossPages() throws Exception {
+    final UUID reviewed = submission(alice, 6000);
+    finish(reviewed, "AC");
+    finding(
+        reviewed, "C1", "violation", "hard_rule", "[{\"line\": 3, \"text\": \"sort(a);\"}]", null);
+    final UUID pending = submission(bob, 5000);
+    finish(pending, "AC");
+    finding(pending, "C1", "unsure", "guardrail", "[]", "timeout");
+    jdbc.sql(
+            """
+            insert into finding_reviews
+              (id, submission_id, constraint_code, reviewer_id, decision, proposed_verdict,
+               final_verdict, evidence, reason)
+            values (?, ?, 'C1', ?, 'accept', 'violation', 'violation',
+                    '[{"line":3,"text":"sort(a);"}]', 'Confirmed')
+            """)
+        .params(UUID.randomUUID(), reviewed, ta)
+        .update();
+
+    mvc.perform(get(PATH, lab).param("size", "1").with(actor(ta, "TA")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.pendingReviews").value(1))
+        .andExpect(jsonPath("$.totalPages").value(2))
+        .andExpect(jsonPath("$.items[0].submissionId").value(pending.toString()))
+        .andExpect(jsonPath("$.items[0].constraints[0].review").isEmpty());
+  }
+
   private UUID user(String role, String displayName) {
     UUID id = UUID.randomUUID();
     jdbc.sql("insert into users (id, role, display_name) values (?, ?, ?)")

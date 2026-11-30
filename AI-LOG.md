@@ -13,6 +13,7 @@
   - Extended `SubmissionRepository` to expose `published` and `score` on `GET /student/labs` and `publishedAt`, `score`, `deductions` on `GET /labs/{labId}/submissions/{submissionId}` only when `counted` and published.
   - Completed `ReviewQueuePage.tsx` (pending count, `Cần duyệt`/`Tất cả` filter defaulting to `Cần duyệt` after sampling, `accept`/`reject`/`change` form with accessible validation, Escape/`Đóng` focus restoration, lock reasons, `ConfirmDialog` for publish, double-submit guard) and `StudentLabPage.tsx`/`SubmitJudgePage.tsx` for post-publish student results.
   - Updated one existing assertion in `frontend/src/features/review-queue/ReviewQueuePage.test.tsx` (replacing `queryByRole('button', { name: /công bố/i })).not.toBeInTheDocument()` with `getByRole('button', { name: 'Công bố điểm' })).toBeDisabled()`) because T120 intentionally adds the TA Publish button to the review queue UI.
+  - OpenAI Codex follow-up review fixed three issues before approval: unresolved submissions now sort ahead of reviewed queued submissions across pages; saving a decision refetches canonical server state before opening the next pending row, preserving concurrent TA updates; filter and decision toggles use secondary pressed styling so each screen area keeps one primary action. The review queue contract is now 1.3.1.
 - **Rejected:**
   - Rewriting checker proposals in `findings`: rejected to preserve checker ownership and auditability.
   - Allowing `POST /labs/{labId}/publish` while any queued finding is undecided or before sampling completes: rejected with 409 `review-incomplete` and `pendingReviews`.
@@ -22,6 +23,7 @@
 - **Validation:**
   - Red-phase failures observed before implementation: `HumanGateContractTest` failed 4/7 (missing `pendingReviews` on 409 `review-incomplete`, unqueued `pass` review returning 200 instead of 400, invalid evidence line returning 200 instead of 400); `StudentResultContractTest` failed 4/4 before `SubmissionRepository` changes; `ReviewQueuePage.gate.test.tsx` failed 6/6 and `StudentLabPage.result.test.tsx` failed 2/3 before UI implementation.
   - Final local gates: backend `171` tests run (`159` passed, `12` skipped), `checkstyle:check` and `spotless:check` and `test-compile` passed; checker `105` pytest passed, `ruff check`, `ruff format --check`, and `mypy --strict` passed; frontend `445` vitest tests (`63` files) passed, `lint`, `format:check`, and `typecheck` passed. No manual VM or browser verification was performed in this session.
+  - Follow-up local gates: backend `172` tests run (`160` passed, `12` skipped), checker `105` tests passed, and frontend `447` tests in `63` files passed. Checkstyle, Spotless, Ruff, Prettier, mypy, TypeScript, ESLint, and `git diff --check` passed. No VM or browser verification was performed.
 
 ## 2026-11-28 - T89: PA#3 work summary (C, Hoang)
 

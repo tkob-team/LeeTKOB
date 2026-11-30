@@ -1,6 +1,6 @@
 # Contract: `GET /labs/{labId}/review-queue`
 
-Status: 1.3.0 (PA#04). Source of truth for this endpoint: code and tests must follow this file. Product rules come from the FAQ (FAQ-02 counted submission, FAQ-08 what students see, FAQ-09 unsure) and [PA3 data boundaries](pa3-boundaries.md) (who writes `findings`).
+Status: 1.3.1 (PA#04). Source of truth for this endpoint: code and tests must follow this file. Product rules come from the FAQ (FAQ-02 counted submission, FAQ-08 what students see, FAQ-09 unsure) and [PA3 data boundaries](pa3-boundaries.md) (who writes `findings`).
 
 The TA review queue lists, for one lab, the counted submission of every student with the
 checker's verdict for each constraint, so a TA can review violations and unsure verdicts
@@ -161,11 +161,13 @@ Every error is `application/problem+json` with `type`, `title`, `status`, `detai
 
 ## 5. Paging and order
 
-Items are ordered by `counted` (true first), then `needsReview` (true first), then
-`submittedAt`, then `submissionId`. Paging applies after ordering, so every counted submission
-comes before every earlier one, and among each group every item that needs review comes before
-every item that does not, across pages. Without `includeEarlier` all items are counted and the
-order is the 1.0.0 order. A page past the end returns 200 with an empty `items` list.
+Items are ordered by `counted` (true first), then by whether they contain a queued finding with no
+TA review event (pending first), then `submittedAt`, then `submissionId`. Paging applies after
+ordering, so every counted submission comes before every earlier one and unresolved work remains
+ahead of submissions whose queued findings already have decisions, across pages. The response
+field `needsReview` continues to describe queue membership, including findings that already have a
+decision; `review` distinguishes decided from pending findings. Without `includeEarlier` all items
+are counted. A page past the end returns 200 with an empty `items` list.
 
 ## 6. Data the contract assumes
 
@@ -186,6 +188,7 @@ The rules of [the intake contract](post-labs-submissions.md#7-changing-this-cont
 | 1.1.0   | Optional `includeEarlier` query parameter; `items[].counted`; order by `counted` first. Default response unchanged apart from the new `counted: true` field. Requested after the PA#3 walkthrough (docs/pa3/walkthrough.md, issue 5). |
 | 1.2.0   | `needsReview` follows persisted queue membership, including sampled passes; added `sampledForReview` for the TA label (T125).                                                                                                         |
 | 1.3.0   | Added `publishedAt`, `reviewSampled`, `pendingReviews` and `items[].constraints[].review` (latest TA decision) for the TA review and publish UI (T120).                                                                               |
+| 1.3.1   | Orders submissions with undecided queued findings before submissions whose queued findings already have TA decisions, so pending work remains reachable across pages (T120).                                                |
 
 ## 8. Contract tests this file requires
 
@@ -204,11 +207,12 @@ The rules of [the intake contract](post-labs-submissions.md#7-changing-this-cont
 | `includeEarlierAddsEarlierAcSubmissionsAfterCountedOnes`     | Section 3 rule 6: earlier AC submissions with findings and `counted: false`, after every counted one; non-AC and late submissions excluded; default and `includeEarlier=false` unchanged. |
 | `oneStudentWithThreeAcSubmissionsHasOneCountedAndTwoEarlier` | One student, three AC submissions: one `counted: true`, two `counted: false`; a TA of another class still gets 404 `lab-not-found`.                                                       |
 | `invalidIncludeEarlierIsRejected`                            | Section 2: 400 `invalid-request` for values other than `true`/`false`.                                                                                                                    |
+| `undecidedQueuedSubmissionComesBeforeReviewedQueuedSubmissionAcrossPages` | Section 5: an undecided queued submission stays ahead of a reviewed queued submission across page boundaries.                                                            |
 
 ## 9. Scope
 
-- **No publish and no grade change.** This endpoint and the review screen have no action to
-  publish, accept, reject or change a deduction. Those are later contracts.
+- **This endpoint is read-only.** Review decisions and publication use the write interfaces in
+  [human-gate.md](human-gate.md); this endpoint only returns their current state.
 - **Students never receive findings.** No student endpoint returns findings, verdicts of the
   checker, evidence or deductions before publication. FAQ-08: "Trước khi công bố: không. Sinh
   viên chỉ thấy kết quả chấm test (FAQ-02). Kết quả của cả luật cứng lẫn mô hình đều ẩn." The

@@ -142,6 +142,7 @@ function LabReviewQueue({ labId }: { labId: string }) {
   const [queue, setQueue] = useState<QueueResponse>();
   const [problem, setProblem] = useState<ProblemDetails>();
   const [selectedId, setSelectedId] = useState<string>();
+  const [refreshVersion, setRefreshVersion] = useState(0);
   const [filterChoice, setFilterChoice] = useState<FilterMode | null>(null);
   const [confirmPublish, setConfirmPublish] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -149,6 +150,7 @@ function LabReviewQueue({ labId }: { labId: string }) {
   const publishingRef = useRef(false);
   const openerRef = useRef<HTMLElement | null>(null);
   const restoreFocusRef = useRef(false);
+  const openFirstPendingAfterRefreshRef = useRef(false);
   const context = useQueueContext(labId);
   const lab = context?.lab;
   const classroom = context?.classroom;
@@ -164,6 +166,10 @@ function LabReviewQueue({ labId }: { labId: string }) {
         const next = await api.request<QueueResponse>(path, { signal: abort.signal });
         if (abort.signal.aborted) return;
         setQueue(next);
+        if (openFirstPendingAfterRefreshRef.current) {
+          openFirstPendingAfterRefreshRef.current = false;
+          setSelectedId(toRows(next.items).find(isRowPendingReview)?.id);
+        }
         setProblem(undefined);
       } catch (cause) {
         if (abort.signal.aborted) return;
@@ -179,7 +185,7 @@ function LabReviewQueue({ labId }: { labId: string }) {
       abort.abort();
       window.clearTimeout(timer);
     };
-  }, [labId, page, token]);
+  }, [labId, page, refreshVersion, token]);
 
   useLayoutEffect(() => {
     if (!selectedId && restoreFocusRef.current) {
@@ -214,15 +220,16 @@ function LabReviewQueue({ labId }: { labId: string }) {
   };
 
   const handleReviewed = (reviewedRow: QueueRow, saved: FindingReview) => {
-    if (!queue) return;
-    const nextQueue = applySavedReview(queue, reviewedRow, saved);
-    setQueue(nextQueue);
-    const nextPending = toRows(nextQueue.items).filter(isRowPendingReview);
-    const nextRow = nextPending.find((r) => r.id !== reviewedRow.id);
-    if (nextRow) {
-      setSelectedId(nextRow.id);
+    setQueue((previous) => {
+      if (!previous) return previous;
+      return applySavedReview(previous, reviewedRow, saved);
+    });
+    setSelectedId(undefined);
+    openFirstPendingAfterRefreshRef.current = true;
+    if (page === 0) {
+      setRefreshVersion((version) => version + 1);
     } else {
-      setSelectedId(undefined);
+      setPage(0);
     }
   };
 
@@ -301,7 +308,7 @@ function LabReviewQueue({ labId }: { labId: string }) {
           </span>
           <div role="group" aria-label="Bộ lọc hàng chờ" className="lk-row">
             <Button
-              variant={effectiveFilter === 'pending' ? 'primary' : 'secondary'}
+              variant="secondary"
               aria-pressed={effectiveFilter === 'pending'}
               onClick={() => {
                 setFilterChoice('pending');
@@ -310,7 +317,7 @@ function LabReviewQueue({ labId }: { labId: string }) {
               Cần duyệt
             </Button>
             <Button
-              variant={effectiveFilter === 'all' ? 'primary' : 'secondary'}
+              variant="secondary"
               aria-pressed={effectiveFilter === 'all'}
               onClick={() => {
                 setFilterChoice('all');
@@ -688,7 +695,7 @@ function FindingPanel({
           <div className="lk-row" role="group" aria-label="Hành động duyệt">
             <Button
               type="button"
-              variant={decision === 'accept' ? 'primary' : 'secondary'}
+              variant="secondary"
               disabled={isUnsure || saving}
               aria-pressed={decision === 'accept'}
               onClick={() => {
@@ -699,7 +706,7 @@ function FindingPanel({
             </Button>
             <Button
               type="button"
-              variant={decision === 'reject' ? 'primary' : 'secondary'}
+              variant="secondary"
               disabled={isUnsure || saving}
               aria-pressed={decision === 'reject'}
               onClick={() => {
@@ -710,7 +717,7 @@ function FindingPanel({
             </Button>
             <Button
               type="button"
-              variant={decision === 'change' ? 'primary' : 'secondary'}
+              variant="secondary"
               disabled={saving}
               aria-pressed={decision === 'change'}
               onClick={() => {

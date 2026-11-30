@@ -71,7 +71,11 @@ class ReviewQueueRepository {
           select 1 from findings f
           join lab_constraints lc on lc.lab_id = :lab and lc.code = f.constraint_code
           where f.submission_id = c.id and f.queued_for_review
-        ) as needs_review
+            and not exists (
+              select 1 from finding_reviews r
+              where r.submission_id = f.submission_id
+                and r.constraint_code = f.constraint_code)
+        ) as has_pending_review
         from counted c
       )
       """;
@@ -81,7 +85,7 @@ class ReviewQueueRepository {
       """
       , paged as (
         select * from ranked
-        order by counted desc, needs_review desc, submitted_at, id
+        order by counted desc, has_pending_review desc, submitted_at, id
         limit :size offset :offset
       )
       select p.id, p.counted, p.student_id, u.display_name, p.submitted_at,
@@ -109,7 +113,7 @@ class ReviewQueueRepository {
         order by r.reviewed_at desc, r.id desc
         limit 1
       ) lr on true
-      order by p.counted desc, p.needs_review desc, p.submitted_at, p.id, lc.ordinal, lc.code
+      order by p.counted desc, p.has_pending_review desc, p.submitted_at, p.id, lc.ordinal, lc.code
       """;
 
   private final JdbcClient jdbc;

@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiProblemError, type ApiClient } from '../../api/client';
 import { AuthContext, type AuthState } from '../../app/auth-context';
-import type { ReviewItem, ReviewQueuePage as QueueResponse } from './review-queue';
+import type { FindingReview, ReviewItem, ReviewQueuePage as QueueResponse } from './review-queue';
 import { ReviewQueuePage } from './ReviewQueuePage';
 
 const { request } = vi.hoisted(() => ({ request: vi.fn<ApiClient['request']>() }));
@@ -121,7 +121,7 @@ function makeQueue(overrides: Partial<QueueResponse> = {}): QueueResponse {
 }
 
 function setupApi(
-  queueResponse: QueueResponse,
+  queueResponse: QueueResponse | (() => QueueResponse),
   handler?: (url: string, init?: RequestInit) => Promise<unknown>,
 ) {
   request.mockImplementation((url, init) => {
@@ -144,7 +144,7 @@ function setupApi(
       return Promise.resolve({ id: 'class-1', name: 'CTDL' });
     }
     if (url.startsWith(`/labs/${labId}/review-queue`)) {
-      return Promise.resolve(queueResponse);
+      return Promise.resolve(typeof queueResponse === 'function' ? queueResponse() : queueResponse);
     }
     if (handler) return handler(url, init);
     return Promise.reject(new Error(`Unexpected request: ${url}`));
@@ -228,23 +228,47 @@ describe('ReviewQueuePage gate & publish', () => {
   });
 
   it('validates reason & evidence, submits review in-place, decrements pending count, and advances to next pending item', async () => {
-    setupApi(makeQueue(), (url) => {
-      if (url === `/labs/${labId}/findings/${sub1}/C1/review`) {
-        return Promise.resolve({
-          id: 'rev-1',
-          submissionId: sub1,
-          constraintCode: 'C1',
-          reviewerId: 'ta-1',
-          decision: 'accept',
-          proposedVerdict: 'violation',
-          finalVerdict: 'violation',
-          evidence: [{ line: 12, text: 'std::sort(a, a + n);' }],
-          reason: 'Confirmed violation',
-          reviewedAt: '2026-11-10T04:00:00.000Z',
-        });
-      }
-      return Promise.reject(new Error(`Unexpected ${url}`));
-    });
+    let currentQueue = makeQueue();
+    setupApi(
+      () => currentQueue,
+      (url) => {
+        if (url === `/labs/${labId}/findings/${sub1}/C1/review`) {
+          const saved: FindingReview & {
+            submissionId: string;
+            constraintCode: string;
+            reviewerId: string;
+            proposedVerdict: string;
+          } = {
+            id: 'rev-1',
+            submissionId: sub1,
+            constraintCode: 'C1',
+            reviewerId: 'ta-1',
+            decision: 'accept',
+            proposedVerdict: 'violation',
+            finalVerdict: 'violation',
+            evidence: [{ line: 12, text: 'std::sort(a, a + n);' }],
+            reason: 'Confirmed violation',
+            reviewedAt: '2026-11-10T04:00:00.000Z',
+          };
+          currentQueue = {
+            ...currentQueue,
+            pendingReviews: 2,
+            items: currentQueue.items.map((item) =>
+              item.submissionId === sub1
+                ? {
+                    ...item,
+                    constraints: item.constraints.map((constraint) =>
+                      constraint.code === 'C1' ? { ...constraint, review: saved } : constraint,
+                    ),
+                  }
+                : item,
+            ),
+          };
+          return Promise.resolve(saved);
+        }
+        return Promise.reject(new Error(`Unexpected ${url}`));
+      },
+    );
     renderPage();
 
     const sub1Block = await screen.findByLabelText(`Bài nộp ${sub1.slice(0, 8)}`);
@@ -274,6 +298,160 @@ describe('ReviewQueuePage gate & publish', () => {
     expect(
       await screen.findByRole('complementary', { name: new RegExp(`${sub1.slice(0, 8)}.*C2`) }),
     ).toBeInTheDocument();
+  });
+
+  it('refetches the canonical queue after save and preserves a concurrent TA review', async () => {
+    const initial = makeQueue();
+    const ownReview = {
+      id: 'rev-own',
+      decision: 'accept' as const,
+      finalVerdict: 'violation' as const,
+      evidence: [{ line: 12, text: 'std::sort(a, a + n);' }],
+      reason: 'Confirmed violation',
+      reviewedAt: '2026-11-10T04:00:00.000Z',
+    };
+    const otherReview = {
+      id: 'rev-other',
+      decision: 'accept' as const,
+      finalVerdict: 'pass' as const,
+      evidence: [],
+      reason: 'Confirmed pass',
+      reviewedAt: '2026-11-10T04:00:01.000Z',
+    };
+    const canonical = makeQueue({
+      pendingReviews: 1,
+      items: initial.items.map((item) => ({
+        ...item,
+        constraints: item.constraints.map((constraint) => {
+          if (item.submissionId === sub1 && constraint.code === 'C1') {
+            return { ...constraint, review: ownReview };
+          }
+          if (item.submissionId === sub2 && constraint.code === 'C1') {
+            return { ...constraint, review: otherReview };
+          }
+          return constraint;
+        }),
+      })),
+    });
+    let queueReads = 0;
+    setupApi(
+      () => {
+        queueReads += 1;
+        return queueReads === 1 ? initial : canonical;
+      },
+      (url) => {
+        if (url === `/labs/${labId}/findings/${sub1}/C1/review`) {
+          return Promise.resolve({
+            ...ownReview,
+            submissionId: sub1,
+            constraintCode: 'C1',
+            reviewerId: 'ta-1',
+            proposedVerdict: 'violation',
+          });
+        }
+        return Promise.reject(new Error(`Unexpected ${url}`));
+      },
+    );
+    renderPage();
+
+    const sub1Block = await screen.findByLabelText(`Bài nộp ${sub1.slice(0, 8)}`);
+    const row = within(sub1Block).getAllByRole('row')[1];
+    if (!row) throw new Error('Expected first pending row');
+    fireEvent.click(row);
+    const panel = await screen.findByRole('complementary', {
+      name: new RegExp(`${sub1.slice(0, 8)}.*C1`),
+    });
+    fireEvent.change(within(panel).getByLabelText(/lý do duyệt/i), {
+      target: { value: ownReview.reason },
+    });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Lưu quyết định' }));
+
+    expect(await screen.findByText('1 mục chưa duyệt')).toBeInTheDocument();
+    expect(queueReads).toBeGreaterThanOrEqual(2);
+    expect(
+      await screen.findByRole('complementary', { name: new RegExp(`${sub1.slice(0, 8)}.*C2`) }),
+    ).toBeInTheDocument();
+  });
+
+  it('reloads the first pending page and opens its first row after the current page is complete', async () => {
+    const items = makeItems();
+    const firstItem = items[0];
+    const nextItem = items[1];
+    const firstFinding = firstItem?.constraints[0];
+    const nextFinding = nextItem?.constraints[0];
+    if (!firstItem || !nextItem || !firstFinding || !nextFinding) {
+      throw new Error('Expected two review queue fixtures');
+    }
+    const firstPageItem = {
+      ...firstItem,
+      constraints: [firstFinding],
+    };
+    const nextPageItem = {
+      ...nextItem,
+      constraints: [nextFinding],
+    };
+    const firstPage = makeQueue({
+      pendingReviews: 2,
+      totalItems: 21,
+      totalPages: 2,
+      items: [firstPageItem],
+    });
+    const refreshedFirstPage = makeQueue({
+      pendingReviews: 1,
+      totalItems: 21,
+      totalPages: 2,
+      items: [nextPageItem],
+    });
+    const savedReview = {
+      id: 'rev-page',
+      submissionId: sub1,
+      constraintCode: 'C1',
+      reviewerId: 'ta-1',
+      decision: 'accept' as const,
+      proposedVerdict: 'violation' as const,
+      finalVerdict: 'violation' as const,
+      evidence: [{ line: 12, text: 'std::sort(a, a + n);' }],
+      reason: 'Confirmed violation',
+      reviewedAt: '2026-11-10T04:00:00.000Z',
+    };
+    let queueReads = 0;
+    const queueUrls: string[] = [];
+    setupApi(
+      () => {
+        queueReads += 1;
+        return queueReads === 1 ? firstPage : refreshedFirstPage;
+      },
+      (url) => {
+        if (url === `/labs/${labId}/findings/${sub1}/C1/review`) {
+          return Promise.resolve(savedReview);
+        }
+        return Promise.reject(new Error(`Unexpected ${url}`));
+      },
+    );
+    const implementation = request.getMockImplementation();
+    if (!implementation) throw new Error('Expected API mock implementation');
+    request.mockImplementation((url, init) => {
+      if (url.startsWith(`/labs/${labId}/review-queue`)) queueUrls.push(url);
+      return implementation(url, init);
+    });
+    renderPage();
+
+    const block = await screen.findByLabelText(`Bài nộp ${sub1.slice(0, 8)}`);
+    const row = within(block).getAllByRole('row')[1];
+    if (!row) throw new Error('Expected pending row');
+    fireEvent.click(row);
+    const panel = await screen.findByRole('complementary', {
+      name: new RegExp(`${sub1.slice(0, 8)}.*C1`),
+    });
+    fireEvent.change(within(panel).getByLabelText(/lý do duyệt/i), {
+      target: { value: savedReview.reason },
+    });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Lưu quyết định' }));
+
+    expect(
+      await screen.findByRole('complementary', { name: new RegExp(`${sub2.slice(0, 8)}.*C1`) }),
+    ).toBeInTheDocument();
+    expect(queueUrls.some((url) => url.includes('page=1'))).toBe(false);
   });
 
   it('requires concrete verdict for unsure and evidence when rejecting sampled pass to violation', async () => {
