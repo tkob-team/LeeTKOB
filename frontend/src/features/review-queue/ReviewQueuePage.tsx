@@ -181,7 +181,8 @@ function LabReviewQueue({ labId }: { labId: string }) {
             {queue?.provisional
               ? 'Tạm tính: lab chưa hết hạn, hàng chờ đổi khi sinh viên nộp lại.'
               : 'Bài được tính là bài nộp cuối cùng trước hạn của mỗi sinh viên.'}{' '}
-            Tự làm mới mỗi 15 giây. Bài cần duyệt (violation, unsure) xếp trước.
+            Tự làm mới mỗi 15 giây. Bài cần duyệt (violation, unsure và pass được lấy mẫu) xếp
+            trước.
           </p>
         )}
       </header>

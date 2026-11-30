@@ -125,7 +125,8 @@ class ReviewQueueController {
         "evidence", row.evidence() == null ? List.of() : json.readValue(row.evidence(), EVIDENCE));
     constraint.put("reason", verdict == null ? null : row.reason());
     constraint.put("unsureCause", row.unsureCause());
-    constraint.put("needsReview", "violation".equals(verdict) || "unsure".equals(verdict));
+    constraint.put("needsReview", row.queuedForReview());
+    constraint.put("sampledForReview", row.sampledForReview());
     return constraint;
   }
 

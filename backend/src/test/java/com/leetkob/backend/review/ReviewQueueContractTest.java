@@ -186,6 +186,33 @@ class ReviewQueueContractTest {
   }
 
   @Test
+  void sampledPassIsMarkedAndQueuedForReview() throws Exception {
+    UUID sampled = submission(alice, 7000);
+    finish(sampled, "AC");
+    finding(sampled, "C1", "pass", "hard_rule", "[]", null);
+    finding(sampled, "C2", "pass", "model", "[]", null);
+    jdbc.sql(
+            """
+            update findings
+            set queued_for_review = true, sampled_for_review = true
+            where submission_id = ? and constraint_code = 'C1'
+            """)
+        .param(sampled)
+        .update();
+
+    mvc.perform(get(PATH, lab).with(actor(ta, "TA")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items[0].needsReview").value(true))
+        .andExpect(jsonPath("$.items[0].constraints[0].code").value("C1"))
+        .andExpect(jsonPath("$.items[0].constraints[0].verdict").value("pass"))
+        .andExpect(jsonPath("$.items[0].constraints[0].needsReview").value(true))
+        .andExpect(jsonPath("$.items[0].constraints[0].sampledForReview").value(true))
+        .andExpect(jsonPath("$.items[0].constraints[1].code").value("C2"))
+        .andExpect(jsonPath("$.items[0].constraints[1].needsReview").value(false))
+        .andExpect(jsonPath("$.items[0].constraints[1].sampledForReview").value(false));
+  }
+
+  @Test
   void submissionWithoutAllFindingsIsReviewing() throws Exception {
     UUID accepted = submission(alice, 7000);
     finish(accepted, "AC");

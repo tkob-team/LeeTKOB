@@ -27,6 +27,7 @@
 - **Rejected.** Waiting longer in the existing assertion would hide the brief mismatch in the UI. The fix updates the title before paint.
 
 ## 2026-11-04 — Scaffold repo: Spring Boot backend, Python checker, make checks (A)
+
 - Attribution: the tracker Overview sheet maps A to Hiep; the original author label is retained.
 - Tool: Claude Code (Claude Opus 5.5)
 - Asked for: scaffold backend/ and checker/ with one make target each for lint, format-check, typecheck, test; no business code.
@@ -36,6 +37,7 @@
 - By hand: installed JDK 25 and uv in WSL, ran the four make targets (exit 0), read the four deliberate-failure runs (exit 2 each).
 
 ## 2026-11-09 — T05: local environment and four make checks (Hoang)
+
 - Tool: Codex.
 - Asked for: complete T05 by preparing the local environment and running all four make targets; review tasks are out of scope.
 - Environment: native macOS arm64, JDK 25.0.5.0.3, uv 0.13.7, Python 3.12.16, Docker Desktop 4.98.0 / Engine 29.9.2, GNU Make 3.81. This was not a WSL run.
@@ -46,6 +48,7 @@
 - Reproduction: keep Docker Desktop running, set `JAVA_HOME` to the installed JDK 25 and prepend its `bin` directory to PATH, then run the four commands from the repository root.
 
 ## 2026-11-10 — T02: five CI quality checks (Hoang)
+
 - Tool: Codex.
 - Asked for: implement T02 with five CI jobs, the same four Makefile commands as local development, pull-request runs, and `pa*` tag runs.
 - Changed: added `.github/workflows/ci.yml` and a shared toolchain setup action. The jobs are `lint`, `format-check`, `typecheck`, `test`, and `secrets`. Added main push/manual triggers, read-only token permissions, job timeouts, and cancellation of superseded runs. Documented the workflow and corrected the README's Java 21 label to match JDK 25.
@@ -54,6 +57,7 @@
 - Validation: local checks passed during T05 on the unchanged application source. actionlint 1.7.12 passed; Gitleaks 8.30.1 found no secrets in the full Git history or working directory. Both validation binaries were verified against their release checksums. GitHub Actions run evidence will be recorded after execution; this entry does not claim a passing remote run yet.
 
 ## 2026-11-10 — T03: main branch ruleset (Hoang)
+
 - Tool: Claude Code (Claude Sonnet 5.5), run in Hoang's session.
 - Prompts: "start T03: set up the main ruleset"; "I have opened chrome extension, please complete T03"; "yes" to opening the evidence PR, with the reviewer's confirmation relayed by Hoang; "merge #2 and #3 please".
 - Changed: created ruleset `main-protection` (ID 26913957) through the GitHub API at 10:22:50 on 2026-11-10 (UTC+07:00): target `main`, pull request required, five required checks (`lint`, `format-check`, `typecheck`, `test`, `secrets`) from GitHub Actions, empty bypass list. Added `docs/pa2/` with two screenshots and a note (PR #2, merged as 8c7d0b7).
@@ -62,6 +66,7 @@
 - Validation: GitHub reports both rules applying to `main`; PR #2 had 5/5 green checks before merge. The blocked-merge proof is still missing and will come from the T13 pull request.
 
 ## 2026-11-10 — T08: pull request template (Hoang)
+
 - Tool: Claude Code (Claude Sonnet 5.5), run in Hoang's session.
 - Prompts: "please update status T03 and continue with T08"; "merge #2 and #3 please".
 - Changed: added `.github/pull_request_template.md` with three questions: does the PR change a contract (and which document and tests), are tests updated with the code change (with a "not needed" option), is the AI-LOG updated. PR #3, merged as 95704b1.
@@ -69,6 +74,7 @@
 - Validation: 5/5 checks green before merge. The template has not yet been seen on a newly opened PR.
 
 ## 2026-11-10 — T06: AGENTS.md, CLAUDE.md, Claude Code permissions (Hoa)
+
 - Tool: Claude Code (Claude Sonnet 5.5), run in Hoang's session at Hoang's request; the task owner in the tracker is Hoa. No independent review is recorded.
 - Prompts: "please perform task T06" (the user said not to wait for another person's review); "merge".
 - Changed: added `AGENTS.md` (Stack, Commands, Conventions, Never, Permissions with allowed / ask first / never), a one-line `CLAUDE.md` importing it, and `.claude/settings.json` with allow / ask / deny rules. PR #4, merged as 20bc266.
@@ -76,6 +82,7 @@
 - Validation: settings JSON parses; 5/5 checks green before merge. Claude Code's enforcement of the settings was not tested interactively.
 
 ## 2026-11-10 — T07: Codex permissions and trust step (Hoa)
+
 - Tool: Claude Code (Claude Sonnet 5.5), run in Hoang's session at Hoang's request; the task owner in the tracker is Hoa. No independent review is recorded.
 - Prompts: "continue with task T07. please additional my prompts into AI-LOG with name mapping task author".
 - Changed: added `.codex/config.toml` (`approval_policy = "on-request"`, `sandbox_mode = "workspace-write"`, no sandbox network) and `.codex/rules/default.rules` mapping the three levels (allow / prompt / forbidden). README now has a section telling every developer to trust the project in Codex. `AGENTS.md` now says Codex permissions exist. Added the AI-LOG entries above for T03, T06, T07, T08.
@@ -83,6 +90,7 @@
 - Validation: `codex execpolicy check` on 19 commands: `make` targets and read-only git returned allow; commit, push, `gh pr`, Docker, `uv add` returned prompt; force-push, push to `main`, branch/tag deletion, `rm -rf`, `cat .env` and `tail .env` returned forbidden; `ls` matched no rule. Limitation: rules only cover shell commands, so reading `.env` through other tools is not blocked, and Codex ignores this configuration until the project is trusted.
 
 ## 2026-11-10 — T09: contract for POST /labs/{labId}/submissions (Hiep)
+
 - Tool: Claude Code (Claude Sonnet 5.5), run in Hoang's session at Hoang's request; the task owner in the tracker is Hiep. No independent review is recorded, and the owner has not confirmed the decisions below.
 - Prompts: "please continue with T09".
 - Inputs: the FAQ (FAQ-01, 02, 03, 05), the team decisions sheet (endpoint, `Idempotency-Key` stored in the database with a unique constraint, Bearer JWT HS256, RFC 9457 errors), and the rubric rows for the contract.
@@ -93,6 +101,7 @@
 - Validation: documentation only; no code or tests were changed, so no check output is claimed beyond CI. The contract tests listed in section 8 are not written yet (T11).
 
 ## 2026-11-10 — T10: blind read of the contract (Hoa)
+
 - Tool: Claude Code (Claude Sonnet 5.5), run in Hoang's session at Hoang's request; the task owner in the tracker is Hoa. The reader was a separate AI subagent (Claude, `sonnet`), not a person. No independent review is recorded.
 - Prompts: "merge and continue with T10"; the answer "Fresh subagent" to the question of who should do the blind read.
 - Changed: the subagent received only the text of `docs/contract/post-labs-submissions.md` 0.1.0 (no repository, no tools, no chat) and wrote the first request, a retry and seven failing requests, then listed 22 places where it had to guess. Added section 9 and version 0.2.0 to the contract to cover them. Its report is kept outside the repository with the other task evidence.
@@ -101,6 +110,7 @@
 - Validation: all seven failing requests the reader wrote matched the contract's intended status and `type`. New rules (body cap, 405, case sensitivity, waiting on concurrent keys) are drafting decisions the contract owner has not confirmed. Gitleaks found no secrets in the working tree. No code or tests changed.
 
 ## 2026-11-10 — T11: contract tests and POST /labs/{labId}/submissions (Hiep)
+
 - Tool: Claude Code (Claude Sonnet 5.5), run in Hoang's session at Hoang's request; the task owner in the tracker is Hiep. The contract's drafting decisions were confirmed by the team through Hoang. No independent code review is recorded.
 - Prompts: "Hiep has confirmed. Please each request, I have ask my team and my partner has confirmed, so continue with task T11"; "yes" to merging PR #7 (contract 0.2.0) first.
 - Changed: red commit `ec8ad3c` adds 32 contract tests (`SubmissionContractTest`, real HTTP layer and PostgreSQL through Testcontainers, a movable test clock) and a fake JWT key in `TestcontainersConfiguration`. Green commit `8338877` adds the Flyway migration (`users`, `classes`, `class_members`, `labs`, `submissions` with a unique `(student_id, idempotency_key)`), HS256 Bearer authentication, RFC 9457 responses, and the endpoint. No test file changed between the two commits.
@@ -109,6 +119,7 @@
 - Validation: the red CI run (`test` job only, 32 errors: relation "submissions" does not exist) and the green CI run (33 tests, 5/5 checks) are linked in `outputs/t11/`. Locally all four `make` targets exit 0. Mutation check: breaking the deadline comparison and the role check made 5 tests fail. Not covered: the `internal-error` path is exercised only by a clock failure injected by the test; duplicate JSON keys and nesting depth (contract gap 20) are untested.
 
 ## 2026-11-10 — T12: model and cost section in the README (Hiep)
+
 - Tool: Claude Code (Claude Sonnet 5.5), run in Hoang's session at Hoang's request; the task owner in the tracker is Hiep. No independent review is recorded.
 - Prompts: "merge and continue with T12"; answers to three questions: the provider is Gemini, the spending limit is for me to propose because the owner will consider it, and the lab size is 80 students and 5 constraints.
 - Changed: added the "Model and cost" section to `README.md` (provider, initial model, key handling, proposed spending limit, planned per-lab call cap, cost of one lab with its assumptions and a link to the pricing page) and an empty `GEMINI_MODEL` line to `.env.example`.
@@ -117,6 +128,7 @@
 - Validation: the cost table was recomputed with a script (400 calls; USD 2.85 and 5.70 per pass, doubled with retries). Gitleaks found no secrets. Docs only; no code or tests changed.
 
 ## 2026-11-10 — T13: deliberate contract break, not merged (Hoang)
+
 - Tool: Claude Code (Claude Sonnet 5.5), run in Hoang's session.
 - Prompts: "please merge T11 and continue with T13". T11 (PR #8) was already merged, so only T13 was done; PR #9 (T12) was deliberately left unmerged.
 - Changed: [PR #10](https://github.com/tkob-team/LeeTKOB/pull/10), branch `test/t13-break-contract-ownership`, commit `d12c32c`. One implementation file, `SubmissionRepository.findLabForMember`: the class-membership condition was removed, so any student can submit to any lab. This breaks the ownership rule in section 1 of the contract. No contract, test, data or workflow file was touched (checked with the file list of the PR).
@@ -125,6 +137,7 @@
 - Validation: failing tests were confirmed locally and in CI; the red run is evidence for T13 and the blocked state is the missing proof for T03. It does not replace the T11 red-then-green evidence. The PR is left open for the evidence links; closing it is optional.
 
 ## 2026-11-10 — T19: summary of my PA#02 work (Hoang)
+
 - Tools: Codex for T05 and T02 (see their entries above); Claude Code (Claude Sonnet 5.5) for T03, T08 and T13, and for the other PA#02 tasks listed below that I ran in my own session for their owners. The model made the changes; I gave the prompts, approved each outward step (merges, one force-push of a feature branch, the pull requests) and relayed the team's confirmations.
 - My tasks and the evidence (all merged unless stated):
   - T05 environment and four `make` checks: all four exited 0 on commit b76ccd5 (macOS arm64, not WSL); logs in my local `outputs/t05/`.
@@ -147,6 +160,7 @@
 - Validation: CI on `main` was green after each merge (latest run 42782617480 on f6acb8f). Gitleaks reports no secrets in the history. The evidence index for the submission is in `outputs/` next to this repository (one folder per task).
 
 ## 2026-11-10 — Reviewed follow-ups across the team (Hoang; owners retained)
+
 - Tool: Codex. Asked to review all T01–T41, then complete supplements for the tasks already worked on. Hoang stated that the items had been reviewed and requested the corrections; this is a reported team review, not a claim that GitHub Review events exist.
 - Changed: captured request receipt time in the first application filter and used its full precision for opening/deadline checks; only the stored response timestamp is truncated to milliseconds. Made `exp` required and configured zero JWT expiration grace, updating the contract to 1.0.0 with a breaking-change record. Corrected the data description to direct code comparison.
 - Changed: added five behavioral regression tests without weakening existing assertions; clarified permission coverage, added common Git option/refspec rules and a 19-case safe command checker; added two incident-traced AGENTS rules from the T01/T07 records; published the T27 queue decision and prepared `PA2.md`.
@@ -157,6 +171,7 @@
 - Evidence: [PR #13](https://github.com/tkob-team/LeeTKOB/pull/13), [formatted test baseline 4ddd760](https://github.com/tkob-team/LeeTKOB/commit/4ddd760), [red CI baseline](https://github.com/tkob-team/LeeTKOB/actions/runs/42809598818), [follow-up record](docs/pa2/reviewed-follow-ups.md), [T05 logs](docs/pa2/logs/t05/results.json), [T13 blocked screenshot](docs/pa2/t13-blocked.png), [template screenshot](docs/pa2/pr-template-autofill.png), [green main before this follow-up](https://github.com/tkob-team/LeeTKOB/actions/runs/42782617480). Final PR CI must pass before merge; no release tag or submission is claimed.
 
 ## 2026-11-10 — T12: provision Gemini key, user-selected Free tier (Hoang, task owner Hiep)
+
 - Tool: Codex with Chrome UI automation. Task owner remains Hiep; account setup was performed in Hoang's signed-in Google AI Studio at his explicit request and action-time confirmation: create it and keep Free tier.
 - Changed: created project LeeTKOB (`gen-lang-client-0403299997`) and key display name `leetkob-pa02`. Verified the key list says Free tier and the project's Spend page says no billing is configured. Updated README, PA2 evidence and task tracking to replace the earlier USD 20/month proposal with the user's Free-tier-only choice.
 - Kept: no paid billing account, payment method or dollar spending cap was added; other projects were untouched. The key value was not revealed in chat/logs, committed, copied to `.env`, or used for a real API call. The key holder can retrieve it in AI Studio.
@@ -172,6 +187,7 @@
 - Tests: twelve HTTP/PostgreSQL integration cases cover role and cross-class boundaries, unknown/invalid inputs, role changes, concurrent joins, spoofed body fields, and submission access after joining. Original tests/assertions are unchanged.
 - Rejected: allowing request bodies to choose the authenticated user or grant a TA role; assigning students as TAs; treating this class API as completion of T28 login. An initial new test reused a request builder and accumulated Authorization headers; its fixture now replaces the header per call, preserving the original access-denial assertion.
 - Validation: all four exact make commands exit 0 on the shared macOS workstation; backend reports 50 tests (12 new class tests plus 38 existing tests), 0 failures/errors/skips; checker reports 1 test passed. Original submission-contract test file is unchanged.
+
 ## 2026-11-10 — T14: fresh clone on the shared team workstation (Hoa)
 
 - Tool: Codex. Prompt: Hoang clarified that Hoa and Hiep work on this same machine; complete their tasks here and mark completed work done.
@@ -731,3 +747,26 @@
   stayed queued. A second regression test showed that both publication columns could still be
   cleared together. After both trigger fixes, all seven T127 migration tests passed on PostgreSQL
   17 through Testcontainers. Full repository gate results are recorded in the pull request.
+
+## 2026-12-01 - T125 deterministic pass sampling and queue label (B, Hoa)
+
+- Tool: OpenAI Codex with the mattpocock-skills TDD workflow. No VM, production data or secrets
+  were used.
+- Asked for: continue the next executable task after T127, sample 10 percent of counted `pass`
+  findings and label sampled rows in the TA review queue.
+- Kept: the counted-submission rule, the private per-lab seed and queue columns from T127, the
+  existing TA authorization boundary and the read-only review queue response for students.
+- Changed: added the idempotent `POST /labs/{labId}/review-sample` endpoint. It locks the lab,
+  waits for the deadline, final judge results and complete findings, then selects
+  `ceil(passCount * 0.10)` by a seeded PostgreSQL hash. Review queue ordering and `needsReview`
+  now follow persisted queue membership, and sampled pass rows expose `sampledForReview: true`
+  to the TA UI, which shows `Mẫu ngẫu nhiên`.
+- Rejected: selecting the first rows, using insertion order, exposing the private seed, rerolling
+  on repeated calls and mixing the unfinished T120 review or Publish endpoints into this scope.
+- Validation: the API test first failed because a sampled pass still returned
+  `needsReview: false`; the UI test first failed because the label was absent. After the change,
+  fixed-seed tests pass with 11 pass findings (2 selected), reversed insertion order returns the
+  same pair, one eligible pass selects one, repeated calls are idempotent, and early or incomplete
+  sampling returns 409. Exact quality-gate commands pass on Windows: backend 159 tests with 12
+  skipped, checker 105 tests and frontend 436 tests in 61 files; Checkstyle, Ruff, ESLint,
+  Spotless, Prettier, mypy and TypeScript all pass.

@@ -34,7 +34,9 @@ class ReviewQueueRepository {
       String source,
       String evidence,
       String reason,
-      String unsureCause) {}
+      String unsureCause,
+      boolean queuedForReview,
+      boolean sampledForReview) {}
 
   /**
    * Counted submissions of current class members: the latest one before the deadline (FAQ-02). With
@@ -62,7 +64,7 @@ class ReviewQueueRepository {
         select c.*, exists (
           select 1 from findings f
           join lab_constraints lc on lc.lab_id = :lab and lc.code = f.constraint_code
-          where f.submission_id = c.id and f.verdict in ('violation', 'unsure')
+          where f.submission_id = c.id and f.queued_for_review
         ) as needs_review
         from counted c
       )
@@ -83,7 +85,9 @@ class ReviewQueueRepository {
         j.result ->> 'verdict' as verdict,
         lc.code, lc.text, lc.deduction,
         f.verdict as finding_verdict, f.source, f.evidence::text as evidence,
-        f.reason, f.unsure_cause
+        f.reason, f.unsure_cause,
+        coalesce(f.queued_for_review, false) as queued_for_review,
+        coalesce(f.sampled_for_review, false) as sampled_for_review
       from paged p
       join users u on u.id = p.student_id
       left join judge_jobs j on j.submission_id = p.id
@@ -148,7 +152,9 @@ class ReviewQueueRepository {
                 rs.getString("source"),
                 rs.getString("evidence"),
                 rs.getString("reason"),
-                rs.getString("unsure_cause")))
+                rs.getString("unsure_cause"),
+                rs.getBoolean("queued_for_review"),
+                rs.getBoolean("sampled_for_review")))
         .list();
   }
 }

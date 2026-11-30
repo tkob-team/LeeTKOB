@@ -39,6 +39,8 @@ export interface ConstraintFinding {
   reason: string | null;
   unsureCause: UnsureCause | null;
   needsReview: boolean;
+  /** True only for a pass finding selected by the server-side review sample. */
+  sampledForReview?: boolean;
 }
 
 export type FindingSource = NonNullable<ConstraintFinding['source']>;
@@ -55,6 +57,7 @@ export interface QueueRow {
   source: FindingSource;
   verdict: Verdict;
   evidenceLines: number[];
+  sampledForReview: boolean;
   /** Why the verdict is `unsure` (TA views only). */
   unsureCause?: string;
   item: ReviewItem;
@@ -137,6 +140,7 @@ export function toRows(items: ReviewItem[]): QueueRow[] {
         source,
         verdict,
         evidenceLines: finding.evidence.map((line) => line.line),
+        sampledForReview: finding.sampledForReview === true,
         unsureCause: finding.unsureCause ? UNSURE_CAUSE[finding.unsureCause] : undefined,
         item,
         finding: { ...finding, verdict },

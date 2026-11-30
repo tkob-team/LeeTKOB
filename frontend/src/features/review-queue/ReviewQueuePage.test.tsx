@@ -163,6 +163,38 @@ describe('ReviewQueuePage', () => {
     expect(screen.getByText('Không có dòng bằng chứng.')).toBeInTheDocument();
   });
 
+  it('labels only sampled pass findings as a random sample', async () => {
+    const [firstFinding, secondFinding] = item({}).constraints;
+    if (!firstFinding || !secondFinding) throw new Error('expected two constraint fixtures');
+    const sampled = {
+      ...firstFinding,
+      verdict: 'pass' as const,
+      evidence: [],
+      reason: 'no banned name is used',
+      unsureCause: null,
+      needsReview: true,
+      sampledForReview: true,
+    };
+    const ordinary = {
+      ...secondFinding,
+      verdict: 'pass' as const,
+      evidence: [],
+      reason: 'looks correct',
+      unsureCause: null,
+      needsReview: false,
+      sampledForReview: false,
+    };
+    queueRequest.mockResolvedValue(queue([item({ constraints: [sampled, ordinary] })]));
+
+    renderAt(`/ta/labs/${labId}/review`);
+
+    const table = await screen.findByRole('table');
+    const [, first, second] = within(table).getAllByRole('row');
+    if (!first || !second) throw new Error('expected two body rows');
+    expect(within(first).getByText('Mẫu ngẫu nhiên')).toBeInTheDocument();
+    expect(within(second).queryByText('Mẫu ngẫu nhiên')).not.toBeInTheDocument();
+  });
+
   it('lists submissions still being checked and those not checked because they are not AC', async () => {
     queueRequest.mockResolvedValue(
       queue(

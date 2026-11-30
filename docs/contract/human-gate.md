@@ -26,8 +26,9 @@ A verdict is one pair of the counted submission and one lab constraint.
   seed. The selection is independent of queue order and submission order.
 - Sampling is idempotent. A sampled pair stays queued. The response never exposes the seed and
   the student never learns that a pair was sampled.
-- Sampling is allowed after the deadline when every counted AC submission has all findings.
-  Calling it earlier returns 409 `review-not-ready` and changes nothing.
+- Sampling is allowed after the deadline when every counted submission has a final judge result
+  and every counted AC submission has all findings. Calling it earlier returns 409
+  `review-not-ready` and changes nothing.
 
 The fixed seed exists so the selection can be repeated in a contract test. Production creates a
 random seed when the lab row is created or migrated.
@@ -100,6 +101,8 @@ publication columns. Publishing never rewrites a checker proposal.
 
 - A fixed seed samples `ceil(passCount * 0.10)` counted pass pairs and does not choose the first
   rows by insertion or submission order.
+- Repeating sampling returns the same persisted sample, including when findings were inserted in
+  a different order.
 - Every violation and unsure is queued, while unsampled pass pairs are not.
 - An unsure cannot be accepted as unsure, and a violation decision without evidence is rejected.
 - A review event records the TA, time, old verdict, new verdict and reason and is append-only.
