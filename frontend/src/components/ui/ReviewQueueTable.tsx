@@ -71,6 +71,7 @@ export function ReviewQueueTable<Row extends ReviewQueueTableRow = ReviewQueueRo
             return (
               <tr
                 key={row.id}
+                data-row-id={row.id}
                 aria-selected={select ? row.id === selectedId : undefined}
                 tabIndex={select ? 0 : undefined}
                 onClick={select}

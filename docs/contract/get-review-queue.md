@@ -1,6 +1,6 @@
 # Contract: `GET /labs/{labId}/review-queue`
 
-Status: 1.2.0 (PA#04). Source of truth for this endpoint: code and tests must follow this file. Product rules come from the FAQ (FAQ-02 counted submission, FAQ-08 what students see, FAQ-09 unsure) and [PA3 data boundaries](pa3-boundaries.md) (who writes `findings`).
+Status: 1.3.0 (PA#04). Source of truth for this endpoint: code and tests must follow this file. Product rules come from the FAQ (FAQ-02 counted submission, FAQ-08 what students see, FAQ-09 unsure) and [PA3 data boundaries](pa3-boundaries.md) (who writes `findings`).
 
 The TA review queue lists, for one lab, the counted submission of every student with the
 checker's verdict for each constraint, so a TA can review violations and unsure verdicts
@@ -117,6 +117,9 @@ Cache-Control: no-store
 | ----------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `labId`                 | UUID           | Same as the path.                                                                                                                                                                                                                                                              |
 | `provisional`           | boolean        | True before the lab's deadline (FAQ-02).                                                                                                                                                                                                                                       |
+| `publishedAt`           | string or null | RFC 3339 UTC timestamp when the lab was published; null before publication. *(1.3.0)*                                                                                                                                                                                          |
+| `reviewSampled`         | boolean        | True once pass sampling has completed (`review_sampled_at` is set). *(1.3.0)*                                                                                                                                                                                                  |
+| `pendingReviews`        | integer        | Total queued findings on counted submissions across the whole lab that do not yet have a TA review event. *(1.3.0)*                                                                                                                                                            |
 | `page`, `size`          | integer        | The page returned and its size.                                                                                                                                                                                                                                                |
 | `totalItems`            | integer        | Number of counted submissions in the lab, plus the earlier AC submissions when `includeEarlier=true`.                                                                                                                                                                          |
 | `totalPages`            | integer        | `ceil(totalItems / size)`; 0 when there are no items.                                                                                                                                                                                                                          |
@@ -138,6 +141,7 @@ Cache-Control: no-store
 | `…unsureCause`          | string or null | For `unsure`: `model`, `schema`, `timeout`, `evidence` or `cost_cap` (FAQ-09); otherwise null.                                                                                                                                                                                 |
 | `…needsReview`          | boolean        | True when the finding is queued for a TA decision. This includes every `violation`, every `unsure` and each sampled `pass`.                                                                                                                                                    |
 | `…sampledForReview`     | boolean        | True only when this `pass` finding was selected by the server-side random review sample. The TA UI labels it `Mẫu ngẫu nhiên`.                                                                                                                                                 |
+| `…review`               | object or null | Latest TA review event for this finding (`id`, `decision`, `finalVerdict`, `evidence`, `reason`, `reviewedAt`), or null when undecided. *(1.3.0)*                                                                                                                              |
 
 The response never includes the source code, test input or output, or a publish action.
 
@@ -181,6 +185,7 @@ The rules of [the intake contract](post-labs-submissions.md#7-changing-this-cont
 | 1.0.0   | First version (T77).                                                                                                                                                                                                                  |
 | 1.1.0   | Optional `includeEarlier` query parameter; `items[].counted`; order by `counted` first. Default response unchanged apart from the new `counted: true` field. Requested after the PA#3 walkthrough (docs/pa3/walkthrough.md, issue 5). |
 | 1.2.0   | `needsReview` follows persisted queue membership, including sampled passes; added `sampledForReview` for the TA label (T125).                                                                                                         |
+| 1.3.0   | Added `publishedAt`, `reviewSampled`, `pendingReviews` and `items[].constraints[].review` (latest TA decision) for the TA review and publish UI (T120).                                                                               |
 
 ## 8. Contract tests this file requires
 

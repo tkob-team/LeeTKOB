@@ -13,7 +13,7 @@ import org.springframework.stereotype.Repository;
 class ReviewQueueRepository {
 
   /** A lab the TA may review. */
-  record Lab(UUID id, boolean provisional) {}
+  record Lab(UUID id, boolean provisional, Instant publishedAt, boolean reviewSampled) {}
 
   /**
    * One (submission, constraint) row; constraint fields are null without constraints. {@code
@@ -36,7 +36,13 @@ class ReviewQueueRepository {
       String reason,
       String unsureCause,
       boolean queuedForReview,
-      boolean sampledForReview) {}
+      boolean sampledForReview,
+      UUID reviewId,
+      String reviewDecision,
+      String reviewFinalVerdict,
+      String reviewEvidence,
+      String reviewReason,
+      Instant reviewReviewedAt) {}
 
   /**
    * Counted submissions of current class members: the latest one before the deadline (FAQ-02). With
@@ -87,12 +93,22 @@ class ReviewQueueRepository {
         f.verdict as finding_verdict, f.source, f.evidence::text as evidence,
         f.reason, f.unsure_cause,
         coalesce(f.queued_for_review, false) as queued_for_review,
-        coalesce(f.sampled_for_review, false) as sampled_for_review
+        coalesce(f.sampled_for_review, false) as sampled_for_review,
+        lr.id as review_id, lr.decision as review_decision,
+        lr.final_verdict as review_final_verdict, lr.evidence::text as review_evidence,
+        lr.reason as review_reason, lr.reviewed_at as review_reviewed_at
       from paged p
       join users u on u.id = p.student_id
       left join judge_jobs j on j.submission_id = p.id
       left join lab_constraints lc on lc.lab_id = :lab
       left join findings f on f.submission_id = p.id and f.constraint_code = lc.code
+      left join lateral (
+        select r.id, r.decision, r.final_verdict, r.evidence, r.reason, r.reviewed_at
+        from finding_reviews r
+        where r.submission_id = f.submission_id and r.constraint_code = f.constraint_code
+        order by r.reviewed_at desc, r.id desc
+        limit 1
+      ) lr on true
       order by p.counted desc, p.needs_review desc, p.submitted_at, p.id, lc.ordinal, lc.code
       """;
 
@@ -112,14 +128,45 @@ class ReviewQueueRepository {
   Optional<Lab> labForTa(UUID labId, UUID taId) {
     return jdbc.sql(
             """
-            select l.id, statement_timestamp() < l.due_at as provisional
+            select l.id, statement_timestamp() < l.due_at as provisional,
+              l.published_at, l.review_sampled_at is not null as review_sampled
             from labs l
             join class_tas t on t.class_id = l.class_id
             where l.id = ? and t.user_id = ?
             """)
         .params(labId, taId)
-        .query((rs, row) -> new Lab(rs.getObject("id", UUID.class), rs.getBoolean("provisional")))
+        .query((rs, row) ->
+            new Lab(
+                rs.getObject("id", UUID.class),
+                rs.getBoolean("provisional"),
+                rs.getTimestamp("published_at") == null
+                    ? null
+                    : rs.getTimestamp("published_at").toInstant(),
+                rs.getBoolean("review_sampled")))
         .optional();
+  }
+
+  int pendingReviews(UUID labId) {
+    return jdbc.sql(
+            """
+            with counted as (
+              select distinct on (s.student_id) s.id
+              from submissions s
+              join labs l on l.id = s.lab_id
+              join class_members m on m.class_id = l.class_id and m.user_id = s.student_id
+              where s.lab_id = ? and s.submitted_at < l.due_at
+              order by s.student_id, s.submitted_at desc, s.id desc
+            )
+            select count(*) from findings f
+            join counted c on c.id = f.submission_id
+            where f.queued_for_review and not exists (
+              select 1 from finding_reviews r
+              where r.submission_id = f.submission_id
+                and r.constraint_code = f.constraint_code)
+            """)
+        .param(labId)
+        .query(Integer.class)
+        .single();
   }
 
   long count(UUID labId, boolean earlier) {
@@ -154,7 +201,15 @@ class ReviewQueueRepository {
                 rs.getString("reason"),
                 rs.getString("unsure_cause"),
                 rs.getBoolean("queued_for_review"),
-                rs.getBoolean("sampled_for_review")))
+                rs.getBoolean("sampled_for_review"),
+                rs.getObject("review_id", UUID.class),
+                rs.getString("review_decision"),
+                rs.getString("review_final_verdict"),
+                rs.getString("review_evidence"),
+                rs.getString("review_reason"),
+                rs.getTimestamp("review_reviewed_at") == null
+                    ? null
+                    : rs.getTimestamp("review_reviewed_at").toInstant()))
         .list();
   }
 }

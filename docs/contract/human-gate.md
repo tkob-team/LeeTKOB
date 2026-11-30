@@ -51,15 +51,30 @@ Content-Type: application/json
 ```
 
 `decision` is `accept`, `reject` or `change`. `finalVerdict` is only `pass` or `violation`.
-An `unsure` proposal must become one of those two verdicts. A final `violation` requires at least
-one evidence line. `reason` is required. The finding must belong to the counted submission of the
-lab. A decision after publication returns 409 `lab-already-published`.
+Validation order after authentication (401), `TA` role check (403 `forbidden-role`), UUID parsing
+for `labId` and `submissionId` (400 `invalid-request`), and class-TA lab lookup (404 `lab-not-found`):
+
+1. If the lab is already published (`published_at` is set), return 409 `lab-already-published`.
+2. Look up the finding on a counted submission of the lab; if missing, return 404 `finding-not-found`.
+3. Only findings with `queued_for_review = true` may be reviewed; reviewing an unqueued finding
+   returns 400 `invalid-request`.
+4. Validate request fields (400 `invalid-request`):
+   - `reason` is required, trimmed before storage, and must be non-blank.
+   - `evidence` elements must each have `line >= 1` and non-null `text`.
+   - `accept` requires `proposedVerdict` to be `pass` or `violation` (never `unsure`) and
+     `finalVerdict == proposedVerdict`.
+   - `reject` requires `proposedVerdict` to be `pass` or `violation` (`unsure` must use `change`),
+     and `finalVerdict` must be the opposite verdict (`violation` -> `pass`, `pass` -> `violation`).
+   - `change` requires `finalVerdict` to be `pass` or `violation` and may resolve `unsure`.
+   - Whenever `finalVerdict` is `violation`, `evidence` must contain at least one line.
 
 Every successful call appends an audit event with reviewer, time, proposed verdict, final verdict,
 evidence and reason. Repeating a request appends another event because it is another explicit TA
 decision. Audit events cannot be changed or deleted. The latest event is the current decision.
 
-The response is 200 and returns the stored event. Missing findings are 404 `finding-not-found`.
+The response is 200 with `Cache-Control: no-store` and returns the stored event (`id`,
+`submissionId`, `constraintCode`, `reviewerId`, `decision`, `proposedVerdict`, `finalVerdict`,
+`evidence`, `reason`, `reviewedAt`). Missing findings are 404 `finding-not-found`.
 Invalid combinations are 400 `invalid-request`.
 
 ## 3. Publish
@@ -70,19 +85,24 @@ Publish is one database transaction. It succeeds only when:
 2. sampling has completed
 3. every queued finding for every counted submission has a TA decision.
 
-If the deadline has not passed, return 409 `lab-not-ended`. If the gate is incomplete, return 409
-`review-incomplete` with `pendingReviews`. No partial publication is visible.
+If the deadline has not passed, return 409 `lab-not-ended`. If sampling has not completed or any
+queued finding on a counted submission has no review event, return 409 `review-incomplete` with
+`pendingReviews` (at least 1 when sampling has not completed). No partial publication is visible.
 
-The first successful call stores `publishedAt` and `publishedBy`. A repeated call returns the
-original `publishedAt` and changes no review or grade data. Publication cannot be undone.
+The first successful call stores `publishedAt` and `publishedBy` in one locked transaction. A
+repeated call returns the original `publishedAt` and changes no review or grade data. Publication
+cannot be undone.
 
 For an AC counted submission, score is `max(0, 10 - sum(deduction))`, where each constraint whose
 latest final verdict is `violation` is deducted once. A queued finding uses its latest TA decision.
 An unqueued pass remains pass. A non-AC counted submission has score 0.
 
-Before publication, student interfaces expose no findings. After publication, a student may see
-only the final `violation` deductions for their counted submission, including constraint, amount,
-evidence and reason. Rejected proposals, `unsure`, pass sampling and audit events remain hidden.
+Before publication, student interfaces expose no findings. After publication, students read their
+final score and final `violation` deductions through `GET /labs/{labId}/submissions/{submissionId}`
+(for their counted submission, defined in [get-student-judge-status.md](get-student-judge-status.md))
+and their published status and score through `GET /student/labs`. Only final `violation` deductions
+are exposed (`code`, `text`, `deduction`, `evidence`, `reason`); rejected proposals, `unsure`, pass
+sampling, `reviewerId` and audit events remain hidden.
 
 ## 4. Storage boundary
 

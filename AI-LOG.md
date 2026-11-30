@@ -1,5 +1,28 @@
 # AI-LOG
 
+## 2026-12-01 — T120: Verdict review, lab publication, and student results
+
+- **Tool:** Antigravity (Gemini 4 Hydrogen).
+- **Asked for:** Complete T120 end-to-end (review decision API, publish transaction, student-facing results and privacy, TA review/publish UI, contract docs, tests, AI-LOG, commit, and PR without merging).
+- **Kept:** Checker ownership of `findings` (never rewritten by review or publish); `V6__human_review_gate.sql` append-only `finding_reviews` and immutable publication trigger; anonymous student labels in the TA queue; RFC 9457 problem translation on the frontend; existing `GET /labs/{labId}/submissions/{submissionId}` and `GET /student/labs` polling contracts as additive bases.
+- **Changed:**
+  - Updated `docs/contract/human-gate.md`, `docs/contract/get-review-queue.md` (1.3.0), and `docs/contract/get-student-judge-status.md` (1.3.0) with validation order, `reject` on sampled `pass`, `pendingReviews` on 409 `review-incomplete`, queue `review`/`publishedAt`/`reviewSampled`/`pendingReviews` fields, and post-publish student score/deductions exposure.
+  - Added `FINDING_NOT_FOUND`, `LAB_NOT_ENDED`, `REVIEW_INCOMPLETE`, and `LAB_ALREADY_PUBLISHED` to `ProblemType` and extension-member support in `ApiException`/`Problems`.
+  - Fixed and completed `HumanGateController` and `HumanGateRepository` (locked `FOR UPDATE OF l` for concurrent publish, `queued_for_review` enforcement, `reject` for sampled `pass`, evidence line/text validation, `pendingReviews` extension on 409).
+  - Extended `ReviewQueueController`/`ReviewQueueRepository` with `publishedAt`, `reviewSampled`, `pendingReviews`, and latest `review` per constraint.
+  - Extended `SubmissionRepository` to expose `published` and `score` on `GET /student/labs` and `publishedAt`, `score`, `deductions` on `GET /labs/{labId}/submissions/{submissionId}` only when `counted` and published.
+  - Completed `ReviewQueuePage.tsx` (pending count, `Cần duyệt`/`Tất cả` filter defaulting to `Cần duyệt` after sampling, `accept`/`reject`/`change` form with accessible validation, Escape/`Đóng` focus restoration, lock reasons, `ConfirmDialog` for publish, double-submit guard) and `StudentLabPage.tsx`/`SubmitJudgePage.tsx` for post-publish student results.
+  - Updated one existing assertion in `frontend/src/features/review-queue/ReviewQueuePage.test.tsx` (replacing `queryByRole('button', { name: /công bố/i })).not.toBeInTheDocument()` with `getByRole('button', { name: 'Công bố điểm' })).toBeDisabled()`) because T120 intentionally adds the TA Publish button to the review queue UI.
+- **Rejected:**
+  - Rewriting checker proposals in `findings`: rejected to preserve checker ownership and auditability.
+  - Allowing `POST /labs/{labId}/publish` while any queued finding is undecided or before sampling completes: rejected with 409 `review-incomplete` and `pendingReviews`.
+  - Exposing checker findings, `unsure`, sampling flags, `reviewerId`, or audit history to students before or after publication: rejected; students see only final score and final `violation` deductions after publication.
+  - Relying on insertion order or client-side authority for review/publish state: rejected; server enforces locking, `queued_for_review`, deadline, and `finding_reviews` latest-event ordering (`reviewed_at desc, id desc`).
+  - Using `window.confirm` for publish confirmation: rejected in favor of the accessible `ConfirmDialog` modal.
+- **Validation:**
+  - Red-phase failures observed before implementation: `HumanGateContractTest` failed 4/7 (missing `pendingReviews` on 409 `review-incomplete`, unqueued `pass` review returning 200 instead of 400, invalid evidence line returning 200 instead of 400); `StudentResultContractTest` failed 4/4 before `SubmissionRepository` changes; `ReviewQueuePage.gate.test.tsx` failed 6/6 and `StudentLabPage.result.test.tsx` failed 2/3 before UI implementation.
+  - Final local gates: backend `171` tests run (`159` passed, `12` skipped), `checkstyle:check` and `spotless:check` and `test-compile` passed; checker `105` pytest passed, `ruff check`, `ruff format --check`, and `mypy --strict` passed; frontend `445` vitest tests (`63` files) passed, `lint`, `format:check`, and `typecheck` passed. No manual VM or browser verification was performed in this session.
+
 ## 2026-11-28 - T89: PA#3 work summary (C, Hoang)
 
 - **Tools and roles.** Hoang used Claude Code with Claude Opus 5.5 for login, lab authoring, seed, Docker Compose and the UI follow-ups. Claude Code with Claude Sonnet 5.5 handled the AWS move and the sign-in test fix. The AWS session also used Claude in Chrome for the console. Hoang supplied the requirements, checked the UI on the VM and directed the deployment decisions.

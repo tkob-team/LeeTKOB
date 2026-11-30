@@ -1,6 +1,8 @@
 package com.leetkob.backend.submission;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.leetkob.backend.judge.JudgeQueue;
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -10,6 +12,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /** SQL access for users, class membership, labs and submissions. */
@@ -34,17 +37,28 @@ class SubmissionRepository {
       UUID latestSubmissionId,
       String opensAt,
       String dueAt,
-      String latestVerdict) {}
+      String latestVerdict,
+      boolean published,
+      @JsonInclude(JsonInclude.Include.NON_NULL) BigDecimal score) {}
 
   private static final DateTimeFormatter TIME =
       DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC);
+  private static final TypeReference<List<Evidence>> EVIDENCE = new TypeReference<>() {};
+
+  record Evidence(int line, String text) {}
+
+  record Deduction(
+      String code, String text, BigDecimal deduction, List<Evidence> evidence, String reason) {}
 
   record Status(
       UUID id,
       String status,
       boolean counted,
       JudgeQueue.Verdict verdict,
-      List<JudgeQueue.TestResult> tests) {}
+      List<JudgeQueue.TestResult> tests,
+      @JsonInclude(JsonInclude.Include.NON_NULL) String publishedAt,
+      @JsonInclude(JsonInclude.Include.NON_NULL) BigDecimal score,
+      @JsonInclude(JsonInclude.Include.NON_NULL) List<Deduction> deductions) {}
 
   private final JdbcClient jdbc;
   private final JsonMapper json;
@@ -103,7 +117,27 @@ class SubmissionRepository {
             """
             select l.id, l.title, l.opens_at, l.due_at, latest.id as latest_submission,
               case when j.finished_at is not null then j.result ->> 'verdict' end
-                as latest_verdict
+                as latest_verdict,
+              l.published_at is not null as published,
+              case
+                when l.published_at is null or latest.id is null then null
+                when j.result ->> 'verdict' <> 'AC' or j.result ->> 'verdict' is null then 0::numeric
+                else greatest(0::numeric, 10::numeric - coalesce((
+                  select sum(lc.deduction)
+                  from lab_constraints lc
+                  join findings f on f.submission_id = latest.id and f.constraint_code = lc.code
+                  left join lateral (
+                    select r.final_verdict
+                    from finding_reviews r
+                    where r.submission_id = f.submission_id and r.constraint_code = f.constraint_code
+                    order by r.reviewed_at desc, r.id desc
+                    limit 1
+                  ) lr on true
+                  where lc.lab_id = l.id
+                    and case when f.queued_for_review then lr.final_verdict else f.verdict end
+                      = 'violation'
+                ), 0::numeric))
+              end as score
             from labs l
             join class_members m on m.class_id = l.class_id
             left join lateral (
@@ -124,14 +158,16 @@ class SubmissionRepository {
                 row.getObject("latest_submission", UUID.class),
                 TIME.format(row.getTimestamp("opens_at").toInstant()),
                 TIME.format(row.getTimestamp("due_at").toInstant()),
-                row.getString("latest_verdict")))
+                row.getString("latest_verdict"),
+                row.getBoolean("published"),
+                row.getBigDecimal("score")))
         .list();
   }
 
   Optional<Status> status(UUID labId, UUID submissionId, UUID studentId) {
     return jdbc.sql(
             """
-            select s.id, j.result::text as result_json,
+            select s.id, j.result::text as result_json, l.published_at,
               case when j.finished_at is not null then 'completed'
                    when j.lease_expires_at > statement_timestamp() then 'grading'
                    else 'queued' end as status,
@@ -152,14 +188,68 @@ class SubmissionRepository {
           String stored = row.getString("result_json");
           JudgeQueue.Result result =
               stored == null ? null : json.readValue(stored, JudgeQueue.Result.class);
+          boolean counted = row.getBoolean("counted");
+          Timestamp publishedAtTs = row.getTimestamp("published_at");
+          String publishedAt = null;
+          BigDecimal score = null;
+          List<Deduction> deductions = null;
+          if (counted && publishedAtTs != null) {
+            publishedAt = TIME.format(publishedAtTs.toInstant());
+            if (result != null && result.verdict() == JudgeQueue.Verdict.AC) {
+              deductions = finalDeductions(labId, submissionId);
+              BigDecimal total =
+                  deductions.stream()
+                      .map(Deduction::deduction)
+                      .reduce(BigDecimal.ZERO, BigDecimal::add);
+              score = BigDecimal.TEN.subtract(total).max(BigDecimal.ZERO);
+            } else {
+              deductions = List.of();
+              score = BigDecimal.ZERO;
+            }
+          }
           return new Status(
               row.getObject("id", UUID.class),
               row.getString("status"),
-              row.getBoolean("counted"),
+              counted,
               result == null ? null : result.verdict(),
-              result == null ? List.of() : result.tests());
+              result == null ? List.of() : result.tests(),
+              publishedAt,
+              score,
+              deductions);
         })
         .optional();
+  }
+
+  private List<Deduction> finalDeductions(UUID labId, UUID submissionId) {
+    return jdbc.sql(
+            """
+            select lc.code, lc.text, lc.deduction,
+              lr.evidence::text as evidence, lr.reason
+            from lab_constraints lc
+            join findings f on f.submission_id = ? and f.constraint_code = lc.code
+            left join lateral (
+              select r.final_verdict, r.evidence, r.reason
+              from finding_reviews r
+              where r.submission_id = f.submission_id and r.constraint_code = f.constraint_code
+              order by r.reviewed_at desc, r.id desc
+              limit 1
+            ) lr on true
+            where lc.lab_id = ?
+              and case when f.queued_for_review then lr.final_verdict else f.verdict end
+                = 'violation'
+            order by lc.ordinal, lc.code
+            """)
+        .params(submissionId, labId)
+        .query((row, number) ->
+            new Deduction(
+                row.getString("code"),
+                row.getString("text"),
+                row.getBigDecimal("deduction"),
+                row.getString("evidence") == null
+                    ? List.of()
+                    : json.readValue(row.getString("evidence"), EVIDENCE),
+                row.getString("reason")))
+        .list();
   }
 
   /**

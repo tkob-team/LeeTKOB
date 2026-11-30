@@ -49,6 +49,26 @@ const BY_TYPE: Record<string, Message> = {
   },
   'lab-not-open': { title: 'Lab chưa mở', detail: 'Đề bài và nộp bài mở khi tới giờ mở lab.' },
   'lab-closed': { title: 'Lab đã hết hạn nộp', detail: 'Không nhận bài nộp sau hạn.' },
+  'lab-not-ended': {
+    title: 'Lab chưa hết hạn',
+    detail: 'Chỉ có thể thực hiện thao tác này sau khi hết hạn nộp.',
+  },
+  'review-not-ready': {
+    title: 'Chưa thể lấy mẫu',
+    detail: 'Cần qua hạn nộp và hoàn tất chấm tất cả bài được tính.',
+  },
+  'review-incomplete': {
+    title: 'Chưa thể công bố điểm',
+    detail: 'Cần hoàn tất lấy mẫu và duyệt hết tất cả mục đang chờ.',
+  },
+  'lab-already-published': {
+    title: 'Lab đã được công bố',
+    detail: 'Không thể thay đổi quyết định duyệt sau khi đã công bố điểm.',
+  },
+  'finding-not-found': {
+    title: 'Không tìm thấy mục cần duyệt',
+    detail: 'Mục này không tồn tại hoặc không thuộc bài được tính.',
+  },
   'code-too-large': {
     title: 'Mã nguồn quá lớn',
     detail: 'Mã nguồn tối đa 64 KB (65.536 byte UTF-8).',

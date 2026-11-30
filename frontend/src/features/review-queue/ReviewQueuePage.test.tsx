@@ -148,7 +148,7 @@ describe('ReviewQueuePage', () => {
     expect(within(second).getByText('Chặn an toàn')).toBeInTheDocument();
     expect(within(second).getByText('Hết thời gian chờ mô hình')).toBeInTheDocument();
     expect(screen.queryByText('Lan Nguyen')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /công bố/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Công bố điểm' })).toBeDisabled();
 
     fireEvent.click(first);
     const panel = screen.getByRole('complementary', { name: 'Bài nộp aaaaaaaa, ràng buộc C1' });

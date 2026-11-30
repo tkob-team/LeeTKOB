@@ -337,6 +337,35 @@ class ReviewQueueContractTest {
     }
   }
 
+  @Test
+  void reviewQueueIncludesGateStatusPendingCountAndLatestDecision() throws Exception {
+    final UUID counted = submission(alice, 5400);
+    finish(counted, "AC");
+    finding(
+        counted, "C1", "violation", "hard_rule", "[{\"line\": 3, \"text\": \"  sort(a);\"}]", null);
+    finding(counted, "C2", "unsure", "guardrail", "[]", "timeout");
+    jdbc.sql(
+            """
+            insert into finding_reviews
+              (id, submission_id, constraint_code, reviewer_id, decision, proposed_verdict,
+               final_verdict, evidence, reason)
+            values (?, ?, 'C1', ?, 'accept', 'violation', 'violation',
+                    '[{"line":3,"text":"  sort(a);"}]', 'Confirmed')
+            """)
+        .params(UUID.randomUUID(), counted, ta)
+        .update();
+
+    mvc.perform(get(PATH, lab).with(actor(ta, "TA")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.publishedAt").isEmpty())
+        .andExpect(jsonPath("$.reviewSampled").value(false))
+        .andExpect(jsonPath("$.pendingReviews").value(1))
+        .andExpect(jsonPath("$.items[0].constraints[0].review.decision").value("accept"))
+        .andExpect(jsonPath("$.items[0].constraints[0].review.finalVerdict").value("violation"))
+        .andExpect(jsonPath("$.items[0].constraints[0].review.reason").value("Confirmed"))
+        .andExpect(jsonPath("$.items[0].constraints[1].review").isEmpty());
+  }
+
   private UUID user(String role, String displayName) {
     UUID id = UUID.randomUUID();
     jdbc.sql("insert into users (id, role, display_name) values (?, ?, ?)")

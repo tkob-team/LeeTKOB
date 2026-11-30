@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type SubmitEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../../api/client';
 import { problemFrom } from '../../api/problem-message';
@@ -8,6 +8,7 @@ import { useAuth } from '../../app/auth-context';
 import { usePageTitle } from '../../app/usePageTitle';
 import {
   Button,
+  ConfirmDialog,
   deductionLabel,
   EvidenceBlock,
   JudgeResult,
@@ -20,15 +21,21 @@ import { formatDateTime, labTitle, type Classroom, type LabDetail } from '../lab
 import { labPhase } from '../lab-authoring/lab-phase';
 import { taClassPath } from '../ta-classes/ta-classes-api';
 import {
+  countPendingReviews,
   formatSubmittedAt,
   isCounted,
+  isRowPendingReview,
   reasonText,
   SOURCE_LABEL,
   studentLabel,
   submissionLabel,
   toRows,
   UNSURE_CAUSE,
+  type EvidenceLine,
+  type FinalVerdict,
+  type FindingReview,
   type QueueRow,
+  type ReviewDecision,
   type ReviewItem,
   type ReviewQueuePage as QueueResponse,
 } from './review-queue';
@@ -36,6 +43,8 @@ import {
 /** The queue refreshes itself while findings arrive from the check worker. */
 export const POLL_MS = 15_000;
 const PAGE_SIZE = 20;
+
+type FilterMode = 'pending' | 'all';
 
 /** Wording this page uses instead of the shared text; `type` and `status` stay as sent. */
 const PROBLEM_TEXT: Partial<Record<string, Pick<ProblemDetails, 'title' | 'detail'>>> = {
@@ -81,7 +90,6 @@ function useQueueContext(labId: string): QueueContext | undefined {
   useEffect(() => {
     const abort = new AbortController();
     const signal = abort.signal;
-    // A function, so the check is read again after each await.
     const live = () => !signal.aborted;
     async function load() {
       const lab = await api.request<LabDetail>(`/labs/${encodeURIComponent(labId)}`, { signal });
@@ -103,6 +111,30 @@ function useQueueContext(labId: string): QueueContext | undefined {
   return context;
 }
 
+function applySavedReview(
+  previous: QueueResponse,
+  reviewedRow: QueueRow,
+  saved: FindingReview,
+): QueueResponse {
+  const wasPending = isRowPendingReview(reviewedRow);
+  const items = previous.items.map((item) => {
+    if (item.submissionId !== reviewedRow.item.submissionId) return item;
+    return {
+      ...item,
+      constraints: item.constraints.map((constraint) =>
+        constraint.code === reviewedRow.finding.code
+          ? { ...constraint, review: saved }
+          : constraint,
+      ),
+    };
+  });
+  const pendingReviews =
+    typeof previous.pendingReviews === 'number'
+      ? Math.max(0, previous.pendingReviews - (wasPending ? 1 : 0))
+      : undefined;
+  return { ...previous, items, pendingReviews };
+}
+
 function LabReviewQueue({ labId }: { labId: string }) {
   const { session } = useAuth();
   const token = session?.token;
@@ -110,6 +142,13 @@ function LabReviewQueue({ labId }: { labId: string }) {
   const [queue, setQueue] = useState<QueueResponse>();
   const [problem, setProblem] = useState<ProblemDetails>();
   const [selectedId, setSelectedId] = useState<string>();
+  const [filterChoice, setFilterChoice] = useState<FilterMode | null>(null);
+  const [confirmPublish, setConfirmPublish] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishProblem, setPublishProblem] = useState<ProblemDetails>();
+  const publishingRef = useRef(false);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const restoreFocusRef = useRef(false);
   const context = useQueueContext(labId);
   const lab = context?.lab;
   const classroom = context?.classroom;
@@ -130,7 +169,6 @@ function LabReviewQueue({ labId }: { labId: string }) {
         if (abort.signal.aborted) return;
         const failure = requestProblem(cause);
         setProblem(failure);
-        // 4xx will not fix itself (wrong lab, no access): stop polling.
         if (failure.status !== 0 && failure.status < 500) return;
       }
       timer = window.setTimeout(() => void poll(), POLL_MS);
@@ -143,18 +181,87 @@ function LabReviewQueue({ labId }: { labId: string }) {
     };
   }, [labId, page, token]);
 
-  // A 4xx answer (no such lab, no access) stops the polling, so the page no longer refreshes.
+  useLayoutEffect(() => {
+    if (!selectedId && restoreFocusRef.current) {
+      restoreFocusRef.current = false;
+      const target = openerRef.current;
+      openerRef.current = null;
+      if (target?.isConnected) {
+        target.focus();
+      }
+    }
+  }, [selectedId]);
+
   const stopped = problem !== undefined && problem.status >= 400 && problem.status < 500;
   const items = queue?.items ?? [];
+  const effectiveFilter: FilterMode =
+    filterChoice ?? (queue?.reviewSampled === true ? 'pending' : 'all');
+  const pendingCount = countPendingReviews(items, queue?.pendingReviews);
+  const allRows = toRows(items);
+  const selected = allRows.find((row) => row.id === selectedId);
   const counted = items.filter(isCounted);
   const earlier = items.filter((item) => !isCounted(item));
-  const selected = toRows(items).find((row) => row.id === selectedId);
+
   const select = (row: QueueRow) => {
+    openerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setSelectedId(row.id);
   };
 
-  // On a 4xx the lab is unknown or not the TA's: the way back is the class list.
+  const closePanel = () => {
+    restoreFocusRef.current = true;
+    setSelectedId(undefined);
+  };
+
+  const handleReviewed = (reviewedRow: QueueRow, saved: FindingReview) => {
+    if (!queue) return;
+    const nextQueue = applySavedReview(queue, reviewedRow, saved);
+    setQueue(nextQueue);
+    const nextPending = toRows(nextQueue.items).filter(isRowPendingReview);
+    const nextRow = nextPending.find((r) => r.id !== reviewedRow.id);
+    if (nextRow) {
+      setSelectedId(nextRow.id);
+    } else {
+      setSelectedId(undefined);
+    }
+  };
+
+  const lockReason = !queue
+    ? null
+    : queue.provisional
+      ? 'Chưa thể công bố: lab chưa hết hạn nộp.'
+      : !queue.reviewSampled
+        ? 'Chưa thể công bố: bước lấy mẫu ngẫu nhiên chưa hoàn tất.'
+        : pendingCount > 0
+          ? `Chưa thể công bố: còn ${String(pendingCount)} mục chưa duyệt.`
+          : null;
+
+  const handlePublish = async () => {
+    if (publishingRef.current) return;
+    publishingRef.current = true;
+    setPublishing(true);
+    setPublishProblem(undefined);
+    try {
+      const result = await api.request<{ labId: string; publishedAt: string }>(
+        `/labs/${encodeURIComponent(labId)}/publish`,
+        { method: 'POST' },
+      );
+      setQueue((prev) => (prev ? { ...prev, publishedAt: result.publishedAt } : prev));
+      setConfirmPublish(false);
+    } catch (cause) {
+      setPublishProblem(requestProblem(cause));
+    } finally {
+      publishingRef.current = false;
+      setPublishing(false);
+    }
+  };
+
   const known = !stopped && lab !== undefined;
+  const visibleCounted =
+    effectiveFilter === 'pending'
+      ? counted.filter((item) => toRows([item]).some(isRowPendingReview))
+      : counted;
+
   return (
     <section className="lk-section" aria-labelledby="review-title">
       <header className="lk-section__head">
@@ -187,6 +294,53 @@ function LabReviewQueue({ labId }: { labId: string }) {
         )}
       </header>
 
+      {queue && !stopped ? (
+        <div className="lk-panel lk-row" role="region" aria-label="Trạng thái duyệt và công bố">
+          <span>
+            {pendingCount > 0 ? `${String(pendingCount)} mục chưa duyệt` : '0 mục chưa duyệt'}
+          </span>
+          <div role="group" aria-label="Bộ lọc hàng chờ" className="lk-row">
+            <Button
+              variant={effectiveFilter === 'pending' ? 'primary' : 'secondary'}
+              aria-pressed={effectiveFilter === 'pending'}
+              onClick={() => {
+                setFilterChoice('pending');
+              }}
+            >
+              Cần duyệt
+            </Button>
+            <Button
+              variant={effectiveFilter === 'all' ? 'primary' : 'secondary'}
+              aria-pressed={effectiveFilter === 'all'}
+              onClick={() => {
+                setFilterChoice('all');
+              }}
+            >
+              Tất cả
+            </Button>
+          </div>
+          {session?.role === 'ta' ? (
+            queue.publishedAt ? (
+              <span className="lk-tag">Đã công bố lúc {formatDateTime(queue.publishedAt)}</span>
+            ) : (
+              <div className="lk-row">
+                <Button
+                  variant="primary"
+                  disabled={lockReason !== null || publishing}
+                  onClick={() => {
+                    setPublishProblem(undefined);
+                    setConfirmPublish(true);
+                  }}
+                >
+                  Công bố điểm
+                </Button>
+                {lockReason ? <span className="lk-page__note">{lockReason}</span> : null}
+              </div>
+            )
+          ) : null}
+        </div>
+      ) : null}
+
       {problem ? <ProblemAlert problem={problem} /> : null}
       {stopped ? (
         <p>
@@ -204,15 +358,19 @@ function LabReviewQueue({ labId }: { labId: string }) {
       {items.length > 0 ? (
         <div className="lk-review">
           <div className="lk-review__main">
-            {counted.map((item) => (
+            {visibleCounted.length === 0 && effectiveFilter === 'pending' ? (
+              <p className="lk-page__note">Không còn mục nào cần duyệt.</p>
+            ) : null}
+            {visibleCounted.map((item) => (
               <SubmissionBlock
                 key={item.submissionId}
                 item={item}
+                filter={effectiveFilter}
                 selectedId={selected?.id}
                 onSelect={select}
               />
             ))}
-            {earlier.length > 0 ? (
+            {effectiveFilter === 'all' && earlier.length > 0 ? (
               <section className="lk-section__head" aria-labelledby="earlier-title">
                 <h2 id="earlier-title" className="lk-panel__title">
                   Các lần nộp cũ hơn (không tính điểm)
@@ -224,6 +382,7 @@ function LabReviewQueue({ labId }: { labId: string }) {
                   <SubmissionBlock
                     key={item.submissionId}
                     item={item}
+                    filter={effectiveFilter}
                     selectedId={selected?.id}
                     onSelect={select}
                   />
@@ -233,7 +392,16 @@ function LabReviewQueue({ labId }: { labId: string }) {
           </div>
           <div className="lk-review__aside">
             {selected ? (
-              <FindingPanel row={selected} />
+              <FindingPanel
+                key={selected.id}
+                labId={labId}
+                row={selected}
+                published={Boolean(queue?.publishedAt)}
+                onClose={closePanel}
+                onReviewed={(saved) => {
+                  handleReviewed(selected, saved);
+                }}
+              />
             ) : (
               <aside className="lk-panel" aria-label="Chi tiết ràng buộc">
                 <p className="lk-page__note">Chọn một dòng để xem lý do và dòng bằng chứng.</p>
@@ -266,6 +434,21 @@ function LabReviewQueue({ labId }: { labId: string }) {
           </Button>
         </nav>
       ) : null}
+
+      <ConfirmDialog
+        open={confirmPublish}
+        title="Công bố điểm cho toàn bộ lab?"
+        body="Công bố áp dụng cho toàn bộ lab và không thể hoàn tác. Sinh viên sẽ thấy điểm cuối cùng và các khoản trừ vi phạm."
+        confirmLabel="Công bố điểm"
+        pendingLabel="Đang công bố…"
+        tone="primary"
+        pending={publishing}
+        problem={publishProblem}
+        onConfirm={() => void handlePublish()}
+        onCancel={() => {
+          if (!publishing) setConfirmPublish(false);
+        }}
+      />
     </section>
   );
 }
@@ -274,17 +457,19 @@ function LabReviewQueue({ labId }: { labId: string }) {
  * result, findings. */
 function SubmissionBlock({
   item,
+  filter,
   selectedId,
   onSelect,
 }: {
   item: ReviewItem;
+  filter: FilterMode;
   selectedId: string | undefined;
   onSelect: (row: QueueRow) => void;
 }) {
   const label = submissionLabel(item.submissionId);
-  const rows = toRows([item]);
+  const allRows = toRows([item]);
+  const rows = filter === 'pending' ? allRows.filter(isRowPendingReview) : allRows;
   const counted = isCounted(item);
-  // Every block carries its own badge, so one block alone tells whether it counts.
   return (
     <section
       className={
@@ -333,16 +518,136 @@ function sourceCell(row: QueueRow) {
   return <span title={source.title}>{source.label}</span>;
 }
 
-function FindingPanel({ row }: { row: QueueRow }) {
+function FindingPanel({
+  labId,
+  row,
+  published,
+  onClose,
+  onReviewed,
+}: {
+  labId: string;
+  row: QueueRow;
+  published: boolean;
+  onClose: () => void;
+  onReviewed: (saved: FindingReview) => void;
+}) {
   const { finding } = row;
   const label = submissionLabel(row.item.submissionId);
   const reason = reasonText(finding);
+  const isUnsure = finding.verdict === 'unsure';
+  const initialDecision: ReviewDecision = finding.review
+    ? finding.review.decision
+    : isUnsure
+      ? 'change'
+      : 'accept';
+  const initialFinal: FinalVerdict = finding.review
+    ? finding.review.finalVerdict
+    : finding.verdict === 'violation'
+      ? 'violation'
+      : 'pass';
+  const initialEvidence = finding.review?.evidence[0] ?? finding.evidence[0];
+
+  const [decision, setDecision] = useState<ReviewDecision>(initialDecision);
+  const [finalVerdict, setFinalVerdict] = useState<FinalVerdict>(initialFinal);
+  const [evidenceLine, setEvidenceLine] = useState(
+    initialEvidence ? String(initialEvidence.line) : '',
+  );
+  const [evidenceText, setEvidenceText] = useState(initialEvidence ? initialEvidence.text : '');
+  const [reviewReason, setReviewReason] = useState(finding.review?.reason ?? '');
+  const [reasonError, setReasonError] = useState<string>();
+  const [evidenceError, setEvidenceError] = useState<string>();
+  const [saveProblem, setSaveProblem] = useState<ProblemDetails>();
+  const [saving, setSaving] = useState(false);
+
+  const reasonId = useId();
+  const reasonErrorId = useId();
+  const lineId = useId();
+  const textId = useId();
+  const evidenceErrorId = useId();
+
+  const canReview = isCounted(row.item) && finding.needsReview && !published;
+
+  const chooseAction = (next: ReviewDecision) => {
+    setDecision(next);
+    setSaveProblem(undefined);
+    if (next === 'accept' && !isUnsure) {
+      setFinalVerdict(finding.verdict === 'violation' ? 'violation' : 'pass');
+    } else if (next === 'reject' && !isUnsure) {
+      setFinalVerdict(finding.verdict === 'violation' ? 'pass' : 'violation');
+    }
+  };
+
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (saving) return;
+    setSaveProblem(undefined);
+    const trimmedReason = reviewReason.trim();
+    let hasError = false;
+    if (!trimmedReason) {
+      setReasonError('Vui lòng nhập lý do duyệt.');
+      hasError = true;
+    } else {
+      setReasonError(undefined);
+    }
+
+    let evidence: EvidenceLine[] = [];
+    if (finalVerdict === 'violation') {
+      const parsedLine = Number.parseInt(evidenceLine.trim(), 10);
+      if (!Number.isInteger(parsedLine) || parsedLine < 1 || !evidenceText.trim()) {
+        setEvidenceError('Kết luận violation cần ít nhất một dòng bằng chứng hợp lệ.');
+        hasError = true;
+      } else {
+        setEvidenceError(undefined);
+        evidence = [{ line: parsedLine, text: evidenceText }];
+      }
+    } else {
+      setEvidenceError(undefined);
+    }
+
+    if (hasError) return;
+
+    setSaving(true);
+    try {
+      const saved = await api.request<FindingReview>(
+        `/labs/${encodeURIComponent(labId)}/findings/${encodeURIComponent(row.item.submissionId)}/${encodeURIComponent(finding.code)}/review`,
+        {
+          method: 'PUT',
+          body: JSON.stringify({
+            decision,
+            finalVerdict,
+            evidence,
+            reason: trimmedReason,
+          }),
+        },
+      );
+      onReviewed(saved);
+    } catch (cause) {
+      setSaveProblem(requestProblem(cause));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
-    <aside className="lk-panel" aria-label={`Bài nộp ${label}, ràng buộc ${finding.code}`}>
-      <h2 className="lk-panel__title">
-        {finding.code} · bài nộp <span className="lk-mono">{label}</span>
-        {isCounted(row.item) ? null : ' (không được tính)'}
-      </h2>
+    <aside
+      className="lk-panel"
+      aria-label={`Bài nộp ${label}, ràng buộc ${finding.code}`}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          onClose();
+        }
+      }}
+    >
+      <div className="lk-title-row">
+        <h2 className="lk-panel__title">
+          {finding.code} · bài nộp <span className="lk-mono">{label}</span>
+          {isCounted(row.item) ? null : ' (không được tính)'}
+        </h2>
+        <Button variant="secondary" onClick={onClose}>
+          Đóng
+        </Button>
+      </div>
       <p className="lk-page__note">{studentLabel(row.item.student.id)}</p>
       <p>
         <MarkdownInline>{finding.text}</MarkdownInline>
@@ -352,7 +657,6 @@ function FindingPanel({ row }: { row: QueueRow }) {
         {deductionLabel(finding.verdict, finding.deduction)}
       </p>
       {finding.unsureCause ? <p>Nguyên nhân unsure: {UNSURE_CAUSE[finding.unsureCause]}</p> : null}
-      {/* `code` in the reason (banned names, identifiers) shows as inline code. */}
       {reason ? (
         <p>Lý do: {reason.includes('`') ? <MarkdownInline>{reason}</MarkdownInline> : reason}</p>
       ) : null}
@@ -369,6 +673,151 @@ function FindingPanel({ row }: { row: QueueRow }) {
       ) : (
         <p className="lk-page__note">Không có dòng bằng chứng.</p>
       )}
+
+      {finding.review ? (
+        <div className="lk-panel" aria-label="Quyết định đã lưu">
+          <p>
+            Quyết định hiện tại: <VerdictBadge verdict={finding.review.finalVerdict} /> ·{' '}
+            {finding.review.reason}
+          </p>
+        </div>
+      ) : null}
+
+      {canReview ? (
+        <form onSubmit={(e) => void handleSubmit(e)} noValidate>
+          <div className="lk-row" role="group" aria-label="Hành động duyệt">
+            <Button
+              type="button"
+              variant={decision === 'accept' ? 'primary' : 'secondary'}
+              disabled={isUnsure || saving}
+              aria-pressed={decision === 'accept'}
+              onClick={() => {
+                chooseAction('accept');
+              }}
+            >
+              Chấp nhận
+            </Button>
+            <Button
+              type="button"
+              variant={decision === 'reject' ? 'primary' : 'secondary'}
+              disabled={isUnsure || saving}
+              aria-pressed={decision === 'reject'}
+              onClick={() => {
+                chooseAction('reject');
+              }}
+            >
+              Bác
+            </Button>
+            <Button
+              type="button"
+              variant={decision === 'change' ? 'primary' : 'secondary'}
+              disabled={saving}
+              aria-pressed={decision === 'change'}
+              onClick={() => {
+                chooseAction('change');
+              }}
+            >
+              Đổi verdict
+            </Button>
+          </div>
+
+          {decision === 'change' ? (
+            <div className="lk-row" role="group" aria-label="Chọn verdict cuối cùng">
+              <label>
+                <input
+                  type="radio"
+                  name="finalVerdict"
+                  value="pass"
+                  checked={finalVerdict === 'pass'}
+                  disabled={saving}
+                  onChange={() => {
+                    setFinalVerdict('pass');
+                  }}
+                />{' '}
+                pass
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="finalVerdict"
+                  value="violation"
+                  checked={finalVerdict === 'violation'}
+                  disabled={saving}
+                  onChange={() => {
+                    setFinalVerdict('violation');
+                  }}
+                />{' '}
+                violation
+              </label>
+            </div>
+          ) : null}
+
+          {finalVerdict === 'violation' ? (
+            <div>
+              <div className="lk-field">
+                <label htmlFor={lineId}>Dòng mã</label>
+                <input
+                  id={lineId}
+                  type="number"
+                  min={1}
+                  value={evidenceLine}
+                  disabled={saving}
+                  aria-invalid={evidenceError ? 'true' : undefined}
+                  aria-describedby={evidenceError ? evidenceErrorId : undefined}
+                  onChange={(e) => {
+                    setEvidenceLine(e.target.value);
+                  }}
+                />
+              </div>
+              <div className="lk-field">
+                <label htmlFor={textId}>Nội dung dòng</label>
+                <input
+                  id={textId}
+                  type="text"
+                  value={evidenceText}
+                  disabled={saving}
+                  aria-invalid={evidenceError ? 'true' : undefined}
+                  aria-describedby={evidenceError ? evidenceErrorId : undefined}
+                  onChange={(e) => {
+                    setEvidenceText(e.target.value);
+                  }}
+                />
+              </div>
+              {evidenceError ? (
+                <p id={evidenceErrorId} className="lk-field__error">
+                  {evidenceError}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div className="lk-field">
+            <label htmlFor={reasonId}>Lý do duyệt</label>
+            <textarea
+              id={reasonId}
+              rows={2}
+              value={reviewReason}
+              disabled={saving}
+              aria-invalid={reasonError ? 'true' : undefined}
+              aria-describedby={reasonError ? reasonErrorId : undefined}
+              onChange={(e) => {
+                setReviewReason(e.target.value);
+              }}
+            />
+            {reasonError ? (
+              <p id={reasonErrorId} className="lk-field__error">
+                {reasonError}
+              </p>
+            ) : null}
+          </div>
+
+          {saveProblem ? <ProblemAlert problem={saveProblem} /> : null}
+
+          <Button type="submit" variant="primary" disabled={saving} disabledReason="Đang lưu…">
+            Lưu quyết định
+          </Button>
+        </form>
+      ) : null}
     </aside>
   );
 }
