@@ -148,7 +148,7 @@ although calls run on the Free tier); `--concurrency N` (default 1); `--timeout 
 30); `--no-fallback` uses only `GEMINI_MODEL` (use it for dev-set runs that are committed).
 `GEMINI_FALLBACK_MODELS` is a comma-separated list tried in order after a daily-quota 429;
 other 429s are retried 3 times with backoff and then give `unsure`. `GEMINI_RPM` paces the
-calls (default 15 per minute). `--deadline S` (default 1500) stops starting model calls after
+calls (default 15 per minute). `--deadline S` (default 1200) stops starting model calls after
 S seconds: the remaining semantic pairs are `unsure` (call log: `decided_by: deadline`,
 `unsure_cause: timeout`), the file still has every pair and the command exits 0.
 
@@ -190,8 +190,9 @@ docker run --rm --memory 1g --pids-limit 256 --env-file marking.env   -e HTTPS_P
   with no route out and reach the model only through a proxy that allows `CONNECT` to that
   host. Hard-rule pairs need no network at all.
 - **Deadline.** The container is killed after 30 minutes, and a killed run writes no file.
-  `--deadline` (default 1500 s) leaves 5 minutes for calls already in flight (at most
-  `--timeout` 30 s per attempt, 3 backoff retries) and for writing the file: pairs not yet
+  `--deadline` (default 1200 s) stops new model calls early enough that a call already in
+  flight (at most 4 attempts of `--timeout` 30 s plus backoff, on up to two models: about
+  270 s) still ends about 5 minutes before the kill, and the file is written: pairs not yet
   called become `unsure` instead of being lost.
 - **Missing pairs.** The file has one line per (solution, constraint); a pair whose call fails,
   times out, is rate-limited or is cut by the deadline is `unsure`, never a deduction.
@@ -214,7 +215,7 @@ node eval/dev/eval.mjs --data eval/dev --predictions out/marking-dev/predictions
 Time and cost: <!-- T116: filled in from the committed marking run --> the dev set has 47
 semantic pairs (one model call each); at `GEMINI_RPM=15` the calls take about 3.2 minutes.
 Estimated cost at paid-tier prices: 47 × USD 0.00047 = USD 0.022 (Free tier: USD 0). A
-held-out set that would need more than 1500 s of calls (about 375 semantic pairs at 15 RPM)
+held-out set that would need more than 1200 s of calls (about 300 semantic pairs at 15 RPM)
 ends with the rest `unsure`.
 
 ## Check worker

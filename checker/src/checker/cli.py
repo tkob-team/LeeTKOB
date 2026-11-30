@@ -131,9 +131,10 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument(
         "--deadline",
         type=float,
-        default=1500.0,
+        default=1200.0,
         help="seconds after which no new model call starts; the remaining semantic pairs are "
-        "unsure (default 1500, under the 30-minute limit of a held-out run)",
+        "unsure (default 1200, leaving about 5 minutes before the 30-minute kill of a "
+        "held-out run even with a call in flight)",
     )
     args = parser.parse_args(argv)
     if args.concurrency < 1:

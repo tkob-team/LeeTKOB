@@ -39,9 +39,9 @@ def read_jsonl(path: Path) -> list[dict[str, object]]:
     return [json.loads(line) for line in path.read_text("utf-8").splitlines()]
 
 
-def test_default_deadline_is_1500_seconds() -> None:
+def test_default_deadline_is_1200_seconds() -> None:
     args = cli.parse_args(["--data", "x", "--out", "y"])
-    assert args.deadline == 1500
+    assert args.deadline == 1200
 
 
 def test_deadline_must_be_positive() -> None:
