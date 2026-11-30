@@ -10,6 +10,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -84,10 +85,25 @@ def pairs(data: Path) -> list[Pair]:
     return found
 
 
-def decide(pair: Pair, judge: SemanticJudge) -> Judgement:
+def past_deadline(deadline_s: float) -> Judgement:
+    """Unsure for a semantic pair whose model call had not started when the deadline passed."""
+    reason = f"checker deadline of {deadline_s:g} s reached before the model call"
+    call: dict[str, object] = {
+        "called": False,
+        "decided_by": "deadline",
+        "unsure_cause": "timeout",
+    }
+    return Judgement(RuleResult("unsure", (), reason, "timeout"), call)
+
+
+def decide(
+    pair: Pair, judge: SemanticJudge, ends_at: float | None = None, deadline_s: float = 0
+) -> Judgement:
     result = check(pair.source, pair.constraint.text)
     if result is not None:
         return Judgement(result, {"called": False, "decided_by": "hard_rule"})
+    if ends_at is not None and time.monotonic() >= ends_at:
+        return past_deadline(deadline_s)
     case = SemanticCase(pair.statement, pair.constraint.id, pair.constraint.text, pair.source)
     try:
         return judge.judge(case)
@@ -112,9 +128,18 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument(
         "--timeout", type=float, default=30.0, help="seconds per model call (default 30)"
     )
+    parser.add_argument(
+        "--deadline",
+        type=float,
+        default=1500.0,
+        help="seconds after which no new model call starts; the remaining semantic pairs are "
+        "unsure (default 1500, under the 30-minute limit of a held-out run)",
+    )
     args = parser.parse_args(argv)
     if args.concurrency < 1:
         parser.error("--concurrency must be at least 1")
+    if args.deadline <= 0:
+        parser.error("--deadline must be positive")
     return args
 
 
@@ -126,10 +151,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"leetkob-check: {data} has no problems/ and solutions/ folders", file=sys.stderr)
         raise SystemExit(2)
 
+    ends_at = time.monotonic() + args.deadline
     todo = pairs(data)
     judge = semantic_judge(args)
     with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
-        decided = list(pool.map(lambda pair: decide(pair, judge), todo))
+        decided = list(pool.map(lambda pair: decide(pair, judge, ends_at, args.deadline), todo))
 
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8", newline="\n") as handle:
@@ -154,6 +180,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 entry["verdict"] = judgement.result.verdict
                 entry["reason"] = judgement.result.reason
                 handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    cut = sum(1 for j in decided if j.call.get("decided_by") == "deadline")
+    if cut:
+        print(
+            f"leetkob-check: deadline of {args.deadline:g} s reached; "
+            f"{cut} semantic pairs are unsure without a model call",
+            file=sys.stderr,
+        )
     print(f"leetkob-check: wrote {len(todo)} predictions to {out}", file=sys.stderr)
     return 0
 
