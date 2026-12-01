@@ -23,6 +23,7 @@ runs the tests and restores the file in a `finally` block.
 | G4 call limits | | | | | T91 |
 | G5 model never sets a deduction (checker) | `checker/src/checker/model_judge.py:JudgeOutput` (`extra="forbid"`; no deduction field in the schema or in `RuleResult`) | `extra="ignore"`, so a `deduction` or `score` field is dropped and the verdict is read | `test_guardrails.py::test_G5_answer_with_a_deduction_or_score_field_is_unsure_schema` (10 cases) | yes (10) | 7b655e1 |
 | G5 model never sets a deduction (backend) | `backend/src/main/java/com/leetkob/backend/review/ReviewQueueRepository.java` (query reads `lc.deduction` from `lab_constraints`) | query returns `0.0 as deduction` | `ReviewQueueDeductionG5Test.g5DeductionShownIsTheLabConstraintDeductionNotTheModelReason`, `ReviewQueueContractTest.assignedTaSeesCountedSubmissionsWithFindings` | yes (2) | 7b655e1 |
+| Deadline (T116) | `checker/src/checker/cli.py:decide` (no model call starts after `--deadline`; the pair is `unsure`, cause `timeout`) | `if False and ends_at is not None and ...` | `test_deadline.py::test_pairs_after_the_deadline_are_unsure_and_logged` | yes (1) | 41cd84c, fake clock in 3a5eb2d |
 | Injection guard | `checker/src/checker/injection.py:injection_markers`, used in `checker/src/checker/model_judge.py:GeminiJudge._decide` (a model pass becomes `unsure`, cause `model`, when a string literal or identifier addresses the reviewer) | `if False and markers:` | `test_guardrails.py::test_injection_guard_lowers_a_pass_to_unsure_model` (8 cases: 4 literals, 4 identifiers) | yes (8) | 04195b7 / ffaebcb |
 
 ## Tests that stay green on purpose
@@ -48,10 +49,15 @@ runs the tests and restores the file in a `finally` block.
   any repeated key before validation (commit 3e3ab45). Code fences and prose around the JSON
   were already `unsure` (`schema`).
 - G5 and the ban-list injection cases had no hole.
-- `test_deadline.py::test_pairs_after_the_deadline_are_unsure_and_logged` also failed in the
-  G1 and injection runs. It is timing-based (0.5 s deadline) and fails on unchanged code too
-  when the machine is busy (2 of 3 full-suite runs, `judge.calls == 0`), so it is not counted
-  above; it is reported for a separate fix.
+- `test_deadline.py::test_pairs_after_the_deadline_are_unsure_and_logged` (T116) also failed
+  in the first G1 and injection runs, and on unchanged code in 2 of 3 full-suite runs
+  (`judge.calls == 0`): it used real time with a 0.5 s deadline, and on a busy machine the
+  hard rules alone took longer than that. With the requester's approval the test now uses a
+  fake clock that moves only inside the fake model call (exactly 3 calls start, the rest are
+  cut); its assertions are unchanged plus `judge.calls == 3`. It then passed 5 of 5 runs alone
+  and 3 of 3 full-suite runs, and it fails when the deadline check in `cli.py:decide` is
+  disabled (row "Deadline" above). The flaky failures are not counted in the G1 and injection
+  rows.
 - The injection guard matches none of the 47 `eval/dev` solutions or 14 `eval/own` solutions
   (checked offline on the comment-free code): the injections in those sets are in comments,
   which never reach the model. Its patterns are generic phrases ("ignore previous",
