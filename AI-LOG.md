@@ -7,9 +7,12 @@
 - **Kept** the existing sandbox runtime, limits and compiler file-isolation test.
 - **Changed** the sandbox tests to write a marker in one synthetic submission. A second
   submission verifies that the marker is absent during compilation and execution.
+  The compile supervisor tests exercise the CPU and wall-time budget boundaries, the cgroup
+  OOM event and an ordinary compiler error with controlled resource readings.
 - **Rejected** using a real secret or a real submission as the marker.
-- **Validation** passed both tests with the real local sandbox image. Resource limits
-  specific to compilation still need a separate regression case.
+- **Validation** passed the sandbox and judge restart suite on the real local image and all
+  four deterministic supervisor cases. A local run of the trusted supervisor inside that
+  image returned the wall-time outcome after 10.22 seconds with a sleeping compiler fixture.
 
 ## 2026-12-01 — T120: Verdict review, lab publication, and student results
 
