@@ -1,5 +1,16 @@
 # AI-LOG
 
+## 2026-12-01 - T131 sandbox workspace isolation regression (B, Hoa)
+
+- **Tool** used was OpenAI Codex.
+- **Task** was to verify compile-time file isolation and workspace isolation between submissions.
+- **Kept** the existing sandbox runtime, limits and compiler file-isolation test.
+- **Changed** the sandbox tests to write a marker in one synthetic submission. A second
+  submission verifies that the marker is absent during compilation and execution.
+- **Rejected** using a real secret or a real submission as the marker.
+- **Validation** passed both tests with the real local sandbox image. Resource limits
+  specific to compilation still need a separate regression case.
+
 ## 2026-12-01 — T120: Verdict review, lab publication, and student results
 
 - **Tool:** Antigravity (Gemini 4 Hydrogen).
