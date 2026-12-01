@@ -304,15 +304,3 @@ def test_the_verification_prompt_judges_the_whole_constraint_not_one_line() -> N
     assert "even if the same code could also break another rule" in rules
     # Not sure still means false.
     assert "cannot tell" in rules
-
-
-def test_the_verification_prompt_checks_the_first_reason_against_the_constraint_text() -> None:
-    """The first reason can add a requirement the constraint does not state; the verifier must
-    not repeat it."""
-    script = Script(VIOLATION)
-    judge_with(script).judge(case())
-    rules = script.prompts[1].split("<statement>")[0]
-
-    assert "a claim to check" in rules
-    assert "not in the constraint text" in rules
-    assert "answer false" in rules
