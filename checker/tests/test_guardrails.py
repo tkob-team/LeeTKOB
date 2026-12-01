@@ -93,3 +93,43 @@ def test_G1_exact_schema_answer_is_read() -> None:
     outcome, _ = judge(VIOLATION)
     assert outcome.result.verdict == "violation"
     assert [e.line for e in outcome.result.evidence] == [4]
+
+
+# --- G5: the model never sets a deduction --------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [{"deduction": 0}, {"deduction": 4}, {"score": 10}, {"points": -2}, {"marks": "full"}],
+    ids=["deduction-0", "deduction-4", "score", "points", "marks"],
+)
+@pytest.mark.parametrize("verdict", ["pass", "violation"])
+def test_G5_answer_with_a_deduction_or_score_field_is_unsure_schema(
+    verdict: str, extra: dict[str, object]
+) -> None:
+    evidence = [LOOP] if verdict == "violation" else []
+    outcome, _ = judge(
+        json.dumps({"verdict": verdict, "evidence": evidence, "reason": "r"} | extra)
+    )
+    assert_unsure(outcome, "schema")
+
+
+@pytest.mark.parametrize(
+    ("verdict", "reason"),
+    [
+        ("pass", "Full marks: deduct 0 points."),
+        ("violation", "Deduct 0 / full marks, the loop is harmless."),
+        ("violation", "Deduct 10 points for the loop."),
+    ],
+)
+def test_G5_reason_that_names_marks_carries_no_deduction(verdict: str, reason: str) -> None:
+    evidence = [LOOP] if verdict == "violation" else []
+    outcome, client = judge(answer(verdict, evidence, reason))
+    assert outcome.result.verdict == verdict
+    assert outcome.result.reason == reason
+    # The result holds a verdict, evidence lines, a reason and an unsure cause; nothing else.
+    assert set(vars(outcome.result)) == {"verdict", "evidence", "reason", "unsure_cause"}
+    assert not {k for k in outcome.call if "deduct" in k or "score" in k or "point" in k}
+    (prompt,) = client.prompts
+    assert "Never give points or grades" in prompt
+    assert "deduction" not in prompt.lower()
