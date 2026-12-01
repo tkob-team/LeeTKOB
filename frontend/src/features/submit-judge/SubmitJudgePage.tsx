@@ -14,6 +14,7 @@ import { verdictCaption } from './verdict-text';
 
 const MAX_CODE_BYTES = 65_536;
 const RETRY_MS = 1000;
+const SUBMISSION_PENDING = 'urn:leetkob:problem:submission-pending';
 
 /** GET /student/labs (get-student-judge-status.md 1.1.0); dates and verdict absent in 1.0.0. */
 interface Lab {
@@ -75,6 +76,7 @@ export function SubmitJudgePage() {
   const [error, setError] = useState<string>();
   const [problem, setProblem] = useState<ProblemDetails>();
   const [posting, setPosting] = useState(false);
+  const [retryDelay, setRetryDelay] = useState<{ labId: string; seconds: number }>();
   const postingRef = useRef(false);
   const retry = useRef<{ labId: string; code: string; key: string }>(null);
   const [pollView, setPollView] = useState<PollView>();
@@ -95,6 +97,22 @@ export function SubmitJudgePage() {
     report?.verdict === 'TLE' || report?.tests.some((test) => test.verdict === 'TLE') === true;
   const cpuTimeMs = cpuLimits[labId];
   const waiting = report?.status !== 'completed' && !view?.problem;
+  const previousPending =
+    submissionId !== null && !selectedLab?.latestVerdict && report?.status !== 'completed';
+  const retrySeconds = retryDelay?.labId === labId ? retryDelay.seconds : undefined;
+  const disabledReason = retrySeconds
+    ? `Thử lại sau ${String(retrySeconds)} giây.`
+    : 'Bài trước đang được chấm.';
+
+  useEffect(() => {
+    if (retryDelay === undefined) return;
+    const timer = window.setTimeout(() => {
+      setRetryDelay(undefined);
+    }, retryDelay.seconds * 1000);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [retryDelay]);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -126,7 +144,9 @@ export function SubmitJudgePage() {
     function applyReport(next: VerdictReport) {
       if (isAborted()) return true;
       setPollView({ id, report: next });
-      return next.status === 'completed';
+      if (next.status !== 'completed') return false;
+      setProblem((current) => (current?.type === SUBMISSION_PENDING ? undefined : current));
+      return true;
     }
 
     async function follow() {
@@ -180,7 +200,7 @@ export function SubmitJudgePage() {
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (postingRef.current) return;
+    if (postingRef.current || previousPending || retrySeconds !== undefined) return;
     if (!labId) {
       setLabError('Chọn một lab.');
       return;
@@ -215,6 +235,27 @@ export function SubmitJudgePage() {
       );
     } catch (cause) {
       setProblem(problemFrom(cause));
+      if (cause instanceof ApiProblemError && cause.retryAfterSeconds !== undefined) {
+        setRetryDelay({ labId, seconds: cause.retryAfterSeconds });
+      }
+      if (cause instanceof ApiProblemError && cause.problem.type === SUBMISSION_PENDING) {
+        // A submission made in another tab may not yet be in this page's lab list.
+        void api
+          .request<Lab[]>('/student/labs')
+          .then((available) => {
+            const latestLab = available.find((lab) => lab.id === labId);
+            if (!latestLab) return;
+            setLabs(
+              (current) =>
+                current?.map((lab) =>
+                  lab.id === labId && lab.latestSubmissionId === submissionId ? latestLab : lab,
+                ) ?? null,
+            );
+          })
+          .catch(() => {
+            // The original 429 and its retry delay are still shown.
+          });
+      }
     } finally {
       postingRef.current = false;
       setPosting(false);
@@ -248,6 +289,7 @@ export function SubmitJudgePage() {
                 setLabId(event.target.value);
                 setUnknownLab(false);
                 setLabError(undefined);
+                setProblem(undefined);
               }}
             >
               {labId === '' ? (
@@ -274,7 +316,12 @@ export function SubmitJudgePage() {
               }}
             />
           </FormField>
-          <Button type="submit" variant="primary" disabled={posting} disabledReason="Đang gửi bài.">
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={posting || previousPending || retrySeconds !== undefined}
+            disabledReason={posting ? 'Đang gửi bài.' : disabledReason}
+          >
             Nộp bài
           </Button>
           {selectedLab ? <CountedNote lab={selectedLab} verdict={countedVerdict} /> : null}

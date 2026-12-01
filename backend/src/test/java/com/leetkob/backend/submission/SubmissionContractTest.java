@@ -388,6 +388,7 @@ class SubmissionContractTest {
         "invalid-request");
     submit(labId, token(studentId, "STUDENT"), "A".repeat(16), CODE)
         .andExpect(status().isCreated());
+    finishJudging("A".repeat(16));
     submit(labId, token(studentId, "STUDENT"), "a".repeat(16), CODE)
         .andExpect(status().isCreated());
     assertThat(rows()).isEqualTo(2);
@@ -580,8 +581,28 @@ class SubmissionContractTest {
   void newKeyCreatesNewSubmission() throws Exception {
     String token = token(studentId, "STUDENT");
     submit(labId, token, KEY, CODE).andExpect(status().isCreated());
-    submit(labId, token, "key-bbbbbbbbbbbbbbbb-0002", CODE).andExpect(status().isCreated());
+    String nextKey = "key-bbbbbbbbbbbbbbbb-0002";
+    problem(submit(labId, token, nextKey, CODE + "// later\n"), 429, "submission-pending");
+    finishJudging(KEY);
+    submit(labId, token, nextKey, CODE).andExpect(status().isCreated());
     assertThat(rows()).isEqualTo(2);
+  }
+
+  @Test
+  void newSubmissionWaitsForPreviousJobInSameLab() throws Exception {
+    String token = token(studentId, "STUDENT");
+    submit(labId, token, KEY, CODE).andExpect(status().isCreated());
+
+    problem(submit(labId, token, "key-bbbbbbbbbbbbbbbb-0002", CODE), 429, "submission-pending")
+        .andExpect(header().string("Retry-After", "1"));
+  }
+
+  @Test
+  void pendingJobDoesNotBlockAnotherLab() throws Exception {
+    String token = token(studentId, "STUDENT");
+    UUID second = lab(classId, NOW.minus(Duration.ofHours(1)), NOW.plus(Duration.ofHours(1)));
+    submit(labId, token, KEY, CODE).andExpect(status().isCreated());
+    submit(second, token, "key-bbbbbbbbbbbbbbbb-0002", CODE).andExpect(status().isCreated());
   }
 
   @Test
@@ -643,6 +664,25 @@ class SubmissionContractTest {
     assertThat(rows()).isEqualTo(1);
   }
 
+  @Test
+  void concurrentDifferentKeysAdmitOnlyOnePendingSubmission() throws Exception {
+    String token = token(studentId, "STUDENT");
+    try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+      List<Callable<Integer>> calls =
+          List.of(
+              () -> submit(labId, token, KEY, CODE).andReturn().getResponse().getStatus(),
+              () ->
+                  submit(labId, token, "key-bbbbbbbbbbbbbbbb-0002", CODE)
+                      .andReturn()
+                      .getResponse()
+                      .getStatus());
+      List<Future<Integer>> responses = pool.invokeAll(calls);
+      assertThat(List.of(responses.get(0).get(), responses.get(1).get()))
+          .containsExactlyInAnyOrder(201, 429);
+    }
+    assertThat(rows()).isEqualTo(1);
+  }
+
   // ---- failures --------------------------------------------------------------------------
 
   @Test
@@ -665,6 +705,18 @@ class SubmissionContractTest {
   }
 
   // ---- helpers ---------------------------------------------------------------------------
+
+  private void finishJudging(String key) {
+    jdbc.sql(
+            """
+            update judge_jobs set result = '{"verdict":"WA","tests":[]}'::jsonb, finished_at = ?
+            where submission_id = (
+              select id from submissions where student_id = ? and idempotency_key = ?
+            )
+            """)
+        .params(Timestamp.from(clock.instant()), studentId, key)
+        .update();
+  }
 
   private ResultActions problem(MockHttpServletRequestBuilder request, int status, String type)
       throws Exception {

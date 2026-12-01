@@ -113,4 +113,25 @@ describe('student submission and grading', () => {
     expect(postedKeys[0]).toMatch(/^[a-f0-9-]{36}$/);
     expect(postedKeys[1]).toBe(postedKeys[0]);
   });
+
+  it('locks submission while the previous job is active and unlocks at the verdict', async () => {
+    request.mockReset();
+    request.mockResolvedValueOnce([{ ...lab, latestSubmissionId: id, latestVerdict: null }]);
+    request.mockResolvedValueOnce({ status: 'grading', counted: true, tests: [] });
+    request.mockResolvedValueOnce({
+      status: 'completed',
+      counted: true,
+      verdict: 'AC',
+      tests: [],
+    });
+
+    render(<SubmitJudgePage />);
+    await screen.findByText('Đang chấm bài.');
+    const button = screen.getByRole('button', { name: 'Nộp bài' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleDescription('Bài trước đang được chấm.');
+
+    await screen.findByText('AC', {}, { timeout: 3000 });
+    expect(button).toBeEnabled();
+  });
 });

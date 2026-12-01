@@ -86,6 +86,7 @@ const BY_TYPE: Record<string, Message> = {
     title: 'Thử sai quá nhiều lần',
     detail: 'Tạm khoá đăng nhập. Đợi khoảng 15 phút rồi thử lại.',
   },
+  'submission-pending': { title: 'Bài trước đang được chấm' },
   'method-not-allowed': { title: GENERIC_MESSAGE },
   'unsupported-media-type': { title: GENERIC_MESSAGE },
   'internal-error': {
