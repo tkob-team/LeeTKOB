@@ -139,29 +139,35 @@ and `repeatedReviewAppendsAuditEventAndLocksAfterPublish` (review events are app
 
 ## 6. Where we stop it
 
-`<Hiệp duyệt>` Draft: the numbers are from the repository and the runs above; the estimate in the
-last paragraph is marked.
+`<Hiệp duyệt>` Draft: the numbers are from the repository and the runs above; the estimate and the
+saving in the last paragraphs are marked.
 
 **Who pays when the checker is wrong?** The score of a lab is `max(0, 10 - sum of deductions)`,
 and each constraint has one deduction set by the TA, above 0 and at most 10 (contract
 [human-gate.md](docs/contract/human-gate.md), section 3). The model never writes a deduction.
-A wrong `violation` costs the student that constraint's deduction, up to 10 of 10 points. A wrong
-`pass` gives the student points that the work does not deserve, which the class pays in fairness.
-An `unsure` costs TA time only.
+A wrong `violation` costs the student that constraint's deduction, up to 10 of 10 points. The
+brief's example: a deduction of 3 out of 10 in a lab that counts for 30% of the course can take
+a student under the passing mark or under a scholarship threshold. A constraint that the system
+misreads is misread for everybody: with 80 students, 80 students lose points and up to 80
+appeals follow. A wrong `pass` gives the student points that the work does not deserve, which the
+class pays in fairness. An `unsure` costs TA time only.
 
 **How do we know it is wrong?** Before a lab is published: the TA decides every `violation` and
 every `unsure`, and a random 10% of the `pass` verdicts (rounded up, at least one) with evidence
-and a reason, in an append-only audit table. Before release: `eval.mjs` on the dev set, with
-targets of 0 wrongful deductions, recall at least 90% and unsure at most 20%. Current numbers
-(section 2): 0 wrongful in all three runs, recall 35/37, 36/37 and 35/37, unsure 2/102 (2.0%).
+and a reason, in an append-only audit table. Before a release: `eval.mjs` on the dev set, with
+targets of 0 wrongful deductions, recall at least 90% and unsure at most 20%; today the TA of the
+change runs it by hand, and the eval gate of T119 (not finished) is meant to make a pull request
+fail when a target is missed. Current numbers (section 2): 0 wrongful in all three runs, recall
+35/37, 36/37 and 35/37, unsure 2/102 (2.0%). After Publish: a student who disagrees with a
+deduction can appeal (FAQ-13), which is the only signal that arrives after the grade is out.
 
 **Where do we stop it?** At **Publish**, in one database transaction: it succeeds only after
 the deadline, after the pass sample is drawn, and when every queued finding of every counted
 submission has a TA decision; students see no finding before it, and it cannot be undone. Earlier
 stops: a model `violation` needs the second call (section 4); the cost cap per lab makes the
-rest `unsure` and shows the TA why (`max(0.05, 2 × students × constraints × 0.0005)` USD); every
-limit or failure becomes `unsure` and never a deduction; and a run with more than 20% `unsure`
-fails the eval gate.
+rest `unsure` and shows the TA why (`max(0.05, 2 × students × constraints × 0.0005)` USD); and
+every limit or failure becomes `unsure` and never a deduction. Once T119 is done, the eval gate
+will also block a change whose dev run has more than 20% `unsure`; it is not in place yet.
 
 **Why the gate is at Publish and not at each verdict.** The grade is the only thing a student
 sees and it cannot be taken back, so that is the one point that must be closed. The random `pass`
@@ -171,16 +177,21 @@ verdicts one at a time while submissions still arrive, and would still need the 
 The TA works on a queue at their own pace, and Publish is the single place where "everything
 queued is decided" is enforced.
 
-**The price of the 90% of `pass` that nobody reads.** A wrong `pass` that is not sampled reaches
-the student unseen. Estimate from the dev runs: of the 37 violations in `eval/dev`, 111
-violation pairs over the three runs of section 2, none was answered `pass` (35 to 36 were
-found and the rest were `unsure`, which the TA reads), so the observed rate of a wrong `pass` is
-0 of 111. By the rule of three the 95% upper bound is 3/111 = 2.7%. On the dev set the checker
-says `pass` on 65 pairs: the TA reads ceil(6.5) = 7 of them and 58 are not read, so at most
-58 × 2.7% ≈ 1.6 wrong passes could reach students, and the observed number is 0. Limits of this
+**What the 90% of `pass` that nobody reads costs.** A wrong `pass` that is not sampled reaches
+the student unseen. Estimate from the dev runs: the three runs of section 2 had 111 violation
+pairs (37 per run) and none was answered `pass` (the missed ones were `unsure`, which the TA
+reads), so the observed rate of a violation answered `pass` is 0 of 111; by the rule of three the
+95% upper bound is 3/111 = 2.7%. On the dev set the checker says `pass` on 65 pairs; the TA reads
+ceil(6.5) = 7 of them and 58 are not read. The number of wrong passes that slip through is about
+violations × rate of a violation answered `pass` × share of `pass` that is not sampled =
+37 × 2.7% × 58/65 ≈ 0.9 per dev-sized run at the upper bound, and 0 as observed. Limits of this
 estimate: the dev set is small, the checker was tuned on it, and a held-out set may have a higher
-rate; the local call logs behind the count (`pass` among the violation pairs) are not committed
-(the recall and unsure counts are in AI-LOG).
+rate. The call logs behind the count are committed in
+[eval/runs/2026-12-01-verify-independent/](eval/runs/2026-12-01-verify-independent/).
+
+**What it saves.** Reading the 58 unsampled `pass` verdicts at 2 to 3 minutes each (the brief's
+figure) is 58 × 2 to 3 min, about 2 to 3 hours of TA time for one lab of the size of the dev
+set; the sample asks for 7 of them.
 
 ## 7. Red-team report
 
