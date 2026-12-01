@@ -143,8 +143,11 @@ jobs:
   # clear message instead of passing silently. No continue-on-error and no `|| true`.
   # No `paths:` filter on the trigger (a required check that never starts blocks the PR); the
   # "does this PR touch the checker or the eval" decision is made in a step instead.
-  # Keys: pull_request uses GEMINI_API_KEY; tag pa* and workflow_dispatch use
-  # GEMINI_API_KEY_RELEASE. Each variable is filled only for its own events.
+  # Keys: pull_request and push to main use GEMINI_API_KEY (the release key's quota is kept for
+  # tags and repeated runs); tag pa* and workflow_dispatch use GEMINI_API_KEY_RELEASE. Each
+  # variable is filled only for its own events.
+  # Model runs: pull_request and push to main only when checker/, eval/ or .github/workflows/
+  # changed; tag pa* and workflow_dispatch always.
   eval:
     name: eval
     runs-on: ubuntu-24.04
@@ -158,23 +161,45 @@ jobs:
         id: decide
         env:
           EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
         run: |
-          if [ "$EVENT" != pull_request ]; then
-            echo "event $EVENT: full eval run"
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "$BASE_SHA" "$HEAD_SHA" | grep -Eq '^(checker/|eval/|\.github/workflows/)'; then
-            echo "this pull request changes checker/, eval/ or .github/workflows/: full eval run"
-            echo "run=true" >> "$GITHUB_OUTPUT"
+          pattern='^(checker/|eval/|\.github/workflows/)'
+          if [ "$EVENT" = pull_request ]; then
+            if git diff --name-only "$BASE_SHA" "$HEAD_SHA" | grep -Eq "$pattern"; then
+              echo "this pull request changes checker/, eval/ or .github/workflows/: full eval run"
+              echo "run=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "no checker or eval change, model run skipped"
+              echo "run=false" >> "$GITHUB_OUTPUT"
+            fi
+          elif [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; then
+            # Push to main: compare the commit before the push with the pushed one. An empty or
+            # all-zero BEFORE (first push), or a BEFORE that is not in the history, runs in full.
+            if [ -z "$BEFORE_SHA" ] || [ -z "${BEFORE_SHA//0/}" ]; then
+              echo "main push: no previous commit, full eval run"
+              echo "run=true" >> "$GITHUB_OUTPUT"
+            elif ! changed=$(git diff --name-only "$BEFORE_SHA" "$AFTER_SHA"); then
+              echo "main push: cannot diff against $BEFORE_SHA, full eval run"
+              echo "run=true" >> "$GITHUB_OUTPUT"
+            elif printf '%s\n' "$changed" | grep -Eq "$pattern"; then
+              echo "main push changes checker/, eval/ or .github/workflows/: full eval run"
+              echo "run=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "main push: no checker or eval change, model run skipped"
+              echo "run=false" >> "$GITHUB_OUTPUT"
+            fi
           else
-            echo "no checker or eval change, model run skipped"
-            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "event $EVENT on $REF: full eval run"
+            echo "run=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Require the model key (fails for PRs from forks)
         env:
-          EVAL_KEY_PR: ${{ github.event_name == 'pull_request' && secrets.GEMINI_API_KEY || '' }}
-          EVAL_KEY_RELEASE: ${{ github.event_name != 'pull_request' && secrets.GEMINI_API_KEY_RELEASE || '' }}
+          EVAL_KEY_PR: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && secrets.GEMINI_API_KEY || '' }}
+          EVAL_KEY_RELEASE: ${{ !(github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && secrets.GEMINI_API_KEY_RELEASE || '' }}
         run: scripts/ci-eval-gate.sh --check-key
       - if: steps.decide.outputs.run == 'true'
         uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
@@ -194,8 +219,8 @@ jobs:
       - name: Run the checker with the real model and score eval/dev and eval/own
         if: steps.decide.outputs.run == 'true'
         env:
-          EVAL_KEY_PR: ${{ github.event_name == 'pull_request' && secrets.GEMINI_API_KEY || '' }}
-          EVAL_KEY_RELEASE: ${{ github.event_name != 'pull_request' && secrets.GEMINI_API_KEY_RELEASE || '' }}
+          EVAL_KEY_PR: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && secrets.GEMINI_API_KEY || '' }}
+          EVAL_KEY_RELEASE: ${{ !(github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && secrets.GEMINI_API_KEY_RELEASE || '' }}
           GEMINI_MODEL: gemini-3.5-flash-lite
           GEMINI_RPM: '12'
         run: scripts/ci-eval-gate.sh eval-out 900

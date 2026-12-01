@@ -20,6 +20,12 @@
   `GEMINI_API_KEY_RELEASE` on tag pa* and workflow_dispatch); on pull_request the model runs only
   when `checker/`, `eval/` or `.github/workflows/` changed (decided by `git diff` in a step, no
   `paths:`); `quota_exhausted` in the call log fails the job; key check runs first for forks.
+- **Follow-up (push to main):** a push to `main` used to run the full eval (the base and head
+  variables are empty outside pull requests), about 52 requests per merge even for docs. It now
+  diffs `github.event.before` and `github.sha`, calls the model only when `checker/`, `eval/` or
+  `.github/workflows/` changed (first push or an unreachable `before` runs in full), and uses
+  `GEMINI_API_KEY`, keeping `GEMINI_API_KEY_RELEASE` for tags and `workflow_dispatch`. The merge of
+  #84 ran in full with the release key. Branch `fix/t119-main-push`.
 - **By hand:** Rejected cutting the CI evaluation down to 5–10 cases since the rubric requires running the full dev set alongside our own cases to evaluate thresholds properly, instead gating the model step via a `git diff` check on `checker/`, `eval/`, or `.github/workflows/` inside the job rather than using trigger `paths:` (preventing required checks from hanging on unrelated PRs); stayed on the Free tier without billing and separated API keys by purpose (`GEMINI_API_KEY` for PRs, `GEMINI_API_KEY_RELEASE` for `pa*` tags and manual runs, keeping the marking key isolated) so PRs would not exhaust the 500/day release quota, while enforcing `--no-fallback` and failing the job on `quota_exhausted`; caught and fixed a missing-secret CI failure caused by adding the secret to the wrong repository; manually verified the actual CI run logs (confirming 52 real model calls, ~$0.025 estimated cost, and ~6.5 min runtime matching local results).
 
 ## 2026-12-01 - T128 submission admission and per-lab rate limit (B, Hoa)

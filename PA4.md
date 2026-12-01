@@ -31,7 +31,7 @@ the log. The ruleset must list `eval` as a required check.
 Rules of the job (all in [ci.yml](.github/workflows/ci.yml) and
 [scripts/ci-eval-gate.sh](scripts/ci-eval-gate.sh)):
 
-1. **Key by event.** `pull_request` uses the secret `GEMINI_API_KEY`; a push of a tag `pa*` and
+1. **Key by event.** `pull_request` and push to `main` use the secret `GEMINI_API_KEY`; a push of a tag `pa*` and
    `workflow_dispatch` use `GEMINI_API_KEY_RELEASE`. Each is a key of its own Google project on the
    Free tier (about 500 requests a day per project; one eval run is about 60 requests). The
    workflow fills only the variable of the current event, so a pull request never falls back to
@@ -42,6 +42,11 @@ Rules of the job (all in [ci.yml](.github/workflows/ci.yml) and
    `eval/` or `.github/workflows/` changed, the job prints `no checker or eval change, model run
    skipped`, makes no model call, and is green.
 3. **Tag `pa*` and `workflow_dispatch`** always run the full eval.
+   **Push to `main`** (a merge) diffs `github.event.before` against `github.sha` and calls the model
+   only if `checker/`, `eval/` or `.github/workflows/` changed, otherwise it prints `main push: no
+   checker or eval change, model run skipped` and is green; a first push (empty or all-zero
+   `before`) runs in full. It uses `GEMINI_API_KEY`, so the release key's quota stays for tags and
+   repeated runs.
 4. **Daily quota exhausted.** If the call log of a run contains an attempt with outcome
    `quota_exhausted`, the job fails with `daily model quota exhausted, rerun after 15:00 VN`
    instead of reporting a low recall as if it were a checker result. There is never a fallback
