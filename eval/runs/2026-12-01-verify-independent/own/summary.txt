@@ -1,0 +1,9 @@
+exit code          0
+elapsed seconds    41
+proxy allowlist    generativelanguage.googleapis.com:443
+pairs              14
+semantic pairs     5
+model calls        5 pairs, 5 attempts, 5 answered
+cut by deadline    0
+semantic unsure    0
+estimated cost USD 0.002404 (paid-tier prices; Free tier is billed 0)
