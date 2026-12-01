@@ -606,6 +606,38 @@ class SubmissionContractTest {
   }
 
   @Test
+  void sixthSubmissionWaitsForTheRollingMinuteAndReplaysStayFree() throws Exception {
+    String studentToken = token(studentId, "STUDENT");
+    for (int index = 0; index < 5; index++) {
+      clock.set(NOW.plusSeconds(index));
+      String key = KEY + "-minute-" + index;
+      submit(labId, studentToken, key, CODE).andExpect(status().isCreated());
+      submit(labId, studentToken, key, CODE).andExpect(status().isOk());
+      finishJudging(key);
+    }
+    String sixthKey = KEY + "-minute-5";
+    problem(submit(labId, studentToken, sixthKey, CODE), 429, "submission-rate-limit")
+        .andExpect(header().string("Retry-After", "56"));
+    submit(labId, studentToken, KEY + "-minute-0", CODE)
+        .andExpect(status().isOk())
+        .andExpect(header().string("Idempotency-Replayed", "true"));
+
+    UUID secondLab = lab(classId, NOW.minus(Duration.ofHours(1)), NOW.plus(Duration.ofHours(1)));
+    submit(secondLab, studentToken, KEY + "-other-lab", CODE).andExpect(status().isCreated());
+    jdbc.sql("insert into class_members(class_id, user_id) values (?, ?)")
+        .params(classId, otherStudentId)
+        .update();
+    submit(labId, token(otherStudentId, "STUDENT"), KEY, CODE).andExpect(status().isCreated());
+
+    clock.set(NOW.plusSeconds(60).minusNanos(1));
+    problem(submit(labId, studentToken, sixthKey, CODE), 429, "submission-rate-limit")
+        .andExpect(header().string("Retry-After", "1"));
+    clock.set(NOW.plusSeconds(60));
+    submit(labId, studentToken, sixthKey, CODE).andExpect(status().isCreated());
+    assertThat(rows()).isEqualTo(8);
+  }
+
+  @Test
   void sameKeyDifferentBodyIsRejected() throws Exception {
     String token = token(studentId, "STUDENT");
     submit(labId, token, KEY, CODE).andExpect(status().isCreated());

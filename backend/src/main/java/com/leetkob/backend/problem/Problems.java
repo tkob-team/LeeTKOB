@@ -47,8 +47,8 @@ public class Problems {
     if (type == ProblemType.UNAUTHENTICATED) {
       builder.header(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
     }
-    if (type == ProblemType.SUBMISSION_PENDING) {
-      builder.header(HttpHeaders.RETRY_AFTER, "1");
+    if (exception instanceof RetryAfterException retry) {
+      builder.header(HttpHeaders.RETRY_AFTER, Long.toString(retry.seconds()));
     }
     return builder.body(write(body));
   }

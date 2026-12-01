@@ -76,7 +76,8 @@ export function SubmitJudgePage() {
   const [error, setError] = useState<string>();
   const [problem, setProblem] = useState<ProblemDetails>();
   const [posting, setPosting] = useState(false);
-  const [retryDelay, setRetryDelay] = useState<{ labId: string; seconds: number }>();
+  const [retryUntil, setRetryUntil] = useState<Record<string, number>>({});
+  const [clockMs, setClockMs] = useState(() => Date.now());
   const postingRef = useRef(false);
   const retry = useRef<{ labId: string; code: string; key: string }>(null);
   const [pollView, setPollView] = useState<PollView>();
@@ -99,20 +100,25 @@ export function SubmitJudgePage() {
   const waiting = report?.status !== 'completed' && !view?.problem;
   const previousPending =
     submissionId !== null && !selectedLab?.latestVerdict && report?.status !== 'completed';
-  const retrySeconds = retryDelay?.labId === labId ? retryDelay.seconds : undefined;
+  const hasRetryWindow = Object.keys(retryUntil).length > 0;
+  const retrySeconds = Math.max(0, Math.ceil(((retryUntil[labId] ?? clockMs) - clockMs) / 1000));
   const disabledReason = retrySeconds
     ? `Thử lại sau ${String(retrySeconds)} giây.`
     : 'Bài trước đang được chấm.';
 
   useEffect(() => {
-    if (retryDelay === undefined) return;
-    const timer = window.setTimeout(() => {
-      setRetryDelay(undefined);
-    }, retryDelay.seconds * 1000);
+    if (!hasRetryWindow) return;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      setClockMs(now);
+      setRetryUntil((windows) =>
+        Object.fromEntries(Object.entries(windows).filter(([, end]) => end > now)),
+      );
+    }, RETRY_MS);
     return () => {
-      window.clearTimeout(timer);
+      window.clearInterval(timer);
     };
-  }, [retryDelay]);
+  }, [hasRetryWindow]);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -200,7 +206,7 @@ export function SubmitJudgePage() {
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (postingRef.current || previousPending || retrySeconds !== undefined) return;
+    if (postingRef.current || previousPending || retrySeconds > 0) return;
     if (!labId) {
       setLabError('Chọn một lab.');
       return;
@@ -236,7 +242,10 @@ export function SubmitJudgePage() {
     } catch (cause) {
       setProblem(problemFrom(cause));
       if (cause instanceof ApiProblemError && cause.retryAfterSeconds !== undefined) {
-        setRetryDelay({ labId, seconds: cause.retryAfterSeconds });
+        const now = Date.now();
+        const end = now + cause.retryAfterSeconds * 1000;
+        setClockMs(now);
+        setRetryUntil((windows) => ({ ...windows, [labId]: end }));
       }
       if (cause instanceof ApiProblemError && cause.problem.type === SUBMISSION_PENDING) {
         // A submission made in another tab may not yet be in this page's lab list.
@@ -319,7 +328,7 @@ export function SubmitJudgePage() {
           <Button
             type="submit"
             variant="primary"
-            disabled={posting || previousPending || retrySeconds !== undefined}
+            disabled={posting || previousPending || retrySeconds > 0}
             disabledReason={posting ? 'Đang gửi bài.' : disabledReason}
           >
             Nộp bài

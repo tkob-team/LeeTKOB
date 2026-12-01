@@ -101,6 +101,20 @@ class SubmissionRepository {
         .single();
   }
 
+  Optional<Instant> oldestOfLatestSubmissions(UUID studentId, UUID labId, int limit) {
+    return jdbc.sql(
+            """
+            select submitted_at
+            from submissions
+            where student_id = ? and lab_id = ?
+            order by submitted_at desc
+            limit 1 offset ?
+            """)
+        .params(studentId, labId, limit - 1)
+        .query((row, index) -> row.getTimestamp("submitted_at").toInstant())
+        .optional();
+  }
+
   Optional<Lab> findLabForMember(UUID labId, UUID userId) {
     return jdbc.sql(
             """

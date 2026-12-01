@@ -26,6 +26,7 @@ public enum ProblemType {
       "idempotency-key-reused", 422, "Idempotency-Key was used for another request"),
   TOO_MANY_ATTEMPTS("too-many-attempts", 429, "Too many sign-in attempts"),
   SUBMISSION_PENDING("submission-pending", 429, "Previous submission is still pending"),
+  SUBMISSION_RATE_LIMIT("submission-rate-limit", 429, "Submission rate limit reached"),
   SUBMISSION_STREAM_BUSY("submission-stream-busy", 503, "Submission stream is busy"),
   INTERNAL_ERROR("internal-error", 500, "Internal error");
 

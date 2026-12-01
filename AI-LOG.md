@@ -1,23 +1,24 @@
 # AI-LOG
 
-## 2026-12-01 - T128 pending-submission admission (B, Hoa)
+## 2026-12-01 - T128 submission admission and per-lab rate limit (B, Hoa)
 
 - **Tool** used was OpenAI Codex with the mattpocock-skills TDD workflow.
-- **Task** was to implement the agreed limit of one unfinished grading job per student per lab.
+- **Task** was to enforce one unfinished grading job and five new submissions per minute
+  for each student in each lab.
 - **Kept** deadline checks based on the request receipt time. An identical key replays the saved
-  receipt before new-submission checks, and a conflicting key still returns 422.
+  receipt before new-submission checks and uses no slot. A conflicting key still returns 422.
+  Early checking remains enabled for every AC result. Only the counted submission participates
+  in the TA queue, and handling superseded submissions in the checker stays with T91.
 - **Changed** backend admission to lock the student row in the same transaction as the unfinished
-  job check and insertion. New keys get `429 submission-pending` and `Retry-After: 1` while
-  their lab has an unfinished job. The UI follows the current submission and explains when
-  another attempt is allowed. Existing repeat-submission fixtures now finish the first job
-  before creating a second one.
+  job check, rolling quota check and insertion. A pending job returns `429 submission-pending`
+  and `Retry-After: 1`; a full quota returns `429 submission-rate-limit` and the remaining
+  seconds rounded up. The UI tracks each lab's countdown independently. Existing
+  repeat-submission fixtures finish the first job before creating a second.
 - **Rejected** using a page-only guard, blocking replays, and interpreting the retry interval
-  as an estimate of when grading will finish. The per-minute limit and checker admission
-  policy are pending team confirmation.
-- **Validation** covered the HTTP 429 response, the pending button and the Retry-After header
-  with red-to-green tests. `make lint`, `make format-check` and `make typecheck` passed.
-  Backend 163 passed and 12 sandbox-only tests skipped, frontend 449 passed, checker 115
-  passed across Windows and WSL (6 POSIX entrypoint tests ran in WSL).
+  for an unfinished job as an estimate of grading time.
+- **Validation** covered the pending-job response, sixth submission, exact 60-second boundary,
+  free replay, independent student and lab limits, and the per-lab UI countdown. The new
+  rate-limit tests reproduced a wrong 201 on the API and a generic error on the form before the fix.
 
 ## 2026-12-01 — T120: Verdict review, lab publication, and student results
 
