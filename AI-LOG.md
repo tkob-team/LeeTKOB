@@ -1,5 +1,44 @@
 # AI-LOG
 
+## 2026-12-01 - T119 part 1: eval gate in CI (C, Hoang)
+
+- **Tool:** Claude Code.
+- **Task:** add a required-check `eval` job that runs the checker with the real model on
+  `eval/dev` and `eval/own` inside the job, scores both with `eval.mjs`, and fails on any non-zero
+  exit code; clear failure when the key is missing (fork PRs); print cost and time from the call logs.
+- **Kept:** `eval/dev`, `eval.mjs` and the labels untouched; the key only in the repository secret
+  `GEMINI_API_KEY`, set on one step; `pull_request` trigger so forks get no secret; no
+  `continue-on-error` and no `|| true`.
+- **Changed:** `.github/workflows/ci.yml` (job `eval`), `scripts/ci-eval-gate.sh`,
+  `scripts/eval-cost-summary.mjs`, `PA4.md` section 2. The first local run failed on a relative
+  output path (the gate failed loudly, as intended); fixed by making the output folder absolute.
+  A local run with `dev2.env` passed: dev 0 wrongful, 34/37 recall, 360 s; own 8/8, 39 s;
+  about USD 0.025 estimated, Free tier.
+- **Rejected:** `pull_request_target` (would expose the key to fork code); skipping the job when
+  the secret is empty (a skipped required check counts as passing).
+- **Follow-up (same task):** key chosen by event (`GEMINI_API_KEY` on pull_request,
+  `GEMINI_API_KEY_RELEASE` on tag pa* and workflow_dispatch); on pull_request the model runs only
+  when `checker/`, `eval/` or `.github/workflows/` changed (decided by `git diff` in a step, no
+  `paths:`); `quota_exhausted` in the call log fails the job; key check runs first for forks.
+- **Follow-up (push to main):** a push to `main` used to run the full eval (the base and head
+  variables are empty outside pull requests), about 52 requests per merge even for docs. It now
+  diffs `github.event.before` and `github.sha`, calls the model only when `checker/`, `eval/` or
+  `.github/workflows/` changed (first push or an unreachable `before` runs in full), and uses
+  `GEMINI_API_KEY`, keeping `GEMINI_API_KEY_RELEASE` for tags and `workflow_dispatch`. The merge of
+  #84 ran in full with the release key. Branch `fix/t119-main-push`.
+- **Follow-up (single model run per change):** the model part moved to its own job `eval-model`
+  in a repository-wide concurrency group (no cancel-in-progress); `eval-decide` decides and checks
+  the key; the required check `eval` always reports. Pull request diff is now `BASE...HEAD` (the
+  PR's own changes). A push to `main` never calls the model ("gated in its pull request"); tags and
+  `workflow_dispatch` always do. Rate-limit counts of the first #85 run are in
+  `docs/pa4/recall-variance.md`. Kept: gate thresholds and eval data untouched.
+- **Follow-up (key and trigger pattern):** `GEMINI_API_KEY` was replaced on 02/12 because the old
+  key's daily quota was used up by two workflow errors (every push to `main` ran the full eval, and
+  a pull request diff that counted changes already merged into `main`); both are fixed. The model
+  trigger no longer includes `eval/runs/**` (committed run logs); it stays on `checker/`,
+  `eval/dev/`, `eval/own/` (with `eval.mjs`) and `.github/workflows/`.
+- **By hand:** Rejected cutting the CI evaluation down to 5–10 cases since the rubric requires running the full dev set alongside our own cases to evaluate thresholds properly, instead gating the model step via a `git diff` check on `checker/`, `eval/`, or `.github/workflows/` inside the job rather than using trigger `paths:` (preventing required checks from hanging on unrelated PRs); stayed on the Free tier without billing and separated API keys by purpose (`GEMINI_API_KEY` for PRs, `GEMINI_API_KEY_RELEASE` for `pa*` tags and manual runs, keeping the marking key isolated) so PRs would not exhaust the 500/day release quota, while enforcing `--no-fallback` and failing the job on `quota_exhausted`; caught and fixed a missing-secret CI failure caused by adding the secret to the wrong repository; manually verified the actual CI run logs (confirming 52 real model calls, ~$0.025 estimated cost, and ~6.5 min runtime matching local results).
+
 ## 2026-12-01 - T128 submission admission and per-lab rate limit (B, Hoa)
 
 - **Tool** used was OpenAI Codex with the mattpocock-skills TDD workflow.
@@ -916,3 +955,23 @@
 - Rejected: wording H1–H3 myself (the rubric's text is not in the repository; the section keeps a TODO and lists the contract and tests instead); re-measuring G1, G2 and G5 (not touched by the refactor; the file says they are the first numbers); filling the CI parts (T119).
 - Validation: `make lint`, `make format-check`, `make typecheck`, `make test` exit 0 in WSL (documentation only).
 - By hand: Decided not to email the instructor about the missing red-team target, leaving section 7 as a TODO and self-scoring criterion 5 as 0 if none is posted by the deadline; caught a conditioning error in the draft of section 6 ("Where we stop it") that multiplied the false-pass rate by passes instead of violations, requiring the expected-count correction (`37 × 2.7% × 58/65 ≈ 0.9`), and added team-grounded rationale—the ~2–3 hours of TA effort saved by 10% sampling, the brief's wrongful-deduction example, and student appeals as the post-publish detection channel; required committing the three #82 run logs (`eval/runs/2026-12-01-verify-independent/`) as concrete evidence for the `0/111` figure instead of an "uncommitted" note; approved updating the outdated `README.md` row that still marked cost cap as unimplemented; left Hoàng's CI deliverables (T119) as TODOs and explicitly labeled local runs as non-CI; ran a rubric self-grading check to prioritize remaining work, placing VM redeployment and T119 ahead of T135.
+
+## 2026-12-01 - T123: PA#4 work summary (B, Hoa)
+
+- **Tool:** OpenAI Codex with the `mattpocock-skills` workflows for T127, T125, T128, and the T120 review follow-up. Antigravity (Gemini 4 Hydrogen) implemented the initial T120 changes. Antigravity prepared this summary and Codex checked it against the merged changes.
+- **Task:** Assemble Hoa's (B) PA#4 human-gate and submission-limit contributions, design decisions, and PR evidence for the PA#4 handoff.
+- **Kept:**
+  - The FAQ-02 counted-submission rule (last on-time submission regardless of judge verdict), the TA class authorization boundary, and checker ownership of `findings` (never rewritten by review or publish).
+  - Student privacy before publication, with publication as the point when students see final scores and confirmed deductions.
+  - The idempotent submission replay contract (replays are answered from the stored receipt before deadline and limit checks without consuming a quota slot, while conflicting keys still return `422`), and early checking of every `AC` result (skipping superseded submissions in the checker remains outside T128 scope under T135).
+- **Changed:**
+  - **T127 ([PR #72](https://github.com/tkob-team/LeeTKOB/pull/72)):** Added `docs/contract/human-gate.md` and `V6__human_review_gate.sql` to persist review-queue membership, a private per-lab pass-sampling seed, append-only `finding_reviews` TA audit events, irreversible lab publication, and a trigger keeping queue flags consistent when the checker updates a proposal before sampling; verified with 7 Testcontainers migration tests (`HumanGateMigrationTest`).
+  - **T125 ([PR #73](https://github.com/tkob-team/LeeTKOB/pull/73)):** Added idempotent `POST /labs/{labId}/review-sample` locking the lab, waiting for the deadline, final judge results, and complete findings, then selecting `ceil(passCount * 0.10)` counted `pass` findings via a seeded PostgreSQL hash; updated review-queue ordering and `needsReview` to follow persisted queue membership and exposed `sampledForReview: true` with the `Mẫu ngẫu nhiên` label in the TA queue UI.
+  - **T120 ([PR #74](https://github.com/tkob-team/LeeTKOB/pull/74)):** Completed the TA review decision API (`queued_for_review` enforcement, `reject` on sampled `pass`, evidence validation), locked `FOR UPDATE OF l` lab publication (`409 review-incomplete` with `pendingReviews`), review-queue summary/review fields, and student result fields (`GET /student/labs` adds publication state and the published score; the submission status endpoint adds `publishedAt`, `score`, and `deductions` for the counted submission after Publish), along with TA review/Publish UI (`ConfirmDialog`) and student result views. Codex review follow-up (contract 1.3.1) sorted unresolved submissions ahead of reviewed queued ones across pages, refetched canonical server state after saving a review to preserve concurrent TA updates, and adjusted toggle button styling.
+  - **T128 ([PR #80](https://github.com/tkob-team/LeeTKOB/pull/80)):** Enforced per-student, per-lab limits in `SubmissionAdmission` (contract 1.2.0) by locking the student row in one transaction with the rolling 60-second quota check (max 5 accepted new submissions), unfinished grading job check (max 1 queued/grading job), and submission insertion; returns `429 submission-rate-limit` (checked first when both apply, with remaining seconds rounded up) and `429 submission-pending` (`Retry-After: 1`), with independent per-lab UI countdowns and updated repeat-submission admin test fixtures. Scope and contract reflect leader confirmation.
+- **Rejected:**
+  - **T127 ([PR #72](https://github.com/tkob-team/LeeTKOB/pull/72)):** Selecting pass samples by insertion order; rewriting checker proposals in `findings` on TA review; allowing `finding_reviews` audit rows to be edited or deleted; making publication reversible by updating or clearing the paired publication columns (caught by regression test and fixed in the trigger); and mixing unfinished T120/T125 API or UI work into T127.
+  - **T125 ([PR #73](https://github.com/tkob-team/LeeTKOB/pull/73)):** Selecting the first rows or using insertion order; exposing the private sampling seed; rerolling samples on repeated calls; and bundling unfinished T120 review or Publish endpoints into T125.
+  - **T120 ([PR #74](https://github.com/tkob-team/LeeTKOB/pull/74)):** Rewriting checker proposals in `findings`; allowing Publish while queued findings remain undecided or before sampling completes; exposing checker findings, `unsure`, sampling flags, `reviewerId`, or audit history to students; relying on insertion order or a stale client queue after saving a review; and using `window.confirm` instead of `ConfirmDialog`.
+  - **T128 ([PR #80](https://github.com/tkob-team/LeeTKOB/pull/80)):** Using a page-only client guard; blocking or counting idempotent replays against the rate limit; and interpreting `Retry-After: 1` for an unfinished job as an estimate of grading duration.
+- **Pending handoff:** If Classroom assigns a target and observations are available, Hoa hands off the T111 evidence separately for T114.
