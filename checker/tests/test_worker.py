@@ -1,5 +1,6 @@
 """check_jobs worker against PostgreSQL with the backend migrations (fake judge, no network)."""
 
+import hashlib
 import json
 import os
 import re
@@ -482,3 +483,142 @@ def test_g4_cap_grows_with_the_class_size(
     client = RecordingClient(violation_answer())
     worker(database, client).run_once()
     assert len(client.prompts) == 1
+
+
+def sha256(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def resubmit(
+    db: psycopg.Connection[tuple[object, ...]], submission: uuid.UUID, code: str
+) -> uuid.UUID:
+    """A later submission of the same lab with ``code``, with its check job."""
+    student, other = uuid.uuid4(), uuid.uuid4()
+    db.execute("insert into users (id) values (%s)", (student,))
+    db.execute(
+        """
+        insert into submissions (id, lab_id, student_id, idempotency_key, code, size_bytes,
+                                 submitted_at)
+        select %s, lab_id, %s, %s, %s, %s, now() from submissions where id = %s
+        """,
+        (other, student, str(other), code, len(code), submission),
+    )
+    db.execute("insert into check_jobs (submission_id, enqueued_at) values (%s, now())", (other,))
+    return other
+
+
+def grade_two(
+    database: dict[str, object],
+    db: psycopg.Connection[tuple[object, ...]],
+    second_code: str = CODE,
+    prepare: object = None,
+) -> tuple[uuid.UUID, uuid.UUID, RecordingClient]:
+    first = seed(db)
+    client = RecordingClient(violation_answer())
+    assert worker(database, client).run_once() == "completed"
+    if callable(prepare):
+        prepare(first)
+    second = resubmit(db, first, second_code)
+    assert worker(database, client).run_once() == "completed"
+    return first, second, client
+
+
+def test_same_code_in_the_same_lab_reuses_the_model_verdict(
+    database: dict[str, object], db: psycopg.Connection[tuple[object, ...]]
+) -> None:
+    first, second, client = grade_two(database, db)
+
+    assert len(client.prompts) == 1  # only the first submission reached the model
+    original, copy = findings(db, first)[1], findings(db, second)[1]
+    assert copy[1:4] == (original[1], "model", original[3])
+    assert str(first) in str(copy[4])
+    assert copy[6] is None  # no model call of its own
+    assert db.execute("select count(*) from model_calls").fetchone() == (1,)
+    assert findings(db, second)[0][1:3] == ("violation", "hard_rule")  # the ban list is unchanged
+
+
+def test_findings_store_the_hashes_of_the_original_code_and_the_constraint_text(
+    database: dict[str, object], db: psycopg.Connection[tuple[object, ...]]
+) -> None:
+    submission = seed(db)
+    worker(database, RecordingClient(violation_answer())).run_once()
+    rows = db.execute(
+        "select constraint_code, code_sha256, constraint_text_sha256 from findings "
+        "where submission_id = %s order by constraint_code",
+        (submission,),
+    ).fetchall()
+    assert rows == [("C1", sha256(CODE), sha256(BAN)), ("C2", sha256(CODE), sha256(SEMANTIC))]
+
+
+def test_code_that_differs_only_in_a_comment_is_not_reused(
+    database: dict[str, object], db: psycopg.Connection[tuple[object, ...]]
+) -> None:
+    _, _, client = grade_two(database, db, CODE.replace("student note", "other note"))
+    assert len(client.prompts) == 2
+
+
+def test_an_edited_constraint_text_is_not_reused(
+    database: dict[str, object], db: psycopg.Connection[tuple[object, ...]]
+) -> None:
+    def edit(first: uuid.UUID) -> None:
+        db.execute(
+            "update lab_constraints set text = text || ' Explain nothing.' where code = 'C2'"
+        )
+
+    _, _, client = grade_two(database, db, prepare=edit)
+    assert len(client.prompts) == 2
+
+
+def test_another_lab_never_reuses_a_verdict(
+    database: dict[str, object], db: psycopg.Connection[tuple[object, ...]]
+) -> None:
+    seed(db)
+    client = RecordingClient(violation_answer())
+    worker(database, client).run_once()
+    seed(db)  # a new lab with the same code and constraint text
+    worker(database, client).run_once()
+    assert len(client.prompts) == 2
+
+
+@pytest.mark.parametrize("cause", ["timeout", "cost_cap", "model", "schema", "evidence"])
+def test_a_failed_or_capped_finding_is_not_reused(
+    database: dict[str, object], db: psycopg.Connection[tuple[object, ...]], cause: str
+) -> None:
+    def fail(first: uuid.UUID) -> None:
+        db.execute(
+            "update findings set verdict = 'unsure', source = 'guardrail', evidence = '[]', "
+            "unsure_cause = %s where submission_id = %s and constraint_code = 'C2'",
+            (cause, first),
+        )
+
+    _, second, client = grade_two(database, db, prepare=fail)
+    assert len(client.prompts) == 2
+    assert findings(db, second)[1][1:3] == ("violation", "model")
+
+
+def test_a_model_unsure_is_reused_like_any_model_answer(
+    database: dict[str, object], db: psycopg.Connection[tuple[object, ...]]
+) -> None:
+    def unsure(first: uuid.UUID) -> None:
+        db.execute(
+            "update findings set verdict = 'unsure', evidence = '[]', unsure_cause = 'model', "
+            "reason = 'cannot tell' where submission_id = %s and constraint_code = 'C2'",
+            (first,),
+        )
+
+    _, second, client = grade_two(database, db, prepare=unsure)
+    assert len(client.prompts) == 1
+    copy = findings(db, second)[1]
+    assert copy[1:3] == ("unsure", "model") and copy[5] == "model"
+    assert "cannot tell" in str(copy[4])
+
+
+def test_a_reused_verdict_is_still_copied_when_the_lab_is_at_its_cap(
+    database: dict[str, object], db: psycopg.Connection[tuple[object, ...]]
+) -> None:
+    def exhaust(first: uuid.UUID) -> None:
+        spend(db, first, 1, 5)
+
+    _, second, client = grade_two(database, db, prepare=exhaust)
+    assert len(client.prompts) == 1
+    assert findings(db, second)[1][1:3] == ("violation", "model")
