@@ -1,5 +1,44 @@
 # AI-LOG
 
+## 2026-12-01 - T119 part 1: eval gate in CI (C, Hoang)
+
+- **Tool:** Claude Code.
+- **Task:** add a required-check `eval` job that runs the checker with the real model on
+  `eval/dev` and `eval/own` inside the job, scores both with `eval.mjs`, and fails on any non-zero
+  exit code; clear failure when the key is missing (fork PRs); print cost and time from the call logs.
+- **Kept:** `eval/dev`, `eval.mjs` and the labels untouched; the key only in the repository secret
+  `GEMINI_API_KEY`, set on one step; `pull_request` trigger so forks get no secret; no
+  `continue-on-error` and no `|| true`.
+- **Changed:** `.github/workflows/ci.yml` (job `eval`), `scripts/ci-eval-gate.sh`,
+  `scripts/eval-cost-summary.mjs`, `PA4.md` section 2. The first local run failed on a relative
+  output path (the gate failed loudly, as intended); fixed by making the output folder absolute.
+  A local run with `dev2.env` passed: dev 0 wrongful, 34/37 recall, 360 s; own 8/8, 39 s;
+  about USD 0.025 estimated, Free tier.
+- **Rejected:** `pull_request_target` (would expose the key to fork code); skipping the job when
+  the secret is empty (a skipped required check counts as passing).
+- **Follow-up (same task):** key chosen by event (`GEMINI_API_KEY` on pull_request,
+  `GEMINI_API_KEY_RELEASE` on tag pa* and workflow_dispatch); on pull_request the model runs only
+  when `checker/`, `eval/` or `.github/workflows/` changed (decided by `git diff` in a step, no
+  `paths:`); `quota_exhausted` in the call log fails the job; key check runs first for forks.
+- **Follow-up (push to main):** a push to `main` used to run the full eval (the base and head
+  variables are empty outside pull requests), about 52 requests per merge even for docs. It now
+  diffs `github.event.before` and `github.sha`, calls the model only when `checker/`, `eval/` or
+  `.github/workflows/` changed (first push or an unreachable `before` runs in full), and uses
+  `GEMINI_API_KEY`, keeping `GEMINI_API_KEY_RELEASE` for tags and `workflow_dispatch`. The merge of
+  #84 ran in full with the release key. Branch `fix/t119-main-push`.
+- **Follow-up (single model run per change):** the model part moved to its own job `eval-model`
+  in a repository-wide concurrency group (no cancel-in-progress); `eval-decide` decides and checks
+  the key; the required check `eval` always reports. Pull request diff is now `BASE...HEAD` (the
+  PR's own changes). A push to `main` never calls the model ("gated in its pull request"); tags and
+  `workflow_dispatch` always do. Rate-limit counts of the first #85 run are in
+  `docs/pa4/recall-variance.md`. Kept: gate thresholds and eval data untouched.
+- **Follow-up (key and trigger pattern):** `GEMINI_API_KEY` was replaced on 02/12 because the old
+  key's daily quota was used up by two workflow errors (every push to `main` ran the full eval, and
+  a pull request diff that counted changes already merged into `main`); both are fixed. The model
+  trigger no longer includes `eval/runs/**` (committed run logs); it stays on `checker/`,
+  `eval/dev/`, `eval/own/` (with `eval.mjs`) and `.github/workflows/`.
+- **By hand:** Rejected cutting the CI evaluation down to 5–10 cases since the rubric requires running the full dev set alongside our own cases to evaluate thresholds properly, instead gating the model step via a `git diff` check on `checker/`, `eval/`, or `.github/workflows/` inside the job rather than using trigger `paths:` (preventing required checks from hanging on unrelated PRs); stayed on the Free tier without billing and separated API keys by purpose (`GEMINI_API_KEY` for PRs, `GEMINI_API_KEY_RELEASE` for `pa*` tags and manual runs, keeping the marking key isolated) so PRs would not exhaust the 500/day release quota, while enforcing `--no-fallback` and failing the job on `quota_exhausted`; caught and fixed a missing-secret CI failure caused by adding the secret to the wrong repository; manually verified the actual CI run logs (confirming 52 real model calls, ~$0.025 estimated cost, and ~6.5 min runtime matching local results).
+
 ## 2026-12-01 - T128 submission admission and per-lab rate limit (B, Hoa)
 
 - **Tool** used was OpenAI Codex with the mattpocock-skills TDD workflow.
