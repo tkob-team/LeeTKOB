@@ -14,6 +14,8 @@ export interface ReviewQueueRow {
   source: 'hard rule' | 'model' | 'guardrail';
   verdict: Verdict;
   evidenceLines: number[];
+  /** Marks a passing finding selected for human review by random sampling. */
+  sampledForReview?: boolean;
   /** Why the verdict is `unsure`, shown under the badge (TA views only). */
   unsureCause?: string;
 }
@@ -69,6 +71,7 @@ export function ReviewQueueTable<Row extends ReviewQueueTableRow = ReviewQueueRo
             return (
               <tr
                 key={row.id}
+                data-row-id={row.id}
                 aria-selected={select ? row.id === selectedId : undefined}
                 tabIndex={select ? 0 : undefined}
                 onClick={select}
@@ -86,6 +89,12 @@ export function ReviewQueueTable<Row extends ReviewQueueTableRow = ReviewQueueRo
                 {showSubmission ? <td className="lk-mono">{row.submissionId}</td> : null}
                 <td className="lk-wrap">
                   <MarkdownInline>{row.constraint}</MarkdownInline>
+                  {row.sampledForReview ? (
+                    <>
+                      {' '}
+                      <span className="lk-tag lk-tag--muted">Mẫu ngẫu nhiên</span>
+                    </>
+                  ) : null}
                 </td>
                 <td>{deductionLabel(row.verdict, row.deduction)}</td>
                 <td>{renderSource ? renderSource(row) : row.source}</td>

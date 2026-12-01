@@ -4,11 +4,31 @@ import type { JudgeCode, Verdict } from '../../components/ui';
 export interface ReviewQueuePage {
   labId: string;
   provisional: boolean;
+  publishedAt?: string | null;
+  reviewSampled?: boolean;
+  pendingReviews?: number;
   page: number;
   size: number;
   totalItems: number;
   totalPages: number;
   items: ReviewItem[];
+}
+
+export type ReviewDecision = 'accept' | 'reject' | 'change';
+export type FinalVerdict = 'pass' | 'violation';
+
+export interface EvidenceLine {
+  line: number;
+  text: string;
+}
+
+export interface FindingReview {
+  id: string;
+  decision: ReviewDecision;
+  finalVerdict: FinalVerdict;
+  evidence: EvidenceLine[];
+  reason: string;
+  reviewedAt: string;
 }
 
 export type UnsureCause = 'model' | 'schema' | 'timeout' | 'evidence' | 'cost_cap';
@@ -39,6 +59,10 @@ export interface ConstraintFinding {
   reason: string | null;
   unsureCause: UnsureCause | null;
   needsReview: boolean;
+  /** True only for a pass finding selected by the server-side review sample. */
+  sampledForReview?: boolean;
+  /** Latest TA decision when reviewed; null or omitted before review. */
+  review?: FindingReview | null;
 }
 
 export type FindingSource = NonNullable<ConstraintFinding['source']>;
@@ -55,6 +79,7 @@ export interface QueueRow {
   source: FindingSource;
   verdict: Verdict;
   evidenceLines: number[];
+  sampledForReview: boolean;
   /** Why the verdict is `unsure` (TA views only). */
   unsureCause?: string;
   item: ReviewItem;
@@ -121,6 +146,15 @@ export function isCounted(item: ReviewItem): boolean {
   return item.counted !== false;
 }
 
+export function isRowPendingReview(row: QueueRow): boolean {
+  return isCounted(row.item) && row.finding.needsReview && !row.finding.review;
+}
+
+export function countPendingReviews(items: ReviewItem[], serverPending?: number): number {
+  if (typeof serverPending === 'number') return serverPending;
+  return toRows(items).filter(isRowPendingReview).length;
+}
+
 /** One row per (checked submission, constraint); the API already puts needsReview items first. */
 export function toRows(items: ReviewItem[]): QueueRow[] {
   const rows: QueueRow[] = [];
@@ -137,6 +171,7 @@ export function toRows(items: ReviewItem[]): QueueRow[] {
         source,
         verdict,
         evidenceLines: finding.evidence.map((line) => line.line),
+        sampledForReview: finding.sampledForReview === true,
         unsureCause: finding.unsureCause ? UNSURE_CAUSE[finding.unsureCause] : undefined,
         item,
         finding: { ...finding, verdict },

@@ -58,6 +58,9 @@ class ReviewQueueController {
     Map<String, Object> body = new LinkedHashMap<>();
     body.put("labId", lab);
     body.put("provisional", found.provisional());
+    body.put("publishedAt", found.publishedAt() == null ? null : TIME.format(found.publishedAt()));
+    body.put("reviewSampled", found.reviewSampled());
+    body.put("pendingReviews", repository.pendingReviews(lab));
     body.put("page", pageNumber);
     body.put("size", pageSize);
     body.put("totalItems", total);
@@ -125,8 +128,26 @@ class ReviewQueueController {
         "evidence", row.evidence() == null ? List.of() : json.readValue(row.evidence(), EVIDENCE));
     constraint.put("reason", verdict == null ? null : row.reason());
     constraint.put("unsureCause", row.unsureCause());
-    constraint.put("needsReview", "violation".equals(verdict) || "unsure".equals(verdict));
+    constraint.put("needsReview", row.queuedForReview());
+    constraint.put("sampledForReview", row.sampledForReview());
+    constraint.put("review", review(row));
     return constraint;
+  }
+
+  private Map<String, Object> review(ReviewQueueRepository.Row row) {
+    if (row.reviewId() == null) {
+      return null;
+    }
+    Map<String, Object> review = new LinkedHashMap<>();
+    review.put("id", row.reviewId());
+    review.put("decision", row.reviewDecision());
+    review.put("finalVerdict", row.reviewFinalVerdict());
+    review.put(
+        "evidence",
+        row.reviewEvidence() == null ? List.of() : json.readValue(row.reviewEvidence(), EVIDENCE));
+    review.put("reason", row.reviewReason());
+    review.put("reviewedAt", TIME.format(row.reviewReviewedAt()));
+    return review;
   }
 
   private UUID requireTa(Jwt jwt) {

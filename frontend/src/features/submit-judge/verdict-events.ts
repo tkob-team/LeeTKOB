@@ -1,10 +1,21 @@
 import type { JudgeCode } from '../../components/ui';
 
+export interface PublishedDeduction {
+  code: string;
+  text: string;
+  deduction: number;
+  evidence: { line: number; text: string }[];
+  reason: string;
+}
+
 export interface VerdictReport {
   status: 'queued' | 'grading' | 'completed';
   counted: boolean;
   verdict: JudgeCode | null;
   tests: { number: number; verdict: JudgeCode }[];
+  publishedAt?: string;
+  score?: number;
+  deductions?: PublishedDeduction[];
 }
 
 /** Reads the server's status events until the callback receives a final snapshot. */

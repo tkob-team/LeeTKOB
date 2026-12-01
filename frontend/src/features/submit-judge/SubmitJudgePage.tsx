@@ -318,6 +318,23 @@ export function SubmitJudgePage() {
               )}
             </p>
           )}
+          {report?.publishedAt && typeof report.score === 'number' ? (
+            <div className="lk-panel" aria-label="Kết quả chính thức">
+              <p>
+                Điểm cuối cùng: <strong>{report.score}/10</strong>
+              </p>
+              {report.deductions && report.deductions.length > 0 ? (
+                <ul>
+                  {report.deductions.map((item) => (
+                    <li key={item.code}>
+                      <span className="lk-mono">{item.code}</span> (−{item.deduction}):{' '}
+                      {item.reason}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
           {report?.tests.length ? (
             <div className="lk-table-wrap">
               <table className="lk-table" aria-label="Kết quả từng test">
