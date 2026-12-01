@@ -153,9 +153,15 @@ def test_ac_job_writes_one_finding_per_constraint_and_finishes(
     assert '"constraint_code": "C1"' in trace
     assert '"event": "model_attempt"' in trace
     assert "std::sort" not in trace
-    assert db.execute(
+    # Exactly two attempts, whatever the order: the first call and the verification of C2's
+    # violation, each a call of its own (T134).
+    attempts = db.execute(
         "select submission_id, attempt, model, outcome from checker_model_attempts"
-    ).fetchall() == [(submission, 1, "fake-model", "answered")]
+    ).fetchall()
+    assert sorted(attempts) == [(submission, 1, "fake-model", "answered")] * 2
+    assert db.execute("select count(distinct call_id) from checker_model_attempts").fetchone() == (
+        2,
+    )
 
     rows = findings(db, submission)
     assert [r[0] for r in rows] == ["C1", "C2"]
