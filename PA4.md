@@ -123,19 +123,19 @@ never reach the model. The patterns are generic and match none of the 47 dev and
 
 ## 5. Human gate
 
-H1–H3 as worded in the rubric: `<TODO Hiệp: paste the rubric's wording of H1–H3>`
+The three rules of the rubric's table, each with the test that fails when it is broken. The
+behaviour is specified in [docs/contract/human-gate.md](docs/contract/human-gate.md)
+(FAQ-08 to FAQ-12).
 
-The behaviour is specified in [docs/contract/human-gate.md](docs/contract/human-gate.md)
-(FAQ-08 to FAQ-12), with these tests:
+| Rule | What the system does | Test |
+| --- | --- | --- |
+| H1 | The random sample of `pass` verdicts is chosen by the server: 10% of the lab's `pass` verdicts, rounded up, at least one, drawn from the lab's private seed, independent of insertion and submission order; repeating the call returns the same sample; the seed is never exposed (contract section 1) | [`PassSamplingContractTest`](backend/src/test/java/com/leetkob/backend/review/PassSamplingContractTest.java): `fixedSeedSamplesCeilingTenPercentIndependentOfInsertionOrder`, `oneEligiblePassStillSamplesOne`, `samplingWaitsForDeadlineAndCompleteCountedResults`, `onlyAssignedTaCanPrepareTheSample` |
+| H2 | The API refuses to publish while a queued verdict has no TA decision: 409 `review-incomplete` with `pendingReviews`, nothing is published; it also refuses before the deadline (`lab-not-ended`) and before the sample is drawn; once every queued verdict is decided, publish succeeds in one transaction and is idempotent (contract section 3) | [`HumanGateContractTest`](backend/src/test/java/com/leetkob/backend/review/HumanGateContractTest.java): `publishWaitsForTheGateThenIsIdempotent`, `publishBeforeDeadlineOrBeforeSamplingIsRejected`, `concurrentPublishProducesOneConsistentState` |
+| H3 | Publish is refused to a student (403 `forbidden-role`) and to the TA of another class (404 `lab-not-found`, the lab is not revealed); an administrator and an unknown or malformed lab are refused too (contract intro) | `HumanGateContractTest.anotherClassStudentAdminStaleRoleAndInvalidUuidAreRejected` |
 
-- [`PassSamplingContractTest`](backend/src/test/java/com/leetkob/backend/review/PassSamplingContractTest.java):
-  10% of `pass` verdicts, rounded up and at least one, are chosen from the lab's private seed,
-  independent of insertion order; sampling is idempotent (contract section 1).
-- [`HumanGateContractTest`](backend/src/test/java/com/leetkob/backend/review/HumanGateContractTest.java):
-  every violation and unsure is queued; a decision needs a reason and, for a violation, evidence;
-  review events are append-only; a student or another class's TA is refused; publish fails before
-  the deadline and while one queued pair is undecided, and succeeds once, atomically (contract
-  sections 1 to 3).
+Other tests of the same contract: `unsureNeedsConcreteDecisionAndViolationNeedsEvidence` (a
+decision needs a reason and, for a violation, evidence), `sampledPassCanBeRejectedToViolationAndUnqueuedPassCannotBeReviewed`
+and `repeatedReviewAppendsAuditEventAndLocksAfterPublish` (review events are append-only).
 
 ## 6. Where we stop it
 
