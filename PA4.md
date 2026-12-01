@@ -140,9 +140,6 @@ and `repeatedReviewAppendsAuditEventAndLocksAfterPublish` (review events are app
 
 ## 6. Where we stop it
 
-`<Hiệp duyệt>` Draft: the numbers are from the repository and the runs above; the estimate and the
-saving in the last paragraphs are marked.
-
 **Who pays when the checker is wrong?** The score of a lab is `max(0, 10 - sum of deductions)`,
 and each constraint has one deduction set by the TA, above 0 and at most 10 (contract
 [human-gate.md](docs/contract/human-gate.md), section 3). The model never writes a deduction.
@@ -164,7 +161,8 @@ deduction can appeal (FAQ-13), which is the only signal that arrives after the g
 
 **Where do we stop it?** At **Publish**, in one database transaction: it succeeds only after
 the deadline, after the pass sample is drawn, and when every queued finding of every counted
-submission has a TA decision; students see no finding before it, and it cannot be undone. Earlier
+submission has a TA decision; the checker only writes proposed findings and has no code path to
+write student grades, students see no finding before Publish, and it cannot be undone. Earlier
 stops: a model `violation` needs the second call (section 4); the cost cap per lab makes the
 rest `unsure` and shows the TA why (`max(0.05, 2 × students × constraints × 0.0005)` USD); and
 every limit or failure becomes `unsure` and never a deduction. Once T119 is done, the eval gate
