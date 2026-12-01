@@ -12,7 +12,21 @@ the ones in the [README](README.md). Where a number comes from a file, the file 
 
 Blocked pull request and the commit that fixed it: `<TODO T119 Hoàng>`
 
-How a pull request from a fork, which has no secrets, is handled: `<TODO T119 Hoàng>`
+How a pull request from a fork, which has no secrets, is handled: the `eval` job of
+[ci.yml](.github/workflows/ci.yml) runs on `pull_request` (never `pull_request_target`), so a
+fork's run gets an empty `GEMINI_API_KEY`. [scripts/ci-eval-gate.sh](scripts/ci-eval-gate.sh)
+then stops before any model call and fails the job with `eval gate needs GEMINI_API_KEY; PRs from
+forks cannot run it`. The job never passes silently; a maintainer re-runs the change from a branch
+of this repository. The same message appears if the secret is deleted. The key lives only in the
+repository secret `GEMINI_API_KEY` and is set on the one step that needs it.
+
+What the `eval` job does: it installs the checker with `uv sync --locked`, runs `leetkob-check`
+with the real model (`--no-fallback`, `--deadline 900`, model `gemini-3.5-flash-lite`) on
+`eval/dev` and `eval/own`, and scores each prediction file with `node eval/dev/eval.mjs`. The job
+fails on any non-zero exit code of the checker or of `eval.mjs`; there is no `continue-on-error`
+and no `|| true`. It uploads predictions, call logs, reports and summaries as the `eval-gate`
+artifact, and prints model calls, tokens, estimated cost and time from the call logs at the end of
+the log. The ruleset must list `eval` as a required check.
 
 Three repeated `eval/dev` runs in CI (pairs that changed, minimum and maximum recall and unsure):
 `<TODO T119 Hoàng>`

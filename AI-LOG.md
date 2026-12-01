@@ -1,5 +1,23 @@
 # AI-LOG
 
+## 2026-12-01 - T119 part 1: eval gate in CI (C, Hoang)
+
+- **Tool:** Claude Code on Hiệp's machine.
+- **Task:** add a required-check `eval` job that runs the checker with the real model on
+  `eval/dev` and `eval/own` inside the job, scores both with `eval.mjs`, and fails on any non-zero
+  exit code; clear failure when the key is missing (fork PRs); print cost and time from the call logs.
+- **Kept:** `eval/dev`, `eval.mjs` and the labels untouched; the key only in the repository secret
+  `GEMINI_API_KEY`, set on one step; `pull_request` trigger so forks get no secret; no
+  `continue-on-error` and no `|| true`.
+- **Changed:** `.github/workflows/ci.yml` (job `eval`), `scripts/ci-eval-gate.sh`,
+  `scripts/eval-cost-summary.mjs`, `PA4.md` section 2. The first local run failed on a relative
+  output path (the gate failed loudly, as intended); fixed by making the output folder absolute.
+  A local run with `dev2.env` passed: dev 0 wrongful, 34/37 recall, 360 s; own 8/8, 39 s;
+  about USD 0.025 estimated, Free tier.
+- **Rejected:** `pull_request_target` (would expose the key to fork code); skipping the job when
+  the secret is empty (a skipped required check counts as passing).
+- **By hand:** `<Hoàng viết>`
+
 ## 2026-12-01 - T128 submission admission and per-lab rate limit (B, Hoa)
 
 - **Tool** used was OpenAI Codex with the mattpocock-skills TDD workflow.
