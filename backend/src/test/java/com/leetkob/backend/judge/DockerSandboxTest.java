@@ -276,6 +276,36 @@ class DockerSandboxTest {
     assertThat(compiled.outcome()).isEqualTo(Outcome.OK);
   }
 
+  @Test
+  void nextSubmissionGetsFreshWorkspacesForCompileAndRun() {
+    var first =
+        run(
+            """
+            #include <fstream>
+            int main() {
+              std::ofstream marker("/work/isolation-canary.txt");
+              marker << "synthetic test marker";
+              marker.close();
+              return marker.fail() ? 1 : 0;
+            }
+            """);
+    assertThat(first.outcome()).isEqualTo(Outcome.OK);
+
+    var next =
+        run(
+            """
+            #include <fstream>
+            #if __has_include("/work/isolation-canary.txt")
+            #error The previous fixture's workspace is visible to the compiler
+            #endif
+            int main() {
+              std::ifstream marker("/work/isolation-canary.txt");
+              return marker ? 1 : 0;
+            }
+            """);
+    assertThat(next.outcome()).isEqualTo(Outcome.OK);
+  }
+
   private DockerSandbox.Execution run(String source) {
     var compiled = sandbox.compile(source);
     assertThat(compiled.outcome()).isEqualTo(Outcome.OK);

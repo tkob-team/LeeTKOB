@@ -816,6 +816,20 @@
   skipped, checker 105 tests and frontend 436 tests in 61 files; Checkstyle, Ruff, ESLint,
   Spotless, Prettier, mypy and TypeScript all pass.
 
+## 2026-12-01 - T131 sandbox isolation and compile limits (B, Hoa)
+
+- **Tool** used was OpenAI Codex.
+- **Task** was to verify compile-time file isolation and workspace isolation between submissions.
+- **Kept** the existing sandbox runtime, limits and compiler file-isolation test.
+- **Changed** the sandbox tests to write a marker in one synthetic submission. A second
+  submission verifies that the marker is absent during compilation and execution.
+  The compile supervisor tests exercise the CPU and wall-time budget boundaries, the cgroup
+  OOM event and an ordinary compiler error with controlled resource readings.
+- **Rejected** using a real secret or a real submission as the marker.
+- **Validation** passed the sandbox and judge restart suite on the real local image and all
+  four deterministic supervisor cases. A local run of the trusted supervisor inside that
+  image returned the wall-time outcome after 10.22 seconds with a sleeping compiler fixture.
+
 ## 2026-12-01 — T116: checker image runs the real model for a held-out run (A, Hiep)
 
 - Tool: Claude Code (Claude Opus 5.5). `.env` and `marking.env` were not read or printed; the key (Google project `leetkob-pa4-marking`, created by Hiep) reached only the checker container through `--env-file marking.env`. Docker commands, `git fetch` and real model calls were requested by Hiep for this task. No push.
