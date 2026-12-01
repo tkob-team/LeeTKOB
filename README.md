@@ -151,6 +151,10 @@ other 429s are retried 3 times with backoff and then give `unsure`. `GEMINI_RPM`
 calls (default 15 per minute). `--deadline S` (default 1200) stops starting model calls after
 S seconds: the remaining semantic pairs are `unsure` (call log: `decided_by: deadline`,
 `unsure_cause: timeout`), the file still has every pair and the command exits 0.
+`CHECK_COST_CAP_USD` (default 0.15) caps the estimated cost of one problem folder: once it is
+reached no more model calls start for that folder and its remaining semantic pairs are
+`unsure` (call log: `decided_by: cost_cap`, `unsure_cause: cost_cap`). The worker applies a
+cap per lab instead; see `docs/pa4/cost-cap.md`.
 
 `MODEL_OFF=1` runs the hard rules only: semantic constraints are `unsure` and no network
 client is imported or created. Docker image (dependencies are installed at build time, so
