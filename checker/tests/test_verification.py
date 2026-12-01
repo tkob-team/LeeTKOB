@@ -284,3 +284,23 @@ def test_the_verification_call_is_paced_like_the_first_call() -> None:
     judge.judge(case())  # first call, then the verification
     judge.judge(case())  # the next pair
     assert sleeps == [4.0, 4.0, 4.0]
+
+
+def test_the_verification_prompt_judges_the_whole_constraint_not_one_line() -> None:
+    """Rejections in the T134 dev runs came from two misreadings, which the prompt now closes."""
+    script = Script(VIOLATION)
+    judge_with(script).judge(case())
+    rules = script.prompts[1].split("<statement>")[0]
+
+    # Both questions are asked: does the code break this constraint, and do the lines belong.
+    assert "whether the code breaks exactly this constraint" in rules
+    assert "belong to that place" in rules
+    # An algorithm or structure constraint is broken by the code as a whole.
+    assert "no single line has to break" in rules
+    assert "whole constraint" in rules
+    # Other constraints are checked separately, but failing to do what this one requires counts
+    # even when the same code could also break another rule.
+    assert "checked separately" in rules
+    assert "even if the same code could also break another rule" in rules
+    # Not sure still means false.
+    assert "cannot tell" in rules
