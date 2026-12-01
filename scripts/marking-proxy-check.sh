@@ -85,11 +85,18 @@ docker network create --internal "$net" >/dev/null
 docker run -d --name "$proxy" --network bridge \
   -v "$conf_dir/squid.conf:/etc/squid/squid.conf:ro" "$proxy_image" >/dev/null
 docker network connect --alias proxy "$net" "$proxy"
+# Read the log into a variable first: `docker logs | grep -q` under pipefail fails with SIGPIPE
+# when grep exits before docker has finished writing, which reported a healthy proxy as dead.
+proxy_up() {
+  local logs
+  logs=$(docker logs "$proxy" 2>&1) || true
+  case "$logs" in *"Accepting HTTP"*) return 0 ;; *) return 1 ;; esac
+}
 for _ in $(seq 1 30); do
-  if docker logs "$proxy" 2>&1 | grep -q "Accepting HTTP"; then break; fi
+  if proxy_up; then break; fi
   sleep 1
 done
-docker logs "$proxy" 2>&1 | grep -q "Accepting HTTP" || {
+proxy_up || {
   echo "proxy did not start" >&2
   docker logs "$proxy" >&2
   exit 1
