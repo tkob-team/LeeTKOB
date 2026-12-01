@@ -343,3 +343,32 @@ def test_server_error_after_three_retries_is_unsure() -> None:
     assert outcome.result.unsure_cause == "model"
     assert outcome.call["outcome"] == "server_error"
     assert len(client.calls) == 4
+
+
+class ClientError(Exception):
+    """Stands for google.genai.errors.ClientError: an HTTP 4xx answer other than 429."""
+
+    def __init__(self, code: int, status: str, message: str) -> None:
+        super().__init__(f"{code} {status}. {message}")
+        self.code = code
+        self.status = status
+        self.message = message
+
+
+def test_a_4xx_answer_logs_its_http_code_and_status_but_not_its_message() -> None:
+    client = FakeClient([ClientError(400, "INVALID_ARGUMENT", "API key not valid: AIzaSECRET")])
+    judge, _ = judge_with(client)
+    outcome = judge.judge(CASE)
+    assert outcome.result.verdict == "unsure"
+    assert outcome.result.reason == "model call failed: ClientError (HTTP 400 INVALID_ARGUMENT)"
+    assert outcome.call["http_status"] == 400
+    assert outcome.call["outcome"] == "error"
+    assert "AIzaSECRET" not in json.dumps(outcome.call, default=str)
+
+
+def test_an_error_without_an_http_code_keeps_the_plain_reason() -> None:
+    client = FakeClient([RuntimeError("boom")])
+    judge, _ = judge_with(client)
+    outcome = judge.judge(CASE)
+    assert outcome.result.reason == "model call failed: RuntimeError"
+    assert "http_status" not in outcome.call
