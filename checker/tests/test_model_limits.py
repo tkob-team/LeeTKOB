@@ -180,3 +180,24 @@ def test_ban_list_pairs_never_reach_the_model(
                 assert not any(c["text"] in p for p in client.prompts)
     assert ban_list > 0
     assert len(client.prompts) == semantic
+
+
+def test_real_client_caps_the_output_at_1024_tokens() -> None:
+    """The largest answer measured was 154 tokens; the cap keeps a runaway answer cheap."""
+    from types import SimpleNamespace
+
+    from checker.model_judge import MAX_OUTPUT_TOKENS, GeminiClient
+
+    seen: list[object] = []
+
+    def generate_content(*, model: str, contents: str, config: object) -> object:
+        seen.append(config)
+        return SimpleNamespace(text="{}", response_id="r", model_version="v", usage_metadata=None)
+
+    client = GeminiClient.__new__(GeminiClient)
+    fake = SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
+    setattr(client, "_client", fake)  # noqa: B010 (skips the real SDK client)
+    client.generate("fake-model", "prompt", 5.0)
+
+    assert MAX_OUTPUT_TOKENS == 1024
+    assert getattr(seen[0], "max_output_tokens", None) == 1024
