@@ -10,7 +10,19 @@ the ones in the [README](README.md). Where a number comes from a file, the file 
 
 ## 2. Eval gate
 
-Blocked pull request and the commit that fixed it: `<TODO T119 Hoàng>`
+Blocked pull request and the commit that fixed it: pull request
+[#89](https://github.com/tkob-team/LeeTKOB/pull/89) (T126). Its first push added three own cases
+(`eval/own/solutions/count-distinct/s06`–`s08`, commit `328313c`) that the hard rules of that day
+get wrong. The `eval` check of
+[run 46772159663](https://github.com/tkob-team/LeeTKOB/actions/runs/46772159663) went red:
+`eval/own` recall 80.0% (8/10), target at least 90%, wrongful deductions 0 (`eval/dev` passed at
+34/37); GitHub showed the merge state `BLOCKED`. The commits that fixed the checker, not the data:
+`2803130` (namespace forwarding and macro expansion in `hard_rules.py`, new `macro_expand.py`;
+tests first in `d2486db`) and `965eb01` (HTTP code of a 4xx model error in the call log; test first
+in `92e547e`). Green run after the fix: `<TODO link of the green run of #89>`. Of the three
+cases only `s06` and `s07` were red: `s08` (`using std::sort;` never called, label `pass`) was
+already a `pass`, so the third weak spot of the T73 note did not reproduce; the case stays as a
+guard. Details: [AI-LOG.md](AI-LOG.md), entry T126.
 
 How a pull request from a fork, which has no secrets, is handled: the `eval` job of
 [ci.yml](.github/workflows/ci.yml) runs on `pull_request` (never `pull_request_target`), so a
