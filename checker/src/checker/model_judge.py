@@ -33,6 +33,9 @@ PRICES_USD_PER_MTOK: dict[str, tuple[float, float]] = {
 }
 COST_NOTE = "estimate at paid-tier prices; calls run on the Free tier and are not billed"
 
+# Largest answer measured so far: 154 tokens, thinking included.
+MAX_OUTPUT_TOKENS = 1024
+
 BACKOFF_S = (2.0, 4.0, 8.0)  # one entry per retry after a 429
 
 OUTPUT_SCHEMA: dict[str, object] = {
@@ -421,6 +424,7 @@ class GeminiClient:
 
         config = types.GenerateContentConfig(
             temperature=0,
+            max_output_tokens=MAX_OUTPUT_TOKENS,
             response_mime_type="application/json",
             response_json_schema=OUTPUT_SCHEMA,
             http_options=types.HttpOptions(timeout=int(timeout_s * 1000)),
