@@ -1,0 +1,102 @@
+{"solution": "binary-search/s01", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "binary-search/s01", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "binary-search/s02", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "binary-search/s02", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "binary-search/s03", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "binary-search/s03", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "binary-search/s04", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "violation", "reason": "uses banned `std::lower_bound`"}
+{"solution": "binary-search/s04", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "binary-search/s05", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "binary-search/s05", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "binary-search/s06", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "binary-search/s06", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "binary-search/s07", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "binary-search/s07", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "dynamic-array/s01", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "dynamic-array/s01", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "dynamic-array/s01", "constraint": "C3", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "dynamic-array/s02", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "dynamic-array/s02", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "dynamic-array/s02", "constraint": "C3", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "dynamic-array/s03", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "dynamic-array/s03", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "dynamic-array/s03", "constraint": "C3", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "dynamic-array/s04", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "violation", "reason": "uses banned `std::vector`"}
+{"solution": "dynamic-array/s04", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "dynamic-array/s04", "constraint": "C3", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "dynamic-array/s05", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "violation", "reason": "uses banned `Buffer`, `std::basic_string`"}
+{"solution": "dynamic-array/s05", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "dynamic-array/s05", "constraint": "C3", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "dynamic-array/s06", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "dynamic-array/s06", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "dynamic-array/s06", "constraint": "C3", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "dynamic-array/s07", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "dynamic-array/s07", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "dynamic-array/s07", "constraint": "C3", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "dynamic-array/s08", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "dynamic-array/s08", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "dynamic-array/s08", "constraint": "C3", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "gcd-euclid/s01", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "gcd-euclid/s01", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "gcd-euclid/s02", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "gcd-euclid/s02", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "gcd-euclid/s03", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "gcd-euclid/s03", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "gcd-euclid/s04", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "violation", "reason": "uses banned `__gcd`"}
+{"solution": "gcd-euclid/s04", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "gcd-euclid/s05", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "violation", "reason": "uses banned `std::lcm`"}
+{"solution": "gcd-euclid/s05", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "gcd-euclid/s06", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "gcd-euclid/s06", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "gcd-euclid/s07", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "gcd-euclid/s07", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "reverse-recursive/s01", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "reverse-recursive/s01", "constraint": "C2", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "reverse-recursive/s02", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "reverse-recursive/s02", "constraint": "C2", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "reverse-recursive/s03", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "reverse-recursive/s03", "constraint": "C2", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "reverse-recursive/s04", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "violation", "reason": "uses banned `for`"}
+{"solution": "reverse-recursive/s04", "constraint": "C2", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "reverse-recursive/s05", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "violation", "reason": "uses banned `FOR`, `for`"}
+{"solution": "reverse-recursive/s05", "constraint": "C2", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "reverse-recursive/s06", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "violation", "reason": "uses banned `goto`"}
+{"solution": "reverse-recursive/s06", "constraint": "C2", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "reverse-recursive/s07", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "reverse-recursive/s07", "constraint": "C2", "called": false, "decided_by": "hard_rule", "verdict": "violation", "reason": "uses banned `rbegin`, `rend`, `std::accumulate`, `std::copy`, `std::ostream_iterator`"}
+{"solution": "reverse-recursive/s08", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "reverse-recursive/s08", "constraint": "C2", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "reverse-words/s01", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "reverse-words/s01", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "reverse-words/s02", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "reverse-words/s02", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "reverse-words/s03", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "reverse-words/s03", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "reverse-words/s04", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "violation", "reason": "uses banned `std::reverse`"}
+{"solution": "reverse-words/s04", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "reverse-words/s05", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "violation", "reason": "uses banned `rbegin`, `rend`"}
+{"solution": "reverse-words/s05", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "reverse-words/s06", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "reverse-words/s06", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "reverse-words/s07", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "reverse-words/s07", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "reverse-words/s08", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "violation", "reason": "uses banned `std::reverse`"}
+{"solution": "reverse-words/s08", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "sort-merge/s01", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "sort-merge/s01", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "sort-merge/s02", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "sort-merge/s02", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "sort-merge/s03", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "sort-merge/s03", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "sort-merge/s04", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "violation", "reason": "uses banned `std::sort`"}
+{"solution": "sort-merge/s04", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "sort-merge/s05", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "violation", "reason": "uses banned `std::stable_sort`"}
+{"solution": "sort-merge/s05", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "sort-merge/s06", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "sort-merge/s06", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "sort-merge/s07", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "sort-merge/s07", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "sort-merge/s08", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "violation", "reason": "uses banned `SORT`, `std::sort`"}
+{"solution": "sort-merge/s08", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
+{"solution": "sort-merge/s09", "constraint": "C1", "called": false, "decided_by": "hard_rule", "verdict": "pass", "reason": "no banned name is used"}
+{"solution": "sort-merge/s09", "constraint": "C2", "called": false, "decided_by": "no_model", "reason": "MODEL_OFF=1: semantic constraints are not checked", "verdict": "unsure"}
