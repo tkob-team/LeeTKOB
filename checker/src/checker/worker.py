@@ -23,6 +23,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from checker.cli import Constraint, Pair, decide, semantic_judge
+from checker.cost_cap import DbGate, lab_cost_cap_usd
 from checker.semantic import Judgement, SemanticJudge
 from checker.trace import log_event, trace_constraint, trace_submission
 
@@ -130,13 +131,24 @@ class CheckWorker:
                 "select code, text from lab_constraints where lab_id = %s order by ordinal, code",
                 (claim.lab_id,),
             ).fetchall()
+            students = conn.execute(
+                """
+                select count(*) from class_members m
+                join users u on u.id = m.user_id and u.role = 'STUDENT'
+                join labs l on l.class_id = m.class_id
+                where l.id = %s
+                """,
+                (claim.lab_id,),
+            ).fetchone()
         statement = str(lab[0]) if lab is not None else ""
+        cap = lab_cost_cap_usd(int(students[0]) if students else 0, len(constraints))
+        gate = DbGate(self._conninfo, claim.lab_id, cap)
         found: list[Finding] = []
         for code, text in constraints:
             # The pair label stays local; SemanticCase never carries the submission id.
             pair = Pair("submission", Constraint(str(code), str(text)), statement, claim.code)
             with trace_constraint(str(claim.submission_id), str(code)):
-                finding = Finding(str(code), decide(pair, self._judge))
+                finding = Finding(str(code), decide(pair, self._judge, gate=gate))
                 log_event(
                     "constraint_decided",
                     source=finding.source,

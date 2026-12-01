@@ -16,8 +16,9 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
+from checker.cost_cap import DEFAULT_CLI_CAP_USD, MemoryGate
 from checker.hard_rules import RuleResult, check
-from checker.semantic import Judgement, SemanticCase, SemanticJudge, UnsureJudge
+from checker.semantic import CostGate, Judgement, SemanticCase, SemanticJudge, UnsureJudge
 
 
 @dataclass(frozen=True)
@@ -67,6 +68,16 @@ def semantic_judge(args: argparse.Namespace) -> SemanticJudge:
     )
 
 
+def cost_cap_from_env() -> float:
+    """USD one problem folder may spend on model calls (CHECK_COST_CAP_USD, default 0.15)."""
+    raw = os.environ.get("CHECK_COST_CAP_USD", "").strip()
+    try:
+        cap = float(raw) if raw else DEFAULT_CLI_CAP_USD
+    except ValueError:
+        return DEFAULT_CLI_CAP_USD
+    return cap if cap >= 0 else DEFAULT_CLI_CAP_USD
+
+
 def load_constraints(problem: Path) -> list[Constraint]:
     raw = json.loads((problem / "constraints.json").read_text(encoding="utf-8"))
     return [Constraint(str(item["id"]), str(item["text"])) for item in raw]
@@ -97,14 +108,18 @@ def past_deadline(deadline_s: float) -> Judgement:
 
 
 def decide(
-    pair: Pair, judge: SemanticJudge, ends_at: float | None = None, deadline_s: float = 0
+    pair: Pair,
+    judge: SemanticJudge,
+    ends_at: float | None = None,
+    deadline_s: float = 0,
+    gate: CostGate | None = None,
 ) -> Judgement:
     result = check(pair.source, pair.constraint.text)
     if result is not None:
         return Judgement(result, {"called": False, "decided_by": "hard_rule"})
     if ends_at is not None and time.monotonic() >= ends_at:
         return past_deadline(deadline_s)
-    case = SemanticCase(pair.statement, pair.constraint.id, pair.constraint.text, pair.source)
+    case = SemanticCase(pair.statement, pair.constraint.id, pair.constraint.text, pair.source, gate)
     try:
         return judge.judge(case)
     except Exception as error:  # a failing judge must never become a deduction
@@ -155,8 +170,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     ends_at = time.monotonic() + args.deadline
     todo = pairs(data)
     judge = semantic_judge(args)
+    cap = cost_cap_from_env()
+    gates = {pair.solution.split("/", 1)[0]: MemoryGate(cap) for pair in todo}
+
+    def run(pair: Pair) -> Judgement:
+        gate = gates[pair.solution.split("/", 1)[0]]
+        return decide(pair, judge, ends_at, args.deadline, gate)
+
     with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
-        decided = list(pool.map(lambda pair: decide(pair, judge, ends_at, args.deadline), todo))
+        decided = list(pool.map(run, todo))
 
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8", newline="\n") as handle:
@@ -186,6 +208,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(
             f"leetkob-check: deadline of {args.deadline:g} s reached; "
             f"{cut} semantic pairs are unsure without a model call",
+            file=sys.stderr,
+        )
+    capped = sum(1 for j in decided if j.call.get("decided_by") == "cost_cap")
+    if capped:
+        print(
+            f"leetkob-check: cost cap of {cap:g} USD per problem reached; "
+            f"{capped} semantic pairs are unsure without a model call",
             file=sys.stderr,
         )
     print(f"leetkob-check: wrote {len(todo)} predictions to {out}", file=sys.stderr)

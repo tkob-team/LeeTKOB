@@ -239,12 +239,20 @@ class GeminiJudge:
             call["model"] = model
             retries = 0
             while True:
+                if case.gate is not None:
+                    capped = case.gate.exhausted()
+                    if capped is not None:
+                        if not call["attempts"]:
+                            call["called"] = False
+                            call["decided_by"] = "cost_cap"
+                        return self._unsure(call, "cost_cap", capped, "cost_cap")
                 self._pacer.wait()
                 call["attempts"] = int(str(call["attempts"])) + 1
                 started = self._clock()
                 try:
                     answer = self._generate_within_deadline(model, prompt)
                 except TimeoutError:
+                    self._spent(case, None)
                     log_event(
                         "model_attempt",
                         model_call_id=call_id,
@@ -257,6 +265,7 @@ class GeminiJudge:
                         call, "timeout", f"no answer within {self._timeout_s:g} s", "timeout"
                     )
                 except RateLimited as limit:
+                    self._spent(case, None)
                     log_event(
                         "model_attempt",
                         model_call_id=call_id,
@@ -276,6 +285,7 @@ class GeminiJudge:
                         call, "rate_limited", "rate limited after 3 retries", "model"
                     )
                 except ServerUnavailable:
+                    self._spent(case, None)
                     log_event(
                         "model_attempt",
                         model_call_id=call_id,
@@ -292,6 +302,7 @@ class GeminiJudge:
                         call, "server_error", "provider server error after 3 retries", "model"
                     )
                 except Exception as error:
+                    self._spent(case, None)
                     log_event(
                         "model_attempt",
                         model_call_id=call_id,
@@ -304,6 +315,7 @@ class GeminiJudge:
                     return self._unsure(call, "error", reason, "model")
                 call["latency_ms"] = round((self._clock() - started) * 1000)
                 self._record_reply(call, model, answer)
+                self._spent(case, call["cost_usd"])  # type: ignore[arg-type]
                 log_event(
                     "model_attempt",
                     model_call_id=call_id,
@@ -315,6 +327,11 @@ class GeminiJudge:
                 )
                 return self._decide(call, answer, case.source, clean)
         return self._unsure(call, outcome, "daily quota exhausted on every model", "model")
+
+    @staticmethod
+    def _spent(case: SemanticCase, cost_usd: float | None) -> None:
+        if case.gate is not None:
+            case.gate.record(cost_usd)
 
     def _generate_within_deadline(self, model: str, prompt: str) -> ModelReply:
         """Run one call; raise TimeoutError if it takes longer than the timeout.
