@@ -102,7 +102,7 @@ def test_a_confirmed_violation_keeps_the_evidence_and_has_its_own_record() -> No
     assert "latency_ms" in record and record["model"] == "fake-model"
 
 
-def test_the_verification_prompt_has_one_constraint_the_evidence_and_the_first_reason() -> None:
+def test_the_verification_prompt_has_one_constraint_and_the_evidence_lines() -> None:
     script = Script(VIOLATION)
     judge_with(script).judge(case())
     first, second = script.prompts
@@ -113,7 +113,7 @@ def test_the_verification_prompt_has_one_constraint_the_evidence_and_the_first_r
     assert second.count("Use recursion you wrote yourself.") == 1
     assert "   5|     " + LOOP_TEXT in second  # numbered, comment-free code
     assert LOOP_TEXT in second and "line 5" in second
-    assert FIRST_REASON in second
+    assert FIRST_REASON not in second  # T134 v4: the verifier judges on its own
     assert "checked separately" in second
     assert "23127042" not in second and "written by" not in second
 
@@ -284,3 +284,18 @@ def test_the_verification_call_is_paced_like_the_first_call() -> None:
     judge.judge(case())  # first call, then the verification
     judge.judge(case())  # the next pair
     assert sleeps == [4.0, 4.0, 4.0]
+
+
+def test_the_verification_prompt_does_not_carry_the_reason_of_the_first_call() -> None:
+    """An independent check: the verifier sees the statement, one constraint, the numbered code
+    and the evidence lines, never what the first call said about them."""
+    reason = "UNIQUE-FIRST-REASON-4711 the loop adds the numbers instead of recursing"
+    violation = json.dumps({"verdict": "violation", "evidence": [LOOP], "reason": reason})
+    script = Script(violation)
+    judge_with(script).judge(case())
+    second = script.prompts[1]
+
+    assert "UNIQUE-FIRST-REASON-4711" not in second
+    assert "first_review_reason" not in second
+    assert "reason" not in second.rsplit("<code>\n", 1)[1]  # nothing after the code
+    assert "<evidence>\nline 5: " + LOOP_TEXT in second
