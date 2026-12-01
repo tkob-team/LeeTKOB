@@ -426,7 +426,7 @@ def test_qualified_call_through_a_namespace_that_uses_std_is_the_library_sort() 
             util::sort(a, a + 3);
         }
         """
-    assert lines_of(code, SORT_BAN) == [8]
+    assert lines_of(code, SORT_BAN) == [7]
 
 
 def test_forwarding_namespaces_chain() -> None:
@@ -439,7 +439,7 @@ def test_forwarding_namespaces_chain() -> None:
             two::sort(a, a + 3);
         }
         """
-    assert lines_of(code, SORT_BAN) == [7]
+    assert lines_of(code, SORT_BAN) == [6]
 
 
 def test_forwarded_bare_banned_name_is_found() -> None:
@@ -451,7 +451,7 @@ def test_forwarded_bare_banned_name_is_found() -> None:
             util::qsort(a, 3, sizeof(int), nullptr);
         }
         """
-    assert lines_of(code, SORT_BAN) == [6]
+    assert lines_of(code, SORT_BAN) == [5]
 
 
 def test_namespace_with_its_own_sort_is_not_the_library_sort_even_if_it_uses_std() -> None:
@@ -496,7 +496,7 @@ def test_name_built_from_two_macros_is_the_library_sort() -> None:
             LIB ARRANGE(a, a + 3);
         }
         """
-    assert lines_of(code, SORT_BAN) == [7]
+    assert lines_of(code, SORT_BAN) == [6]
 
 
 def test_name_pasted_by_a_function_like_macro_is_the_library_sort() -> None:
@@ -510,7 +510,7 @@ def test_name_pasted_by_a_function_like_macro_is_the_library_sort() -> None:
             ORDER(a, 3);
         }
         """
-    assert lines_of(code, SORT_BAN) == [8]
+    assert lines_of(code, SORT_BAN) == [7]
 
 
 def test_macro_argument_that_completes_a_banned_name_is_found() -> None:
