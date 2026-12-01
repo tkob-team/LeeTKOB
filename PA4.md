@@ -20,15 +20,18 @@ forks cannot run it`. The job never passes silently; a maintainer re-runs the ch
 of this repository. The same message appears if the secret is deleted. The key lives only in the
 repository secret `GEMINI_API_KEY` and is set on the one step that needs it.
 
-What the `eval` job does: it installs the checker with `uv sync --locked`, runs `leetkob-check`
-with the real model (always `--no-fallback`, `--deadline 900`, model `gemini-3.5-flash-lite`) on
-`eval/dev` and `eval/own`, and scores each prediction file with `node eval/dev/eval.mjs`. The job
-fails on any non-zero exit code of the checker or of `eval.mjs`; there is no `continue-on-error`
-and no `|| true`. It uploads predictions, call logs, reports and summaries as the `eval-gate`
-artifact, and prints model calls, tokens, estimated cost and time from the call logs at the end of
-the log. The ruleset must list `eval` as a required check.
+What the eval gate does: three jobs in [ci.yml](.github/workflows/ci.yml). `eval-decide` decides
+whether the model runs and rejects a missing key. `eval-model` installs the checker with
+`uv sync --locked`, runs `leetkob-check` with the real model (always `--no-fallback`, `--deadline
+900`, model `gemini-3.5-flash-lite`) on `eval/dev` and `eval/own`, and scores each prediction file
+with `node eval/dev/eval.mjs`; it fails on any non-zero exit code of the checker or of `eval.mjs`,
+uploads predictions, call logs, reports and summaries as the `eval-gate` artifact, and prints model
+calls, tokens, estimated cost and time at the end of the log. `eval` is the required check: it
+always reports a status, green when the model run was not needed or passed, red when the decision or
+the model run failed or was cancelled. There is no `continue-on-error` and no `|| true`. The ruleset
+must list `eval` as a required check.
 
-Rules of the job (all in [ci.yml](.github/workflows/ci.yml) and
+Rules of the gate (in [ci.yml](.github/workflows/ci.yml) and
 [scripts/ci-eval-gate.sh](scripts/ci-eval-gate.sh)):
 
 1. **Key by event.** `pull_request` uses the secret `GEMINI_API_KEY`; a push of a tag `pa*` and
@@ -37,18 +40,29 @@ Rules of the job (all in [ci.yml](.github/workflows/ci.yml) and
    workflow fills only the variable of the current event, so a pull request never falls back to
    the release key.
 2. **Pull request: model only when it matters.** The trigger has no `paths:` filter, because a
-   required check that never starts would block the pull request. The job always starts; a step
-   compares the base and head commits with `git diff --name-only`. If nothing under `checker/`,
-   `eval/` or `.github/workflows/` changed, the job prints `no checker or eval change, model run
-   skipped`, makes no model call, and is green.
-3. **Tag `pa*` and `workflow_dispatch`** always run the full eval.
+   required check that never starts would block the pull request. A step lists the pull request's
+   own changes with `git diff --name-only BASE...HEAD` (three dots: since the merge base, so work
+   already merged into `main` does not count). If nothing under `checker/`, `eval/dev/`,
+   `eval/own/` (which holds `eval.mjs`) or `.github/workflows/` changed (committed run logs under
+   `eval/runs/` do not count), it prints `no checker or eval change, model run skipped`, makes no
+   model call, and is green.
+3. **Tag `pa*` and `workflow_dispatch`** always run the full eval. **A push to `main`** (a merge)
+   never calls the model: it prints `main push: gated in its pull request, model run skipped` and
+   is green, because the pull request was gated before the merge.
+   **One model run at a time.** `eval-model` is in the concurrency group `eval-model` of the whole
+   repository with `cancel-in-progress: false`, so two runs never share a key's per-minute limit;
+   a run that skips the model never waits. GitHub keeps one waiting run per group, so a third run
+   replaces a waiting one; its `eval` then fails as cancelled and is re-run by hand.
 4. **Daily quota exhausted.** If the call log of a run contains an attempt with outcome
    `quota_exhausted`, the job fails with `daily model quota exhausted, rerun after 15:00 VN`
    instead of reporting a low recall as if it were a checker result. There is never a fallback
    model.
 5. **Fork or missing key.** A step before any other work fails the job with `eval gate needs
    GEMINI_API_KEY; PRs from forks cannot run it`. This happens even when the skip rule of point 2
-   would apply, so a missing key is never hidden.
+   would apply, so a missing key is never hidden (a push to `main` needs no key).
+
+Recall of the first CI run of the main-push fix (PR #85), 83.8% (31/37), and what it says about
+variance: [docs/pa4/recall-variance.md](docs/pa4/recall-variance.md).
 
 Three repeated `eval/dev` runs in CI (pairs that changed, minimum and maximum recall and unsure):
 `<TODO T119 Hoàng>`
