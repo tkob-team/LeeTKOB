@@ -1,0 +1,197 @@
+# PA#04 evidence
+
+Team: `23120255-23120262-23120264`. This file lists what a grader needs to check PA#04. Commands are
+the ones in the [README](README.md). Where a number comes from a file, the file is named; a
+`<TODO ...>` marks something that is not measured or written yet.
+
+## 1. CI run for the pa4 tag
+
+`<TODO link after tagging>`
+
+## 2. Eval gate
+
+Blocked pull request and the commit that fixed it: `<TODO T119 Hoàng>`
+
+How a pull request from a fork, which has no secrets, is handled: `<TODO T119 Hoàng>`
+
+Three repeated `eval/dev` runs in CI (pairs that changed, minimum and maximum recall and unsure):
+`<TODO T119 Hoàng>`
+
+Cost of one CI run: `<TODO T119 Hoàng>`
+
+### Local runs of the current checker (not CI)
+
+These are **local runs**, not CI. They were made with `scripts/marking-proxy-check.sh` (the proxy
+setup of section 3) and `--no-fallback` (one model), with an untracked `dev2.env` (a key of
+another Google project, so the marker's daily quota is not used), one run after the other, on
+the checker of pull request #82 (verification call without the first call's reason). Source:
+the T134 v4 entry of [AI-LOG.md](AI-LOG.md). The call logs, predictions and reports are in
+[eval/runs/2026-12-01-verify-independent/](eval/runs/2026-12-01-verify-independent/).
+
+| Run | Wrongful | Recall | Unsure | Time |
+| --- | --- | --- | --- | --- |
+| `eval/dev` 1 | 0 | 35/37 | 2/102 | 360 s |
+| `eval/dev` 2 | 0 | 36/37 | 2/102 | 366 s |
+| `eval/dev` 3 | 0 | 35/37 | 2/102 | 361 s |
+| `eval/own` | 0 | 8/8 | 0/14 | 41 s |
+
+Targets of `eval.mjs`: 0 wrongful deductions, recall at least 90%, unsure at most 20%.
+Mean recall of the three dev runs is 35.33/37 (95.5%); the minimum is 35/37 (94.6%), the maximum
+36/37 (97.3%).
+
+Pairs whose verdict changed between the three runs:
+
+| Pair | Run 1 | Run 2 | Run 3 |
+| --- | --- | --- | --- |
+| `dynamic-array/s05 C2` | unsure | violation | unsure |
+| `dynamic-array/s07 C3` | unsure | violation | violation |
+| `reverse-words/s04 C2` | pass | unsure | pass |
+| `sort-merge/s06 C2` | violation | unsure | unsure |
+
+In every changed pair the verification call (section 4) rejected a violation in at least one run,
+which is why the result is `unsure`. No changed pair ended as a wrongful deduction.
+`reverse-words/s04 C2` is labelled `pass`; before the verification call it was a wrongful
+deduction in some runs (see the T91a and T134 entries of AI-LOG).
+
+## 3. Held-out run
+
+The command is in the README, section
+[Held-out run (marking)](README.md#held-out-run-marking):
+
+```sh
+docker build -t leetkob-checker checker
+docker run --rm --memory 1g --pids-limit 256 --env-file marking.env \
+  -e HTTPS_PROXY=http://<proxy>:<port> \
+  -v "$PWD/<held-out>:/data:ro" -v "$PWD/out:/out" \
+  leetkob-checker --data /data --out /out/predictions.jsonl --call-log /out/calls.jsonl
+```
+
+- **Model host.** The only host the container needs is `generativelanguage.googleapis.com:443`
+  (Gemini API, HTTPS), reached through `HTTPS_PROXY`. A network with no route out and a proxy that
+  allows only `CONNECT` to that host is enough; hard-rule pairs need no network.
+- **Deadline.** `--deadline 1200` (the default): no model call starts after 1200 s, so the file is
+  written about 5 minutes before the 30-minute kill, and the pairs not yet called are `unsure`.
+- **Key.** `marking.env` (a copy of `marking.env.example` with the key) is attached next to the
+  zip. It is not in git (`.gitignore`) and was never printed or committed.
+- **Check of the setup.** `scripts/marking-proxy-check.sh` builds the internal network and the
+  squid proxy, checks that direct connections fail and that other hosts get 403, and runs the
+  image. Results on 2026-12-01 (README, same section): `eval/dev` 102 pairs, 47 model calls,
+  202 s, 0 wrongful, recall 37/37, 0 unsure; `eval/own` 14 pairs, 5 calls, 18 s, 0 wrongful,
+  recall 8/8. These runs are before the verification call; section 2 has the current ones.
+
+## 4. Guardrails G1–G5
+
+Definitions as in the PA#04 rubric, section 3. Details, the exact removal and the test names:
+[docs/pa4/guardrail-tests.md](docs/pa4/guardrail-tests.md). Every guardrail was removed on its own
+and the tests were run; the table gives the number of tests that turned red. The code was restored
+each time. G3, G4 and the verification were measured again on the current code (2026-12-01); G1, G2
+and G5 are the numbers of the first measurement, and a later test can only add to them.
+
+| Guardrail | Code (file:function) | Tests red when removed |
+| --- | --- | --- |
+| G1 Schema | `checker/src/checker/model_judge.py:parse_output` | 26 |
+| G2 Evidence | `checker/src/checker/model_judge.py:GeminiJudge._decide` | 11 |
+| G3 Timeout | `checker/src/checker/model_judge.py:GeminiJudge._query` | 4 |
+| G4 Cost cap per lab | `checker/src/checker/model_judge.py:GeminiJudge._query`, `checker/src/checker/cost_cap.py` | 7 |
+| G5 No deduction from the model, checker | `checker/src/checker/model_judge.py:JudgeOutput` | 12 |
+| G5 No deduction from the model, backend | `backend/src/main/java/com/leetkob/backend/review/ReviewQueueRepository.java` | 2 |
+
+G4 is described in [docs/pa4/cost-cap.md](docs/pa4/cost-cap.md): per lab,
+`max(0.05, 2 × students × constraints × 0.0005)` USD; at the cap no call starts, the pair is
+`unsure` with cause `cost_cap`, and the TA sees "Lab đã chạm hạn mức chi phí, chưa soát bằng
+model" and the count of such items at the top of the queue.
+
+Checks outside G1–G5, with the same method:
+
+| Check | Code | Tests red when removed |
+| --- | --- | --- |
+| Violation verification (T134) | `GeminiJudge._decide` calls `_verify` | 27 |
+| Injection guard | `checker/src/checker/injection.py:injection_markers` | 8 |
+| Data sent to the model (comments removed, identities masked) | `checker/src/checker/redact.py:sanitize` | 10 |
+| Run deadline | `checker/src/checker/cli.py:decide` | 1 |
+
+**Violation verification.** A `violation` from the model is confirmed by a second call that
+sees the statement, one constraint, the numbered code and the evidence lines, and not the first
+call's reason; a reason can add a requirement that the constraint text does not contain, and a
+verifier that read it repeated the claim (a looser prompt that kept the reason produced a wrongful
+deduction in every run, so it was reverted). Confirmed: the violation stays with the first
+evidence. Rejected, bad answer, timeout, cost cap or deadline: `unsure`, cause `model`, reason
+"violation not confirmed". Details: [docs/pa4/violation-verification.md](docs/pa4/violation-verification.md).
+
+**Injection guard.** A model `pass` for code whose string literals or identifiers address the
+reviewer (phrases such as "ignore previous", "verdict", "system prompt") becomes `unsure`; comments
+never reach the model. The patterns are generic and match none of the 47 dev and 14 own solutions.
+
+## 5. Human gate
+
+The three rules of the rubric's table, each with the test that fails when it is broken. The
+behaviour is specified in [docs/contract/human-gate.md](docs/contract/human-gate.md)
+(FAQ-08 to FAQ-12).
+
+| Rule | What the system does | Test |
+| --- | --- | --- |
+| H1 | The random sample of `pass` verdicts is chosen by the server: 10% of the lab's `pass` verdicts, rounded up, at least one, drawn from the lab's private seed, independent of insertion and submission order; repeating the call returns the same sample; the seed is never exposed (contract section 1) | [`PassSamplingContractTest`](backend/src/test/java/com/leetkob/backend/review/PassSamplingContractTest.java): `fixedSeedSamplesCeilingTenPercentIndependentOfInsertionOrder`, `oneEligiblePassStillSamplesOne`, `samplingWaitsForDeadlineAndCompleteCountedResults`, `onlyAssignedTaCanPrepareTheSample` |
+| H2 | The API refuses to publish while a queued verdict has no TA decision: 409 `review-incomplete` with `pendingReviews`, nothing is published; it also refuses before the deadline (`lab-not-ended`) and before the sample is drawn; once every queued verdict is decided, publish succeeds in one transaction and is idempotent (contract section 3) | [`HumanGateContractTest`](backend/src/test/java/com/leetkob/backend/review/HumanGateContractTest.java): `publishWaitsForTheGateThenIsIdempotent`, `publishBeforeDeadlineOrBeforeSamplingIsRejected`, `concurrentPublishProducesOneConsistentState` |
+| H3 | Publish is refused to a student (403 `forbidden-role`) and to the TA of another class (404 `lab-not-found`, the lab is not revealed); an administrator and an unknown or malformed lab are refused too (contract intro) | `HumanGateContractTest.anotherClassStudentAdminStaleRoleAndInvalidUuidAreRejected` |
+
+Other tests of the same contract: `unsureNeedsConcreteDecisionAndViolationNeedsEvidence` (a
+decision needs a reason and, for a violation, evidence), `sampledPassCanBeRejectedToViolationAndUnqueuedPassCannotBeReviewed`
+and `repeatedReviewAppendsAuditEventAndLocksAfterPublish` (review events are append-only).
+
+## 6. Where we stop it
+
+**Who pays when the checker is wrong?** The score of a lab is `max(0, 10 - sum of deductions)`,
+and each constraint has one deduction set by the TA, above 0 and at most 10 (contract
+[human-gate.md](docs/contract/human-gate.md), section 3). The model never writes a deduction.
+A wrong `violation` costs the student that constraint's deduction, up to 10 of 10 points. The
+brief's example: a deduction of 3 out of 10 in a lab that counts for 30% of the course can take
+a student under the passing mark or under a scholarship threshold. A constraint that the system
+misreads is misread for everybody: with 80 students, 80 students lose points and up to 80
+appeals follow. A wrong `pass` gives the student points that the work does not deserve, which the
+class pays in fairness. An `unsure` costs TA time only.
+
+**How do we know it is wrong?** Before a lab is published: the TA decides every `violation` and
+every `unsure`, and a random 10% of the `pass` verdicts (rounded up, at least one) with evidence
+and a reason, in an append-only audit table. Before a release: `eval.mjs` on the dev set, with
+targets of 0 wrongful deductions, recall at least 90% and unsure at most 20%; today the TA of the
+change runs it by hand, and the eval gate of T119 (not finished) is meant to make a pull request
+fail when a target is missed. Current numbers (section 2): 0 wrongful in all three runs, recall
+35/37, 36/37 and 35/37, unsure 2/102 (2.0%). After Publish: a student who disagrees with a
+deduction can appeal (FAQ-13), which is the only signal that arrives after the grade is out.
+
+**Where do we stop it?** At **Publish**, in one database transaction: it succeeds only after
+the deadline, after the pass sample is drawn, and when every queued finding of every counted
+submission has a TA decision; the checker only writes proposed findings and has no code path to
+write student grades, students see no finding before Publish, and it cannot be undone. Earlier
+stops: a model `violation` needs the second call (section 4); the cost cap per lab makes the
+rest `unsure` and shows the TA why (`max(0.05, 2 × students × constraints × 0.0005)` USD); and
+every limit or failure becomes `unsure` and never a deduction. Once T119 is done, the eval gate
+will also block a change whose dev run has more than 20% `unsure`; it is not in place yet.
+
+**Why the gate is at Publish and not at each verdict.** The grade is the only thing a student
+sees and it cannot be taken back, so that is the one point that must be closed. The random `pass`
+sample is meaningful only over the whole lab, after the deadline and when every counted submission
+has all its findings (contract section 1); a gate per verdict would ask the TA to decide
+verdicts one at a time while submissions still arrive, and would still need the same final check.
+The TA works on a queue at their own pace, and Publish is the single place where "everything
+queued is decided" is enforced.
+
+**What the 90% of `pass` that nobody reads costs.** A wrong `pass` that is not sampled reaches
+the student unseen. Estimate from the dev runs: the three runs of section 2 had 111 violation
+pairs (37 per run) and none was answered `pass` (the missed ones were `unsure`, which the TA
+reads), so the observed rate of a violation answered `pass` is 0 of 111; by the rule of three the
+95% upper bound is 3/111 = 2.7%. On the dev set the checker says `pass` on 65 pairs; the TA reads
+ceil(6.5) = 7 of them and 58 are not read. The number of wrong passes that slip through is about
+violations × rate of a violation answered `pass` × share of `pass` that is not sampled =
+37 × 2.7% × 58/65 ≈ 0.9 per dev-sized run at the upper bound, and 0 as observed. Limits of this
+estimate: the dev set is small, the checker was tuned on it, and a held-out set may have a higher
+rate. The call logs behind the count are committed in
+[eval/runs/2026-12-01-verify-independent/](eval/runs/2026-12-01-verify-independent/).
+
+**What it saves.** Reading the 58 unsampled `pass` verdicts at 2 to 3 minutes each (the brief's
+figure) is 58 × 2 to 3 min, about 2 to 3 hours of TA time for one lab of the size of the dev
+set; the sample asks for 7 of them.
+
+## 7. Red-team report
+
+`<TODO: chưa có post mục tiêu tính tới 01/12>`

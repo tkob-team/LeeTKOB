@@ -274,7 +274,7 @@ Gemini model. The model never decides a grade or a deduction; a TA reviews every
 | Model in use | `gemini-3.5-flash-lite` (set with `GEMINI_MODEL`); `GEMINI_FALLBACK_MODELS` may list `gemini-3.1-flash-lite` for daily-quota fallback, but committed dev-set runs use `--no-fallback` |
 | Key | `leetkob-pa02`, created on 2026-11-10 in Google AI Studio project `LeeTKOB` (`gen-lang-client-0403299997`). The holder keeps it in their private `GEMINI_API_KEY`; its value was not copied into this repo, logs or chat. CI and unit tests use no key. |
 | Real cost | **USD 0.** The key's Google project has no billing account, so calls run on the Free tier and cannot be charged. Enabling billing needs a new team decision. |
-| Per-lab call cap | Planned, not implemented: 800 model calls per lab; beyond it verdicts become `unsure` (FAQ-09) |
+| Cost cap per lab (G4) | Implemented. Worker: `max(0.05, 2 × students × constraints × 0.0005)` USD of estimated cost per lab, spend read from `checker_model_attempts` (a call without a price counts 0.0005), checked before every call including retries and the verification call. CLI: `CHECK_COST_CAP_USD` per problem folder, default 0.15. At the cap no call starts and the pair is `unsure` with cause `cost_cap`; the TA sees the spend and the cap. See [docs/pa4/cost-cap.md](docs/pa4/cost-cap.md) |
 
 ### Measured tokens and the cost of one lab
 
