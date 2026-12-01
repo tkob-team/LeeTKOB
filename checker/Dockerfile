@@ -2,7 +2,8 @@
 #   docker run leetkob-checker --data /data --out /out/predictions.jsonl   (checker command)
 #   docker run leetkob-checker worker                                      (check_jobs worker)
 # Dependencies are installed at build time, so the checker command runs with --network none.
-# Only the worker receives GEMINI_API_KEY; the entrypoint removes it for the checker command.
+# The checker command keeps GEMINI_API_KEY (held-out run: --env-file marking.env, model reached
+# only through HTTPS_PROXY); with MODEL_OFF=1 the entrypoint removes the key.
 FROM ghcr.io/astral-sh/uv:0.13.7 AS uv
 
 FROM python:3.12-slim-bookworm

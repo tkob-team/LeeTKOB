@@ -2,3 +2,6 @@
 target/
 .venv/
 out/
+
+# Held-out run key file (copy of marking.env.example with the key)
+marking.env

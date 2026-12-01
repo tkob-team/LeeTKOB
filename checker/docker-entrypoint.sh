@@ -1,8 +1,11 @@
 #!/bin/sh
 # Choose the process with the first argument:
-#   worker [options]   leetkob-check-worker (the only process that receives GEMINI_API_KEY)
+#   worker [options]   leetkob-check-worker
 #   check [options]    leetkob-check
 #   [options]          leetkob-check (default, so `--data ... --out ...` keeps working)
+# Both processes receive GEMINI_API_KEY, so a held-out run can call the model with
+# `docker run --env-file marking.env`. With MODEL_OFF=1 the checker command never needs the
+# key, so it is removed before leetkob-check starts.
 set -eu
 case "${1:-}" in
   worker)
@@ -13,8 +16,7 @@ case "${1:-}" in
     shift
     ;;
 esac
-if [ -n "${GEMINI_API_KEY:-}" ]; then
-  echo "leetkob-check: GEMINI_API_KEY is ignored here; only the worker receives it" >&2
+if [ "${MODEL_OFF:-}" = "1" ]; then
+  unset GEMINI_API_KEY
 fi
-unset GEMINI_API_KEY
 exec /app/.venv/bin/leetkob-check "$@"

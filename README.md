@@ -148,7 +148,9 @@ although calls run on the Free tier); `--concurrency N` (default 1); `--timeout 
 30); `--no-fallback` uses only `GEMINI_MODEL` (use it for dev-set runs that are committed).
 `GEMINI_FALLBACK_MODELS` is a comma-separated list tried in order after a daily-quota 429;
 other 429s are retried 3 times with backoff and then give `unsure`. `GEMINI_RPM` paces the
-calls (default 15 per minute).
+calls (default 15 per minute). `--deadline S` (default 1200) stops starting model calls after
+S seconds: the remaining semantic pairs are `unsure` (call log: `decided_by: deadline`,
+`unsure_cause: timeout`), the file still has every pair and the command exits 0.
 
 `MODEL_OFF=1` runs the hard rules only: semantic constraints are `unsure` and no network
 client is imported or created. Docker image (dependencies are installed at build time, so
@@ -171,6 +173,61 @@ node eval/dev/eval.mjs --data eval/dev --predictions out/predictions.jsonl
 Our own cases live in `eval/own/` (same layout, new problems); score them with
 `--data eval/own`. Never edit `eval/dev/`: it is a byte-for-byte copy of the lecturer's set.
 
+### Held-out run (marking)
+
+The marker runs the image on a held-out folder with the model on. Copy
+[marking.env.example](marking.env.example) to `marking.env` (ignored by git) and fill in
+`GEMINI_API_KEY`; the file also sets `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS` and
+`GEMINI_RPM`.
+
+```sh
+docker build -t leetkob-checker checker
+docker run --rm --memory 1g --pids-limit 256 --env-file marking.env   -e HTTPS_PROXY=http://<proxy>:<port>   -v "$PWD/<held-out>:/data:ro" -v "$PWD/out:/out"   leetkob-checker --data /data --out /out/predictions.jsonl --call-log /out/calls.jsonl
+```
+
+- **Model host.** The only host the container needs is `generativelanguage.googleapis.com:443`
+  (Gemini API, HTTPS). The client honours `HTTPS_PROXY`, so the container can sit on a network
+  with no route out and reach the model only through a proxy that allows `CONNECT` to that
+  host. Hard-rule pairs need no network at all.
+- **Deadline.** The container is killed after 30 minutes, and a killed run writes no file.
+  `--deadline` (default 1200 s) stops new model calls early enough that a call already in
+  flight (at most 4 attempts of `--timeout` 30 s plus backoff, on up to two models: about
+  270 s) still ends about 5 minutes before the kill, and the file is written: pairs not yet
+  called become `unsure` instead of being lost.
+- **Missing pairs.** The file has one line per (solution, constraint); a pair whose call fails,
+  times out, is rate-limited or is cut by the deadline is `unsure`, never a deduction.
+- **Key handling.** The entrypoint passes `GEMINI_API_KEY` to the checker command; with
+  `MODEL_OFF=1` it removes it, so `--network none -e MODEL_OFF=1` (above) still runs the hard
+  rules offline.
+
+[scripts/marking-proxy-check.sh](scripts/marking-proxy-check.sh) reproduces this setup: an
+`--internal` Docker network, a squid proxy that allows only `CONNECT
+generativelanguage.googleapis.com:443`, and the image with `--env-file marking.env` and
+`HTTPS_PROXY`, killed after 30 minutes. It first checks that direct connections fail and that
+the proxy refuses other hosts. `--allow other.example.com --expect-blocked` checks the negative
+case: every semantic pair is `unsure` and no call succeeds.
+
+```sh
+scripts/marking-proxy-check.sh eval/dev out/marking-dev -- --no-fallback
+node eval/dev/eval.mjs --data eval/dev --predictions out/marking-dev/predictions.jsonl
+```
+
+Measured on 2026-12-01 with this script and `--no-fallback`
+([eval/runs/2026-12-01-marking-image/](eval/runs/2026-12-01-marking-image/), key from Google
+project `leetkob-pa4-marking`, value not in the repository):
+
+| Set | Pairs | Model calls | Run time | Estimated cost | `eval.mjs` |
+| --- | --- | --- | --- | --- | --- |
+| `eval/dev` | 102 | 47, all answered | 202 s | USD 0.022 | exit 0: 0 wrongful, recall 37/37, 0 unsure |
+| `eval/own` | 14 | 5, all answered | 18 s | USD 0.0024 | exit 0: 0 wrongful, recall 8/8, 0 unsure |
+
+Run time is the checker container only (proxy start and image build excluded); at
+`GEMINI_RPM=15` it is mostly pacing (one call every 4 s). Cost uses the paid-tier prices
+below (average 945 input and 78 output tokens per call). The `--network none -e MODEL_OFF=1`
+run on `eval/dev` takes 1 s and makes no call (0 wrongful, 47 semantic pairs `unsure`). A
+held-out set that would need more than 1200 s of calls (about 300 semantic pairs at 15 RPM)
+ends with the rest `unsure`.
+
 ## Check worker
 
 `leetkob-check-worker` turns AC submissions into findings. The judge inserts a `check_jobs`
@@ -185,7 +242,7 @@ is re-claimed after its lease expired still ends with one set of findings. Rules
 
 It reads the backend's database settings: `DB_URL` in JDBC form
 (`jdbc:postgresql://host:port/database`), `DB_USER`, `DB_PASSWORD`, plus the Gemini
-variables. The worker is the only process that receives `GEMINI_API_KEY`.
+variables. In the deployment the worker is the only service that receives `GEMINI_API_KEY`.
 
 ```sh
 cd checker && uv run leetkob-check-worker            # poll every 2 s; --once handles one job
@@ -194,8 +251,8 @@ docker run --rm -e DB_URL -e DB_USER -e DB_PASSWORD -e GEMINI_API_KEY -e GEMINI_
 ```
 
 The first argument of the image picks the process: `worker` starts the worker; anything else
-(or `check`) runs the checker command, and the image's entrypoint removes `GEMINI_API_KEY`
-for it. Set `--lease-seconds` (default 600) longer than all model calls of one submission;
+(or `check`) runs the checker command, which keeps `GEMINI_API_KEY` unless `MODEL_OFF=1`
+(see [Held-out run](#held-out-run-marking)). Set `--lease-seconds` (default 600) longer than all model calls of one submission;
 the worker does not renew its lease yet.
 
 ## Model and cost
@@ -334,9 +391,8 @@ docker compose -f deploy/docker-compose.yml --profile check run --rm --build san
 ```
 
 Also check that the VM can reach the model. This runs one call with the `checker-worker`
-variables and prints only the reply or Google's error, never the key. The image's
-entrypoint removes `GEMINI_API_KEY` for every argument except `worker`, so the command
-replaces the entrypoint. Expect `OK: ok`; a `User location is not supported` error means the
+variables and prints only the reply or Google's error, never the key. The command replaces
+the image's entrypoint to run one Python call instead of the worker. Expect `OK: ok`; a `User location is not supported` error means the
 region cannot be used.
 
 ```sh
