@@ -297,5 +297,5 @@ def test_the_verification_prompt_does_not_carry_the_reason_of_the_first_call() -
 
     assert "UNIQUE-FIRST-REASON-4711" not in second
     assert "first_review_reason" not in second
-    assert "reason" not in second.split("<code>")[1]  # nothing after the code carries a reason
+    assert "reason" not in second.rsplit("<code>\n", 1)[1]  # nothing after the code
     assert "<evidence>\nline 5: " + LOOP_TEXT in second
