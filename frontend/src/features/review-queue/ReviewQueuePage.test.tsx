@@ -148,7 +148,7 @@ describe('ReviewQueuePage', () => {
     expect(within(second).getByText('Chặn an toàn')).toBeInTheDocument();
     expect(within(second).getByText('Hết thời gian chờ mô hình')).toBeInTheDocument();
     expect(screen.queryByText('Lan Nguyen')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /công bố/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Công bố điểm' })).toBeDisabled();
 
     fireEvent.click(first);
     const panel = screen.getByRole('complementary', { name: 'Bài nộp aaaaaaaa, ràng buộc C1' });
@@ -161,6 +161,38 @@ describe('ReviewQueuePage', () => {
     fireEvent.click(second);
     expect(screen.getByText('Nguyên nhân unsure: Hết thời gian chờ mô hình')).toBeInTheDocument();
     expect(screen.getByText('Không có dòng bằng chứng.')).toBeInTheDocument();
+  });
+
+  it('labels only sampled pass findings as a random sample', async () => {
+    const [firstFinding, secondFinding] = item({}).constraints;
+    if (!firstFinding || !secondFinding) throw new Error('expected two constraint fixtures');
+    const sampled = {
+      ...firstFinding,
+      verdict: 'pass' as const,
+      evidence: [],
+      reason: 'no banned name is used',
+      unsureCause: null,
+      needsReview: true,
+      sampledForReview: true,
+    };
+    const ordinary = {
+      ...secondFinding,
+      verdict: 'pass' as const,
+      evidence: [],
+      reason: 'looks correct',
+      unsureCause: null,
+      needsReview: false,
+      sampledForReview: false,
+    };
+    queueRequest.mockResolvedValue(queue([item({ constraints: [sampled, ordinary] })]));
+
+    renderAt(`/ta/labs/${labId}/review`);
+
+    const table = await screen.findByRole('table');
+    const [, first, second] = within(table).getAllByRole('row');
+    if (!first || !second) throw new Error('expected two body rows');
+    expect(within(first).getByText('Mẫu ngẫu nhiên')).toBeInTheDocument();
+    expect(within(second).queryByText('Mẫu ngẫu nhiên')).not.toBeInTheDocument();
   });
 
   it('lists submissions still being checked and those not checked because they are not AC', async () => {

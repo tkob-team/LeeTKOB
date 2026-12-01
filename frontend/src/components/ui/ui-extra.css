@@ -16,6 +16,10 @@
   line-height: var(--small-line-height);
   color: var(--ink-muted);
 }
+.lk-btn--secondary[aria-pressed='true'] {
+  background: var(--surface-sunken);
+  border-color: var(--brand);
+}
 
 /* A link drawn as a button (<a class="lk-btn">) looks like the button: no underline. */
 a.lk-btn {

@@ -41,6 +41,7 @@ public class Problems {
     if (!errors.isEmpty()) {
       body.put("errors", errors);
     }
+    exception.extensions().forEach(body::put);
     ResponseEntity.BodyBuilder builder =
         ResponseEntity.status(type.status()).contentType(PROBLEM_JSON);
     if (type == ProblemType.UNAUTHENTICATED) {

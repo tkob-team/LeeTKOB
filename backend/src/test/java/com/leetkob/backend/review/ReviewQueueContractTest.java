@@ -186,6 +186,33 @@ class ReviewQueueContractTest {
   }
 
   @Test
+  void sampledPassIsMarkedAndQueuedForReview() throws Exception {
+    UUID sampled = submission(alice, 7000);
+    finish(sampled, "AC");
+    finding(sampled, "C1", "pass", "hard_rule", "[]", null);
+    finding(sampled, "C2", "pass", "model", "[]", null);
+    jdbc.sql(
+            """
+            update findings
+            set queued_for_review = true, sampled_for_review = true
+            where submission_id = ? and constraint_code = 'C1'
+            """)
+        .param(sampled)
+        .update();
+
+    mvc.perform(get(PATH, lab).with(actor(ta, "TA")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items[0].needsReview").value(true))
+        .andExpect(jsonPath("$.items[0].constraints[0].code").value("C1"))
+        .andExpect(jsonPath("$.items[0].constraints[0].verdict").value("pass"))
+        .andExpect(jsonPath("$.items[0].constraints[0].needsReview").value(true))
+        .andExpect(jsonPath("$.items[0].constraints[0].sampledForReview").value(true))
+        .andExpect(jsonPath("$.items[0].constraints[1].code").value("C2"))
+        .andExpect(jsonPath("$.items[0].constraints[1].needsReview").value(false))
+        .andExpect(jsonPath("$.items[0].constraints[1].sampledForReview").value(false));
+  }
+
+  @Test
   void submissionWithoutAllFindingsIsReviewing() throws Exception {
     UUID accepted = submission(alice, 7000);
     finish(accepted, "AC");
@@ -308,6 +335,63 @@ class ReviewQueueContractTest {
           .andExpect(status().isBadRequest())
           .andExpect(jsonPath("$.type").value("urn:leetkob:problem:invalid-request"));
     }
+  }
+
+  @Test
+  void reviewQueueIncludesGateStatusPendingCountAndLatestDecision() throws Exception {
+    final UUID counted = submission(alice, 5400);
+    finish(counted, "AC");
+    finding(
+        counted, "C1", "violation", "hard_rule", "[{\"line\": 3, \"text\": \"  sort(a);\"}]", null);
+    finding(counted, "C2", "unsure", "guardrail", "[]", "timeout");
+    jdbc.sql(
+            """
+            insert into finding_reviews
+              (id, submission_id, constraint_code, reviewer_id, decision, proposed_verdict,
+               final_verdict, evidence, reason)
+            values (?, ?, 'C1', ?, 'accept', 'violation', 'violation',
+                    '[{"line":3,"text":"  sort(a);"}]', 'Confirmed')
+            """)
+        .params(UUID.randomUUID(), counted, ta)
+        .update();
+
+    mvc.perform(get(PATH, lab).with(actor(ta, "TA")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.publishedAt").isEmpty())
+        .andExpect(jsonPath("$.reviewSampled").value(false))
+        .andExpect(jsonPath("$.pendingReviews").value(1))
+        .andExpect(jsonPath("$.items[0].constraints[0].review.decision").value("accept"))
+        .andExpect(jsonPath("$.items[0].constraints[0].review.finalVerdict").value("violation"))
+        .andExpect(jsonPath("$.items[0].constraints[0].review.reason").value("Confirmed"))
+        .andExpect(jsonPath("$.items[0].constraints[1].review").isEmpty());
+  }
+
+  @Test
+  void undecidedQueuedSubmissionComesBeforeReviewedQueuedSubmissionAcrossPages() throws Exception {
+    final UUID reviewed = submission(alice, 6000);
+    finish(reviewed, "AC");
+    finding(
+        reviewed, "C1", "violation", "hard_rule", "[{\"line\": 3, \"text\": \"sort(a);\"}]", null);
+    final UUID pending = submission(bob, 5000);
+    finish(pending, "AC");
+    finding(pending, "C1", "unsure", "guardrail", "[]", "timeout");
+    jdbc.sql(
+            """
+            insert into finding_reviews
+              (id, submission_id, constraint_code, reviewer_id, decision, proposed_verdict,
+               final_verdict, evidence, reason)
+            values (?, ?, 'C1', ?, 'accept', 'violation', 'violation',
+                    '[{"line":3,"text":"sort(a);"}]', 'Confirmed')
+            """)
+        .params(UUID.randomUUID(), reviewed, ta)
+        .update();
+
+    mvc.perform(get(PATH, lab).param("size", "1").with(actor(ta, "TA")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.pendingReviews").value(1))
+        .andExpect(jsonPath("$.totalPages").value(2))
+        .andExpect(jsonPath("$.items[0].submissionId").value(pending.toString()))
+        .andExpect(jsonPath("$.items[0].constraints[0].review").isEmpty());
   }
 
   private UUID user(String role, String displayName) {

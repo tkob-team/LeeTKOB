@@ -6,6 +6,7 @@ import type { ProblemDetails } from '../../api/problem';
 import { usePageTitle } from '../../app/usePageTitle';
 import {
   Button,
+  EvidenceBlock,
   FormField,
   JudgeResult,
   Markdown,
@@ -14,6 +15,7 @@ import {
   type JudgeCode,
   useToast,
 } from '../../components/ui';
+import type { VerdictReport } from '../submit-judge/verdict-events';
 import {
   formatDateTime,
   formatDeduction,
@@ -23,7 +25,7 @@ import {
 } from '../lab-authoring/lab-api';
 import { inviteCodeError } from './invite-code';
 
-/** GET /student/labs (get-student-judge-status.md 1.1.0). */
+/** GET /student/labs (get-student-judge-status.md 1.3.0). */
 interface StudentLab {
   id: string;
   title: string | null;
@@ -32,6 +34,8 @@ interface StudentLab {
   opensAt?: string;
   dueAt?: string;
   latestVerdict?: Exclude<JudgeCode, 'pending'> | null;
+  published?: boolean;
+  score?: number;
 }
 
 /** Not open yet, no submission, still grading, or the verdict of the counted submission. */
@@ -44,6 +48,7 @@ function LabStatus({ lab, now }: { lab: StudentLab; now: number }) {
   return (
     <>
       Bài được tính: <JudgeResult code={lab.latestVerdict} />
+      {lab.published && typeof lab.score === 'number' ? <> · Điểm: {lab.score}/10</> : null}
     </>
   );
 }
@@ -245,12 +250,23 @@ export function StudentLabPage() {
   // The student's own status for this lab (counted verdict), read after the statement; the
   // header simply leaves it out if this request fails.
   const [status, setStatus] = useState<StudentLab>();
+  const [publishedResult, setPublishedResult] = useState<VerdictReport>();
   const [now] = useState(() => Date.now());
   useEffect(() => {
     const abort = new AbortController();
     async function load() {
       const list = await api.request<StudentLab[]>('/student/labs', { signal: abort.signal });
-      if (!abort.signal.aborted) setStatus(list.find((item) => item.id === labId));
+      const current = list.find((item) => item.id === labId);
+      setStatus(current);
+      if (current?.published && current.latestSubmissionId) {
+        const result = await api.request<VerdictReport>(
+          `/labs/${encodeURIComponent(labId)}/submissions/${encodeURIComponent(current.latestSubmissionId)}`,
+          { signal: abort.signal },
+        );
+        if (result.publishedAt) {
+          setPublishedResult(result);
+        }
+      }
     }
     load().catch(() => {
       // Optional line; the statement is what matters here.
@@ -348,6 +364,47 @@ export function StudentLabPage() {
         )}
         <p>Khoản trừ chỉ áp dụng sau khi trợ giảng duyệt và công bố điểm.</p>
       </section>
+
+      {publishedResult?.publishedAt && typeof publishedResult.score === 'number' ? (
+        <section className="lk-panel" aria-labelledby="published-result-title">
+          <h2 id="published-result-title" className="lk-panel__title">
+            Kết quả chính thức
+          </h2>
+          <p>
+            Điểm cuối cùng: <strong>{publishedResult.score}/10</strong> · Công bố lúc{' '}
+            {formatDateTime(publishedResult.publishedAt)}
+          </p>
+          {publishedResult.deductions && publishedResult.deductions.length > 0 ? (
+            <ul>
+              {publishedResult.deductions.map((item) => (
+                <li key={item.code}>
+                  <p>
+                    <span className="lk-mono">{item.code}</span> ·{' '}
+                    <MarkdownInline>{item.text}</MarkdownInline> ·{' '}
+                    <strong>{formatDeduction(item.deduction)}</strong>
+                  </p>
+                  <p>Lý do: {item.reason}</p>
+                  {item.evidence.map((line) => (
+                    <EvidenceBlock
+                      key={`${item.code}-${String(line.line)}`}
+                      lines={[line.text]}
+                      evidence={[line.line]}
+                      firstLine={line.line}
+                      label={`${item.code}, dòng bằng chứng ${String(line.line)}`}
+                    />
+                  ))}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="lk-page__note">
+              {publishedResult.verdict === 'AC'
+                ? 'Không có khoản trừ vi phạm.'
+                : 'Bài được tính không đạt AC nên điểm là 0/10.'}
+            </p>
+          )}
+        </section>
+      ) : null}
 
       <div>
         <Link className="lk-btn lk-btn--primary" to={submitPath}>
