@@ -31,6 +31,8 @@ class SemanticCase:
     constraint_text: str
     source: str
     gate: CostGate | None = field(default=None, repr=False, compare=False)
+    # time.monotonic() value after which no verification call may start (the CLI deadline)
+    ends_at: float | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)
