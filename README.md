@@ -119,12 +119,24 @@ needs the authenticated API routes on its origin or through the configured API b
 For the original trusted-sample baseline, see the
 [Docker prototype timings](docs/decisions/0002-docker-judge-prototype.md).
 
-The local receipt script measures HTTP receipt latency. Set `LEETKOB_LOAD_TOKEN` to a
-fixture student's JWT and `LEETKOB_LAB_ID` to its lab UUID in your shell.
+The local receipt script runs a single-submission smoke check against the local API and
+measures HTTP receipt latency. Set `LEETKOB_LOAD_TOKEN` to an enrolled student's valid
+JWT and `LEETKOB_LAB_ID` to an open lab's UUID in your shell.
 
 ```sh
-node scripts/submission-load.mjs --url http://127.0.0.1:8080 --lab "$LEETKOB_LAB_ID" --count 8 --concurrency 4
+node scripts/submission-load.mjs --url http://127.0.0.1:8080 --lab "$LEETKOB_LAB_ID" --count 1 --concurrency 1
 ```
+
+Each student can have at most one unfinished grading job (`queued` or `grading`) per lab
+and at most five accepted submissions per lab in a rolling 60-second window (T128,
+[submission contract](docs/contract/post-labs-submissions.md)). Every run generates a
+fresh `Idempotency-Key`, so before re-running against the same student and lab, wait for
+the previous submission to reach a terminal verdict (with a judge worker running) and
+stay within the five-per-minute limit, or switch to another enrolled student account or
+open lab; otherwise the API returns `429`.
+
+For the formal T102 load run using `--pa5-load` with 80 distinct student accounts (one
+submission per account), see the [T102 load test runbook](load/README.md).
 
 ## Checker command
 
