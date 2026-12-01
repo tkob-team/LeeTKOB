@@ -518,6 +518,14 @@
 - Rejected: patching `crypto.randomUUID` in the browser console to finish the walkthrough (not what a real user can do); falling back to `Math.random` (not a cryptographic source).
 - Validation: the new page test (`SubmitJudgePage.http.test.tsx`) stubs `crypto` without `randomUUID`; it failed on the old code and passes now. `uuid.test.ts` checks 200 unique v4 keys without `randomUUID` and the version/variant bits. In WSL `make lint`, `make format-check`, `make typecheck`, `make test` each exited 0.
 
+## 2026-12-01 - T102 smoke instructions after submission limits (B, Hoa)
+
+- Tool: Antigravity (AGY) prepared the README diff. OpenAI Codex reviewed it against the CLI and the T128 submission contract.
+- Task: Update the single-account smoke example after T128.
+- Kept: The submission CLI and the separate T102 load runbook for 80 distinct students.
+- Changed: The smoke command sends one submission. The README explains the grading-job and rolling-window limits for retries and links to the T102 load runbook.
+- Rejected: Keeping the eight-request single-account example, which can return HTTP 429 while the first submission is still being graded.
+
 ## 2026-11-28 - T102 synthetic load and receipt reconciliation (B, Hoa)
 
 - Tool: OpenAI Codex.
