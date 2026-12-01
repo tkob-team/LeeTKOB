@@ -16,6 +16,10 @@
   about USD 0.025 estimated, Free tier.
 - **Rejected:** `pull_request_target` (would expose the key to fork code); skipping the job when
   the secret is empty (a skipped required check counts as passing).
+- **Follow-up (same task):** key chosen by event (`GEMINI_API_KEY` on pull_request,
+  `GEMINI_API_KEY_RELEASE` on tag pa* and workflow_dispatch); on pull_request the model runs only
+  when `checker/`, `eval/` or `.github/workflows/` changed (decided by `git diff` in a step, no
+  `paths:`); `quota_exhausted` in the call log fails the job; key check runs first for forks.
 - **By hand:** `<Hoàng viết>`
 
 ## 2026-12-01 - T128 submission admission and per-lab rate limit (B, Hoa)

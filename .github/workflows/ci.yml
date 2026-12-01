@@ -139,8 +139,12 @@ jobs:
         if: always()
 
   # Real-model eval gate (PA4 criterion 1). Required check on main: add `eval` to the ruleset.
-  # Triggered by `pull_request`, so a PR from a fork gets no secrets; the script then fails with
-  # a clear message instead of passing silently. No continue-on-error and no `|| true`.
+  # Triggered by `pull_request`, so a PR from a fork gets no secrets; the job then fails with a
+  # clear message instead of passing silently. No continue-on-error and no `|| true`.
+  # No `paths:` filter on the trigger (a required check that never starts blocks the PR); the
+  # "does this PR touch the checker or the eval" decision is made in a step instead.
+  # Keys: pull_request uses GEMINI_API_KEY; tag pa* and workflow_dispatch use
+  # GEMINI_API_KEY_RELEASE. Each variable is filled only for its own events.
   eval:
     name: eval
     runs-on: ubuntu-24.04
@@ -148,27 +152,55 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Decide whether the model runs
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            echo "event $EVENT: full eval run"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$BASE_SHA" "$HEAD_SHA" | grep -Eq '^(checker/|eval/|\.github/workflows/)'; then
+            echo "this pull request changes checker/, eval/ or .github/workflows/: full eval run"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "no checker or eval change, model run skipped"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Require the model key (fails for PRs from forks)
+        env:
+          EVAL_KEY_PR: ${{ github.event_name == 'pull_request' && secrets.GEMINI_API_KEY || '' }}
+          EVAL_KEY_RELEASE: ${{ github.event_name != 'pull_request' && secrets.GEMINI_API_KEY_RELEASE || '' }}
+        run: scripts/ci-eval-gate.sh --check-key
+      - if: steps.decide.outputs.run == 'true'
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           version: '0.13.7'
           python-version: '3.12'
           enable-cache: true
           cache-dependency-glob: checker/uv.lock
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - if: steps.decide.outputs.run == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: frontend/.nvmrc
       - name: Install the checker
+        if: steps.decide.outputs.run == 'true'
         working-directory: checker
         run: uv sync --locked
       - name: Run the checker with the real model and score eval/dev and eval/own
+        if: steps.decide.outputs.run == 'true'
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          EVAL_KEY_PR: ${{ github.event_name == 'pull_request' && secrets.GEMINI_API_KEY || '' }}
+          EVAL_KEY_RELEASE: ${{ github.event_name != 'pull_request' && secrets.GEMINI_API_KEY_RELEASE || '' }}
           GEMINI_MODEL: gemini-3.5-flash-lite
           GEMINI_RPM: '12'
         run: scripts/ci-eval-gate.sh eval-out 900
       - name: Upload predictions, call logs and reports
-        if: always()
+        if: always() && steps.decide.outputs.run == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: eval-gate
