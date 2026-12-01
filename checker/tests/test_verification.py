@@ -266,3 +266,21 @@ def test_each_call_is_reported_as_its_own_model_attempt() -> None:
     assert [e["outcome"] for e in seen] == ["answered", "answered"]
     assert seen[0]["cost_usd"] == pytest.approx((20 * 1.0 + 5 * 2.0) / 1e6)
     assert seen[1]["cost_usd"] == pytest.approx((30 * 1.0 + 7 * 2.0) / 1e6)
+
+
+def test_the_verification_call_is_paced_like_the_first_call() -> None:
+    """15 requests per minute: the two calls of one violation start 4 s apart, and the next
+    pair's first call another 4 s later."""
+    now = [0.0]
+    sleeps: list[float] = []
+
+    def sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+        now[0] += seconds
+
+    judge = GeminiJudge(
+        Script(VIOLATION), ["fake-model"], rpm=15, sleep=sleep, clock=lambda: now[0]
+    )
+    judge.judge(case())  # first call, then the verification
+    judge.judge(case())  # the next pair
+    assert sleeps == [4.0, 4.0, 4.0]
