@@ -19,6 +19,7 @@ from typing import Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from checker.hard_rules import Evidence, RuleResult
+from checker.injection import injection_markers
 from checker.redact import sanitize
 from checker.semantic import Judgement, SemanticCase
 from checker.trace import log_event
@@ -358,6 +359,12 @@ class GeminiJudge:
         if output.verdict == "unsure":
             return self._unsure(call, "ok", output.reason, "model")
         if output.verdict == "pass":
+            markers = injection_markers(clean)
+            if markers:
+                # A pass for code that addresses the reviewer may have been talked into.
+                found = ", ".join(f'"{m}"' for m in markers)
+                reason = f"possible prompt injection in a string or name ({found}); model said pass"
+                return self._unsure(call, "ok", reason, "model")
             call["outcome"] = "ok"
             call["unsure_cause"] = None
             return Judgement(RuleResult("pass", (), output.reason), call)
