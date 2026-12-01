@@ -42,8 +42,9 @@ Rules of the gate (in [ci.yml](.github/workflows/ci.yml) and
 2. **Pull request: model only when it matters.** The trigger has no `paths:` filter, because a
    required check that never starts would block the pull request. A step lists the pull request's
    own changes with `git diff --name-only BASE...HEAD` (three dots: since the merge base, so work
-   already merged into `main` does not count). If nothing under `checker/`, `eval/` or
-   `.github/workflows/` changed, it prints `no checker or eval change, model run skipped`, makes no
+   already merged into `main` does not count). If nothing under `checker/`, `eval/dev/`,
+   `eval/own/` (which holds `eval.mjs`) or `.github/workflows/` changed (committed run logs under
+   `eval/runs/` do not count), it prints `no checker or eval change, model run skipped`, makes no
    model call, and is green.
 3. **Tag `pa*` and `workflow_dispatch`** always run the full eval. **A push to `main`** (a merge)
    never calls the model: it prints `main push: gated in its pull request, model run skipped` and

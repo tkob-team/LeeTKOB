@@ -147,7 +147,7 @@ jobs:
   #                red when the decision or the model run failed or was cancelled.
   # No `paths:` filter on the trigger (a required check that never starts blocks the PR) and no
   # continue-on-error or `|| true`.
-  # Model runs: pull_request when it changes checker/, eval/ or .github/workflows/ (diff of the
+  # Model runs: pull_request when it changes checker/, eval/dev/, eval/own/ or .github/workflows/ (diff of the
   # PR's own changes, BASE...HEAD); tag pa* and workflow_dispatch always; push to main never (its
   # pull request was gated before the merge).
   # Keys: pull_request uses GEMINI_API_KEY; tag pa* and workflow_dispatch use
@@ -171,14 +171,14 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          pattern='^(checker/|eval/|\.github/workflows/)'
+          pattern='^(checker/|eval/(dev|own)/|\.github/workflows/)'
           if [ "$EVENT" = pull_request ]; then
             # Three dots: the changes of the pull request itself since the merge base.
             if ! changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA"); then
               echo "cannot diff $BASE_SHA...$HEAD_SHA, full eval run"
               echo "run=true" >> "$GITHUB_OUTPUT"
             elif printf '%s\n' "$changed" | grep -Eq "$pattern"; then
-              echo "this pull request changes checker/, eval/ or .github/workflows/: full eval run"
+              echo "this pull request changes checker/, eval/dev/, eval/own/ or .github/workflows/: full eval run"
               echo "run=true" >> "$GITHUB_OUTPUT"
             else
               echo "no checker or eval change, model run skipped"
