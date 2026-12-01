@@ -419,6 +419,13 @@ class GeminiJudge:
                         latency_ms=round((self._clock() - started) * 1000),
                     )
                     reason = f"model call failed: {type(error).__name__}"
+                    code = getattr(error, "code", None)
+                    if isinstance(code, int) and not isinstance(code, bool):
+                        # Code and status name only; the provider's message is not logged.
+                        status = getattr(error, "status", None)
+                        suffix = f" {status}" if isinstance(status, str) and status else ""
+                        reason += f" (HTTP {code}{suffix})"
+                        record["http_status"] = code
                     return self._unsure(record, "error", reason, "model")
                 latency_ms = round((self._clock() - started) * 1000)
                 record["latency_ms"] = int(str(record["latency_ms"])) + latency_ms
