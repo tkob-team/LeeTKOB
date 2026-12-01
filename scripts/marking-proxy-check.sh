@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Held-out run of the checker image the way a marker runs it (README, "Held-out run (marking)").
 #
-#   scripts/marking-proxy-check.sh DATA_DIR OUT_DIR [--allow HOST] [--expect-blocked] [-- ARGS]
+#   scripts/marking-proxy-check.sh DATA_DIR OUT_DIR [--allow HOST] [--expect-blocked]
+#                                  [--env-file FILE] [-- ARGS]
 #
 # - An --internal Docker network has no route out. The checker container joins only that
 #   network, so it can reach nothing but the proxy.
 # - The proxy (squid) joins the internal network and the default bridge, and allows only
 #   CONNECT to HOST:443 (default generativelanguage.googleapis.com). Everything else is denied.
-# - The checker runs with --env-file marking.env (or $MARKING_ENV) and HTTPS_PROXY pointing to
+# - The checker runs with --env-file marking.env (or $MARKING_ENV, or the file given with
+#   --env-file, for example dev.env with a key of another project) and HTTPS_PROXY pointing to
 #   the proxy, on DATA_DIR mounted read-only, and writes predictions.jsonl and calls.jsonl to
 #   OUT_DIR. It is killed after 30 minutes, like a held-out run.
 # - --allow other.example.com with --expect-blocked checks the negative case: every semantic
@@ -18,7 +20,7 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: $0 DATA_DIR OUT_DIR [--allow HOST] [--expect-blocked] [-- CHECKER_ARGS]" >&2
+  echo "usage: $0 DATA_DIR OUT_DIR [--allow HOST] [--expect-blocked] [--env-file FILE] [-- CHECKER_ARGS]" >&2
   exit 2
 }
 
@@ -29,18 +31,20 @@ out_dir=$(cd "$2" && pwd)
 shift 2
 allow_host=generativelanguage.googleapis.com
 expect_blocked=0
+env_choice=
 checker_args=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --allow) [ $# -ge 2 ] || usage; allow_host=$2; shift 2 ;;
     --expect-blocked) expect_blocked=1; shift ;;
+    --env-file) [ $# -ge 2 ] || usage; env_choice=$2; shift 2 ;;
     --) shift; checker_args=("$@"); break ;;
     *) usage ;;
   esac
 done
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
-env_file=${MARKING_ENV:-$repo/marking.env}
+env_file=${env_choice:-${MARKING_ENV:-$repo/marking.env}}
 image=${CHECKER_IMAGE:-leetkob-checker}
 proxy_image=${PROXY_IMAGE:-ubuntu/squid@sha256:6a097f68bae708cedbabd6188d68c7e2e7a38cedd05a176e1cc0ba29e3bbe029}
 kill_after=${KILL_AFTER_SECONDS:-1800}
@@ -81,11 +85,18 @@ docker network create --internal "$net" >/dev/null
 docker run -d --name "$proxy" --network bridge \
   -v "$conf_dir/squid.conf:/etc/squid/squid.conf:ro" "$proxy_image" >/dev/null
 docker network connect --alias proxy "$net" "$proxy"
+# Read the log into a variable first: `docker logs | grep -q` under pipefail fails with SIGPIPE
+# when grep exits before docker has finished writing, which reported a healthy proxy as dead.
+proxy_up() {
+  local logs
+  logs=$(docker logs "$proxy" 2>&1) || true
+  case "$logs" in *"Accepting HTTP"*) return 0 ;; *) return 1 ;; esac
+}
 for _ in $(seq 1 30); do
-  if docker logs "$proxy" 2>&1 | grep -q "Accepting HTTP"; then break; fi
+  if proxy_up; then break; fi
   sleep 1
 done
-docker logs "$proxy" 2>&1 | grep -q "Accepting HTTP" || {
+proxy_up || {
   echo "proxy did not start" >&2
   docker logs "$proxy" >&2
   exit 1
