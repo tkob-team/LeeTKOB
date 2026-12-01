@@ -377,3 +377,108 @@ def test_operations_alert_fires_and_recovers(
     log = capsys.readouterr().err
     assert '"transition": "resolved"' in log
     assert '"ratio": 1.0' in log
+
+
+def other_submission(
+    db: psycopg.Connection[tuple[object, ...]], submission: uuid.UUID
+) -> uuid.UUID:
+    """A second submission of the same lab, to hold model attempts that were already spent."""
+    student, other = uuid.uuid4(), uuid.uuid4()
+    db.execute("insert into users (id) values (%s)", (student,))
+    db.execute(
+        """
+        insert into submissions (id, lab_id, student_id, idempotency_key, code, size_bytes,
+                                 submitted_at)
+        select %s, lab_id, %s, %s, 'int main() {}', 13, now() from submissions where id = %s
+        """,
+        (other, student, str(other), submission),
+    )
+    return other
+
+
+def spend(
+    db: psycopg.Connection[tuple[object, ...]], submission: uuid.UUID, attempts: int, cost: object
+) -> None:
+    for attempt in range(1, attempts + 1):
+        db.execute(
+            """
+            insert into checker_model_attempts (call_id, attempt, submission_id, model, outcome,
+                                                latency_ms, estimated_cost_usd)
+            values (%s, %s, %s, 'fake-model', 'answered', 5, %s)
+            """,
+            (uuid.uuid4(), attempt, submission, cost),
+        )
+
+
+def test_g4_lab_at_its_cap_leaves_the_semantic_constraint_unsure_without_a_call(
+    database: dict[str, object], db: psycopg.Connection[tuple[object, ...]]
+) -> None:
+    submission = seed(db)
+    spend(db, other_submission(db, submission), 1, 0.05)  # the floor of the cap
+    client = RecordingClient(violation_answer())
+
+    assert worker(database, client).run_once() == "completed"
+
+    assert client.prompts == []
+    c1, c2 = findings(db, submission)
+    assert c1[1:3] == ("violation", "hard_rule")  # the ban list needs no model
+    assert c2[1:3] == ("unsure", "guardrail")
+    assert c2[5] == "cost_cap"
+    assert "0.0500 / 0.0500" in str(c2[4])
+    assert c2[6] is None
+
+
+def test_g4_an_attempt_without_a_price_counts_as_half_a_tenth_of_a_cent(
+    database: dict[str, object], db: psycopg.Connection[tuple[object, ...]]
+) -> None:
+    submission = seed(db)
+    spend(db, other_submission(db, submission), 100, None)  # 100 x 0.0005 = 0.05
+    client = RecordingClient(violation_answer())
+    worker(database, client).run_once()
+    assert client.prompts == []
+    assert findings(db, submission)[1][5] == "cost_cap"
+
+
+def test_g4_below_the_cap_the_model_is_called(
+    database: dict[str, object], db: psycopg.Connection[tuple[object, ...]]
+) -> None:
+    submission = seed(db)
+    spend(db, other_submission(db, submission), 1, 0.049)
+    client = RecordingClient(violation_answer())
+    worker(database, client).run_once()
+    assert len(client.prompts) == 1
+    assert findings(db, submission)[1][1:3] == ("violation", "model")
+
+
+def test_g4_other_labs_do_not_spend_this_labs_cap(
+    database: dict[str, object], db: psycopg.Connection[tuple[object, ...]]
+) -> None:
+    other_lab = seed(db)
+    spend(db, other_lab, 1, 5)
+    db.execute("update check_jobs set finished_at = now() where submission_id = %s", (other_lab,))
+    submission = seed(db)
+    client = RecordingClient(violation_answer())
+    assert worker(database, client).run_once() == "completed"
+    assert len(client.prompts) == 1
+    assert findings(db, submission)[1][1:3] == ("violation", "model")
+
+
+def test_g4_cap_grows_with_the_class_size(
+    database: dict[str, object], db: psycopg.Connection[tuple[object, ...]]
+) -> None:
+    submission = seed(db)
+    klass = db.execute(
+        "select l.class_id from labs l join submissions s on s.lab_id = l.id where s.id = %s",
+        (submission,),
+    ).fetchone()
+    assert klass is not None
+    for _ in range(60):  # 2 x 60 students x 2 constraints x 0.0005 = 0.12
+        member = uuid.uuid4()
+        db.execute("insert into users (id) values (%s)", (member,))
+        db.execute(
+            "insert into class_members (class_id, user_id) values (%s, %s)", (klass[0], member)
+        )
+    spend(db, other_submission(db, submission), 1, 0.06)  # past the floor, under the cap
+    client = RecordingClient(violation_answer())
+    worker(database, client).run_once()
+    assert len(client.prompts) == 1
