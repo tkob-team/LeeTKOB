@@ -119,7 +119,9 @@ def decide(
         return Judgement(result, {"called": False, "decided_by": "hard_rule"})
     if ends_at is not None and time.monotonic() >= ends_at:
         return past_deadline(deadline_s)
-    case = SemanticCase(pair.statement, pair.constraint.id, pair.constraint.text, pair.source, gate)
+    case = SemanticCase(
+        pair.statement, pair.constraint.id, pair.constraint.text, pair.source, gate, ends_at
+    )
     try:
         return judge.judge(case)
     except Exception as error:  # a failing judge must never become a deduction
