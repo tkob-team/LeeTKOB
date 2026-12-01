@@ -216,6 +216,10 @@ scripts/marking-proxy-check.sh eval/dev out/marking-dev -- --no-fallback
 node eval/dev/eval.mjs --data eval/dev --predictions out/marking-dev/predictions.jsonl
 ```
 
+The key file is `marking.env` by default. `--env-file FILE` (before `--`) uses another file
+with the same variables, for example an untracked `dev.env` with the key of a separate project and
+its own daily quota, so that development runs do not use up the marker's quota.
+
 Measured on 2026-12-01 with this script and `--no-fallback`
 ([eval/runs/2026-12-01-marking-image/](eval/runs/2026-12-01-marking-image/), key from Google
 project `leetkob-pa4-marking`, value not in the repository):
