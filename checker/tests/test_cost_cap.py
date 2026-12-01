@@ -7,9 +7,9 @@ import json
 from pathlib import Path
 
 import pytest
-from checker.cost_cap import CALL_ESTIMATE_USD, MemoryGate, lab_cost_cap_usd
 
 from checker import cli
+from checker.cost_cap import CALL_ESTIMATE_USD, MemoryGate, lab_cost_cap_usd
 from checker.model_judge import GeminiJudge, ModelReply, RateLimited
 from checker.semantic import SemanticCase
 
