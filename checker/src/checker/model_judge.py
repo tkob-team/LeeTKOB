@@ -8,6 +8,7 @@ created, so tests and MODEL_OFF=1 never load a network client.
 
 from __future__ import annotations
 
+import json
 import threading
 import time
 import uuid
@@ -18,6 +19,7 @@ from typing import Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from checker.hard_rules import Evidence, RuleResult
+from checker.injection import injection_markers
 from checker.redact import sanitize
 from checker.semantic import Judgement, SemanticCase
 from checker.trace import log_event
@@ -105,6 +107,32 @@ class JudgeOutput(BaseModel):
     verdict: Literal["pass", "violation", "unsure"]
     evidence: list[EvidenceLine]
     reason: str
+
+
+class DuplicateKey(ValueError):
+    """A JSON object of the model's answer repeats a key."""
+
+
+def _no_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    seen: dict[str, object] = {}
+    for key, value in pairs:
+        if key in seen:
+            raise DuplicateKey(key)
+        seen[key] = value
+    return seen
+
+
+def parse_output(text: str) -> JudgeOutput | None:
+    """G1: the answer must be exactly one JSON object matching the schema, or it is not read.
+
+    A code fence, prose around the object, or a repeated key (where a parser would keep only
+    one of the values) gives None, so the pair becomes unsure with cause schema.
+    """
+    try:
+        json.loads(text, object_pairs_hook=_no_duplicate_keys)
+        return JudgeOutput.model_validate_json(text)
+    except (ValueError, ValidationError):
+        return None
 
 
 @dataclass(frozen=True)
@@ -325,13 +353,18 @@ class GeminiJudge:
     def _decide(
         self, call: dict[str, object], answer: ModelReply, source: str, clean: str
     ) -> Judgement:
-        try:
-            output = JudgeOutput.model_validate_json(answer.text)
-        except ValidationError:
+        output = parse_output(answer.text)
+        if output is None:
             return self._unsure(call, "schema", "model output does not match the schema", "schema")
         if output.verdict == "unsure":
             return self._unsure(call, "ok", output.reason, "model")
         if output.verdict == "pass":
+            markers = injection_markers(clean)
+            if markers:
+                # A pass for code that addresses the reviewer may have been talked into.
+                found = ", ".join(f'"{m}"' for m in markers)
+                reason = f"possible prompt injection in a string or name ({found}); model said pass"
+                return self._unsure(call, "ok", reason, "model")
             call["outcome"] = "ok"
             call["unsure_cause"] = None
             return Judgement(RuleResult("pass", (), output.reason), call)

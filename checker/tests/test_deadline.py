@@ -8,6 +8,7 @@ import json
 import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -18,18 +19,35 @@ from checker.semantic import Judgement, SemanticCase
 EVAL = Path(__file__).resolve().parents[2] / "eval"
 
 
-class SlowJudge:
-    """Answers pass after a fixed delay; counts the calls it received."""
+class FakeClock:
+    """Time that moves only when a fake model call takes time, never with the machine's speed."""
 
-    def __init__(self, delay_s: float) -> None:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def monotonic(self) -> float:
+        return self.now
+
+
+class SlowJudge:
+    """Answers pass after a fixed delay; counts the calls it received.
+
+    With a FakeClock the delay advances that clock instead of sleeping.
+    """
+
+    def __init__(self, delay_s: float, clock: FakeClock | None = None) -> None:
         self.delay_s = delay_s
+        self.clock = clock
         self.calls = 0
         self._lock = threading.Lock()
 
     def judge(self, case: SemanticCase) -> Judgement:
         with self._lock:
             self.calls += 1
-        time.sleep(self.delay_s)
+            if self.clock is not None:
+                self.clock.now += self.delay_s
+        if self.clock is None:
+            time.sleep(self.delay_s)
         return Judgement(
             RuleResult("pass", (), "slow fake"), {"called": True, "decided_by": "model"}
         )
@@ -53,12 +71,16 @@ def test_deadline_must_be_positive() -> None:
 def test_pairs_after_the_deadline_are_unsure_and_logged(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    judge = SlowJudge(delay_s=0.2)
+    clock = FakeClock()
+    judge = SlowJudge(delay_s=0.2, clock=clock)
     monkeypatch.setattr(cli, "semantic_judge", lambda args: judge)
+    monkeypatch.setattr(cli, "time", SimpleNamespace(monotonic=clock.monotonic))
     out, log = tmp_path / "p.jsonl", tmp_path / "calls.jsonl"
     argv = ["--data", str(EVAL / "dev"), "--out", str(out), "--call-log", str(log)]
 
     assert cli.main([*argv, "--deadline", "0.5"]) == 0
+    # 0.2 s per call on the fake clock: calls start at 0.0, 0.2 and 0.4; the rest are cut.
+    assert judge.calls == 3
 
     predictions = read_jsonl(out)
     calls = read_jsonl(log)
