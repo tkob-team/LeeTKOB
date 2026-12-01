@@ -63,6 +63,11 @@ class AdminMemberSubmittedLabCountContractTest {
     lab(web, "Lab 3");
     UUID lab1 = lab(web, "Lab 1");
     submit(lab1, studentAn, "labs-an-lab1-key-a");
+    jdbc.sql(
+            """
+            update judge_jobs set finished_at = now(), result = '{"verdict":"WA","tests":[]}'
+            """)
+        .update();
     submit(lab1, studentAn, "labs-an-lab1-key-b");
     UUID lab2 = lab(web, "Lab 2");
     submit(lab2, studentAn, "labs-an-lab2-key-a");

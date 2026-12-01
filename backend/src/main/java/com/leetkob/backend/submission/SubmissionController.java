@@ -5,10 +5,8 @@ import com.leetkob.backend.problem.ProblemType;
 import com.leetkob.backend.problem.Problems;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
-import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +33,7 @@ class SubmissionController {
       DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC);
 
   private final SubmissionRepository repository;
+  private final SubmissionAdmission admission;
   private final SubmissionRequestParser parser;
   private final Problems problems;
 
@@ -42,10 +41,12 @@ class SubmissionController {
 
   SubmissionController(
       SubmissionRepository repository,
+      SubmissionAdmission admission,
       SubmissionRequestParser parser,
       Problems problems,
       SubmissionEvents events) {
     this.repository = repository;
+    this.admission = admission;
     this.parser = parser;
     this.problems = problems;
     this.events = events;
@@ -65,42 +66,9 @@ class SubmissionController {
             .orElseThrow(() -> new ApiException(ProblemType.LAB_NOT_FOUND, "Lab not found."));
     String code = parser.code(request); // step 6
 
-    // Step 7
-    var existing = repository.find(studentId, key);
-    if (existing.isPresent()) {
-      return replayOrReject(existing.get(), lab, code);
-    }
-    // Step 8
-    Instant now = RequestReceivedAtFilter.receivedAt(request);
-    if (now.isBefore(found.opensAt())) {
-      throw new ApiException(ProblemType.LAB_NOT_OPEN, "The lab is not open for submissions yet.");
-    }
-    if (!now.isBefore(found.dueAt())) {
-      throw new ApiException(ProblemType.LAB_CLOSED, "The deadline for this lab has passed.");
-    }
-    // Step 9
-    var created =
-        new SubmissionRepository.Stored(
-            UUID.randomUUID(),
-            lab,
-            studentId,
-            code,
-            sizeOf(code),
-            now.truncatedTo(ChronoUnit.MILLIS));
-    try {
-      if (repository.insertIfAbsent(created, key)) {
-        return json(201, created, false);
-      }
-    } catch (RuntimeException error) {
-      LOG.atError()
-          .addKeyValue("event", "submission_insert_failed")
-          .addKeyValue("submission_id", created.id())
-          .addKeyValue("error_type", error.getClass().getSimpleName())
-          .log("Submission could not be stored");
-      throw error;
-    }
-    // A concurrent request with the same key won; answer like a retry.
-    return replayOrReject(repository.find(studentId, key).orElseThrow(), lab, code);
+    var receipt =
+        admission.submit(studentId, found, key, code, RequestReceivedAtFilter.receivedAt(request));
+    return json(receipt.replayed() ? 200 : 201, receipt.submission(), receipt.replayed());
   }
 
   @GetMapping("/student/labs")
@@ -169,16 +137,6 @@ class SubmissionController {
     throw new ApiException(ProblemType.INVALID_REQUEST, "submissionId must be a UUID.");
   }
 
-  private ResponseEntity<byte[]> replayOrReject(
-      SubmissionRepository.Stored stored, UUID lab, String code) {
-    if (!stored.labId().equals(lab) || !stored.code().equals(code)) {
-      throw new ApiException(
-          ProblemType.IDEMPOTENCY_KEY_REUSED,
-          "This Idempotency-Key was already used with a different lab or code.");
-    }
-    return json(200, stored, true);
-  }
-
   private ResponseEntity<byte[]> json(
       int status, SubmissionRepository.Stored submission, boolean replay) {
     Map<String, Object> body = new LinkedHashMap<>();
@@ -198,9 +156,5 @@ class SubmissionController {
       builder.header("Idempotency-Replayed", "true");
     }
     return builder.body(problems.write(body));
-  }
-
-  private static int sizeOf(String code) {
-    return code.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
   }
 }

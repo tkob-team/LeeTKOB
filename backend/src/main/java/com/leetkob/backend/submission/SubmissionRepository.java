@@ -2,6 +2,8 @@ package com.leetkob.backend.submission;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.leetkob.backend.judge.JudgeQueue;
+import com.leetkob.backend.problem.ApiException;
+import com.leetkob.backend.problem.ProblemType;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -74,6 +76,43 @@ class SubmissionRepository {
             .query(Integer.class)
             .single()
         > 0;
+  }
+
+  void lockStudent(UUID studentId) {
+    jdbc.sql("select id from users where id = ? for no key update")
+        .param(studentId)
+        .query(UUID.class)
+        .optional()
+        .orElseThrow(() ->
+            new ApiException(ProblemType.UNAUTHENTICATED, "The token's user does not exist."));
+  }
+
+  boolean hasPendingJob(UUID studentId, UUID labId) {
+    return jdbc.sql(
+            """
+            select exists (
+              select 1 from submissions s
+              join judge_jobs j on j.submission_id = s.id
+              where s.student_id = ? and s.lab_id = ? and j.finished_at is null
+            )
+            """)
+        .params(studentId, labId)
+        .query(Boolean.class)
+        .single();
+  }
+
+  Optional<Instant> oldestOfLatestSubmissions(UUID studentId, UUID labId, int limit) {
+    return jdbc.sql(
+            """
+            select submitted_at
+            from submissions
+            where student_id = ? and lab_id = ?
+            order by submitted_at desc
+            limit 1 offset ?
+            """)
+        .params(studentId, labId, limit - 1)
+        .query((row, index) -> row.getTimestamp("submitted_at").toInstant())
+        .optional();
   }
 
   Optional<Lab> findLabForMember(UUID labId, UUID userId) {

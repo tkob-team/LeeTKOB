@@ -61,9 +61,14 @@ class AdminMemberSubmissionCountContractTest {
   @Test
   void countsEachStudentsSubmissionsInTheLabsOfThisClassOnly() throws Exception {
     UUID lab1 = lab(web, "Lab 1");
-    UUID lab2 = lab(web, "Lab 2");
     submit(lab1, studentAn, "count-an-lab1-key-a");
+    jdbc.sql(
+            """
+            update judge_jobs set finished_at = now(), result = '{"verdict":"WA","tests":[]}'
+            """)
+        .update();
     submit(lab1, studentAn, "count-an-lab1-key-b");
+    UUID lab2 = lab(web, "Lab 2");
     submit(lab2, studentAn, "count-an-lab2-key-a");
     UUID otherLab = lab(other, "Other lab");
     submit(otherLab, studentAn, "count-an-other-key-a");

@@ -1,6 +1,6 @@
 # Contract: `POST /labs/{labId}/submissions`
 
-Status: 1.1.0 (PA#03 preparation). Source of truth for this endpoint: code and tests must follow this file, not the other way round. Product rules come from the FAQ (FAQ-01, FAQ-02, FAQ-03, FAQ-05) and the team decisions (Bearer JWT HS256, `Idempotency-Key` stored in the database).
+Status: 1.2.0 (PA#4, T128). Source of truth for this endpoint: code and tests must follow this file, not the other way round. Product rules come from the FAQ (FAQ-01, FAQ-02, FAQ-03, FAQ-05) and the team decisions (Bearer JWT HS256, `Idempotency-Key` stored in the database).
 
 Mapping to IA#3 CONTRACT.md sections:
 
@@ -61,11 +61,15 @@ The first failing step decides the response:
 6. Body is valid JSON with a valid `code` (400 / 413).
 7. Idempotency lookup, see section 5 (replay 200, or 422).
 8. Lab is open for submissions: `now >= opens_at` (else 409 `lab-not-open`) and `now < due_at` (else 409 `lab-closed`).
-9. Create the submission and its grading job in one database transaction (201). See the [internal judge contract](internal-judge.md).
+9. The student has fewer than five accepted submissions in this lab's rolling 60-second window (429 `submission-rate-limit`).
+10. The student has no unfinished grading job for this lab (429 `submission-pending`).
+11. Create the submission and its grading job in one database transaction (201). See the [internal judge contract](internal-judge.md).
 
 Time rules (FAQ-03): `now` is captured in UTC at the first application request filter, before authentication, database access and body processing. This instant is kept for the whole request; processing latency cannot turn an on-time request into a late one or a request before opening into an accepted one. Deadline comparisons retain the full captured precision; only the stored/returned `submittedAt` is truncated to milliseconds. A request received before `due_at` stays valid even if it waits in the grading queue. A submission at exactly `due_at` is late.
 
-A student may submit as many times as they like before the deadline (FAQ-02). Each new `Idempotency-Key` creates a new submission. Which one counts for the grade is decided elsewhere and is not part of this contract.
+Each student can have at most one unfinished grading job in a lab and submit at most five new submissions in a rolling 60-second window there. Both queued and grading jobs count as unfinished, including a job returned to the queue after an expired lease. The rate limit counts accepted receipts. The oldest of the latest five receipts expires from the window exactly 60 seconds after its stored `submittedAt`. Retried and rejected requests do not use slots. Another student or another lab has a separate limit.
+
+Every `AC` still goes to the checker immediately. Only the counted submission participates in the TA review queue and determines the final grade. Earlier `AC` submissions are available for reference when explicitly requested. See [FAQ-02](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-02) and the [review queue contract](get-review-queue.md).
 
 ## 4. Responses
 
@@ -131,6 +135,8 @@ Every error is `application/problem+json` with `type`, `title`, `status`, `detai
 | `urn:leetkob:problem:code-too-large` | 413 | Code is too large | `code` is over 65,536 bytes. |
 | `urn:leetkob:problem:unsupported-media-type` | 415 | Unsupported media type | `Content-Type` is not `application/json`. |
 | `urn:leetkob:problem:idempotency-key-reused` | 422 | Idempotency-Key was used for another request | Same key already used by this student with a different `labId` or different `code`. |
+| `urn:leetkob:problem:submission-pending` | 429 | Previous submission is still pending | The student has an unfinished grading job for this lab. Sends `Retry-After: 1` as a retry interval. The job may still be unfinished when the client retries. |
+| `urn:leetkob:problem:submission-rate-limit` | 429 | Submission rate limit reached | The student already has five accepted receipts in the lab's rolling 60-second window. `Retry-After` is the remaining interval relative to server receipt time, rounded up to whole seconds. This limit is checked first when both apply. |
 | `urn:leetkob:problem:internal-error` | 500 | Internal error | Unexpected failure. No stack trace, SQL or class names in the response. |
 
 Example:
@@ -153,7 +159,7 @@ Content-Type: application/problem+json
 - The key is scoped to the student: the pair (student, `Idempotency-Key`) is unique. Another student using the same key is unaffected and learns nothing.
 - The key is stored in the database with the submission, under a unique constraint, in the same transaction that creates the submission. It is never kept only in memory, so it works across processes and restarts. Keys do not expire in PA#02.
 - Same student, same key, same `labId` and same `code` (byte-exact): return 200 with the original response and `Idempotency-Replayed: true`. No new submission, no new grading job.
-- A replay is answered from the stored result and does not re-check the deadline: a retry of a request that was accepted before `due_at` still gets its 200 after `due_at`.
+- A replay is answered from the stored receipt before the deadline and both submission limits are checked. It uses no rate-limit slot. A retry can therefore still get 200 while the job is unfinished, at the rate limit, or after the deadline.
 - Same student, same key, different `labId` or `code`: 422 `idempotency-key-reused`.
 - Two requests with the same key at the same time: the unique constraint lets exactly one create the submission; the other gets the 200 replay.
 - Requests that fail with an error are not stored; a retry with the same key is evaluated again from the start.
@@ -182,6 +188,7 @@ Tables introduced with the endpoint: `Class`, `ClassMember` (class, user), `Lab`
 | 1.0.2 | Patch: status is no longer draft. No behaviour change. |
 | 1.0.3 | Patch: full 200 replay example, Title column, IA#3 section mapping, data origin of status and sizeBytes. No behaviour change. |
 | 1.1.0 | Non-breaking: create the grading job atomically with a new submission. The HTTP responses are identical to 1.0.3. |
+| 1.2.0 | **Breaking:** a new key may return 429 with `Retry-After` when that student already has one unfinished grading job or five accepted submissions in the last 60 seconds for the lab. |
 
 ## 8. Contract tests this file requires
 
@@ -199,6 +206,11 @@ One test per row; names are suggestions.
 | Roll back the submission when enqueue fails | `failedJobInsertionRollsBackTheSubmissionAndItsIdempotencyKey` |
 | Same key, different body or lab | `sameKeyDifferentBodyIsRejected` |
 | Concurrent same key | `concurrentSameKeyCreatesOneSubmission` |
+| New key while a job is unfinished | `newSubmissionWaitsForPreviousJobInSameLab` (429 and `Retry-After`) |
+| The same rejected key can be used after the verdict | `newKeyCreatesNewSubmission` |
+| A pending job in one lab does not block a different lab | `pendingJobDoesNotBlockAnotherLab` |
+| Concurrent different keys in one lab | `concurrentDifferentKeysAdmitOnlyOnePendingSubmission` |
+| Sixth new key, replay, scope and rolling-window boundary | `sixthSubmissionWaitsForTheRollingMinuteAndReplaysStayFree` |
 | Retry after the deadline still replays | `replayAfterDeadlineStillReturnsOriginal` |
 | Deadline boundary | `submissionAtDueAtIsLate` |
 | Processing crosses deadline/opening after receipt | `receivedBeforeDeadlineIsAcceptedAfterProcessingCrossesDeadline`, `receivedBeforeOpeningStaysRejectedAfterProcessingCrossesOpening` |
@@ -216,7 +228,6 @@ Rules added after a blind read of version 0.1.0. They only fill gaps; no rule ab
 - How tokens are issued: no login endpoint exists in PA#02. Tests and clients create their own HS256 tokens with the secret configured for the environment.
 - Seed data (classes, labs, students, `opens_at`, `due_at`): created by each test. A lab always has `opens_at < due_at`.
 - Grading, verdicts, and the read endpoint for a submission are separate contracts.
-- Rate limiting: none in PA#02.
 
 ### Authentication details
 
@@ -247,5 +258,6 @@ Rules added after a blind read of version 0.1.0. They only fill gaps; no rule ab
 ### Concurrency and retries
 
 - Two requests with the same key at the same time: the second waits for the first to finish, then gets the 200 replay. It never gets a 500 for the constraint violation.
+- Different keys for the same student and lab cannot create two unfinished jobs concurrently.
 - After a 5xx or a timeout, retrying with the same key is always safe: either the original request was stored (200 replay) or it was not (evaluated again).
 - A new submission does not remove older ones; which one counts is decided outside this contract.

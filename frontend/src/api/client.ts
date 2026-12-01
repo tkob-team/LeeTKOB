@@ -3,11 +3,13 @@ import type { ProblemDetails, ProblemFieldError } from './problem';
 /** Thrown for every failed request; `problem` is safe to show with ProblemAlert. */
 export class ApiProblemError extends Error {
   readonly problem: ProblemDetails;
+  readonly retryAfterSeconds: number | undefined;
 
-  constructor(problem: ProblemDetails) {
+  constructor(problem: ProblemDetails, retryAfterSeconds?: number) {
     super(problem.detail ?? problem.title);
     this.name = 'ApiProblemError';
     this.problem = problem;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -104,7 +106,16 @@ export function createApiClient({
       });
     }
     if (response.status === 401 && !isLoginRequest(path, init.method)) onUnauthorized?.();
-    if (!response.ok) throw new ApiProblemError(await parseProblem(response));
+    if (!response.ok) {
+      const retryAfter = response.headers.get('Retry-After');
+      const seconds = retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) : NaN;
+      throw new ApiProblemError(
+        await parseProblem(response),
+        response.status === 429 && Number.isSafeInteger(seconds) && seconds > 0
+          ? seconds
+          : undefined,
+      );
+    }
     return response;
   }
 
