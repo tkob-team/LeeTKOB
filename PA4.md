@@ -25,7 +25,8 @@ These are **local runs**, not CI. They were made with `scripts/marking-proxy-che
 setup of section 3) and `--no-fallback` (one model), with an untracked `dev2.env` (a key of
 another Google project, so the marker's daily quota is not used), one run after the other, on
 the checker of pull request #82 (verification call without the first call's reason). Source:
-the T134 v4 entry of [AI-LOG.md](AI-LOG.md).
+the T134 v4 entry of [AI-LOG.md](AI-LOG.md). The call logs, predictions and reports are in
+[eval/runs/2026-12-01-verify-independent/](eval/runs/2026-12-01-verify-independent/).
 
 | Run | Wrongful | Recall | Unsure | Time |
 | --- | --- | --- | --- | --- |
