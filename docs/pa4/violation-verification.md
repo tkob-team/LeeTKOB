@@ -11,9 +11,11 @@ and violation in three runs), so a violation is confirmed by a second call befor
    `evidence`); none of these makes a second call.
 2. For a violation with matching evidence one verification call is made to the same model. Its
    prompt (`VERIFICATION_TEMPLATE`, general, not written for any dataset) holds the lab
-   statement, **one** constraint, the numbered comment-free code, the evidence lines and the
-   first call's reason, and asks whether those lines, read literally, break exactly this
-   constraint. It says that the lab's other constraints (such as a ban on library functions)
+   statement, **one** constraint, the numbered comment-free code and the evidence lines, and
+   asks whether those lines, read literally, break exactly this constraint. It never sees the
+   first call's reason: a reason can add a requirement that the constraint text does not
+   contain, and a verifier that reads it repeats the claim instead of checking it (v4; a
+   looser prompt that kept the reason produced a wrongful deduction in every run). It says that the lab's other constraints (such as a ban on library functions)
    are checked separately and do not count here.
 3. The answer is JSON `{"confirmed": bool, "reason": str}`, read as strictly as the first
    answer (one object, no repeated key, no extra field, a real boolean).
