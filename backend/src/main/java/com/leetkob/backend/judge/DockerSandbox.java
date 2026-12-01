@@ -23,6 +23,7 @@ import java.util.concurrent.atomic.AtomicLong;
 final class DockerSandbox {
 
   static final String DEFAULT_IMAGE = "leetkob-sandbox:pa3";
+  private static final int DEFAULT_COMPILE_MEMORY_MB = 512;
   private static final int MIB = 1024 * 1024;
   private static final int DOCKER_GRACE_MS = 10000;
 
@@ -40,16 +41,22 @@ final class DockerSandbox {
   private final String image;
   private final URI proxy;
   private final HttpClient client;
+  private final int compileMemoryMb;
 
   DockerSandbox(String image) {
     this(image, System.getenv("JUDGE_SANDBOX_PROXY"));
   }
 
   DockerSandbox(String image, String proxyAddress) {
+    this(image, proxyAddress, DEFAULT_COMPILE_MEMORY_MB);
+  }
+
+  DockerSandbox(String image, String proxyAddress, int compileMemoryMb) {
     if (image.isBlank() || image.startsWith("-")) {
       throw new IllegalArgumentException("A trusted local sandbox image is required.");
     }
     this.image = image;
+    this.compileMemoryMb = compileMemoryMb;
     proxy = proxyAddress == null ? null : URI.create(proxyAddress);
     client =
         proxy == null
@@ -79,7 +86,11 @@ final class DockerSandbox {
       return call("/compile", code, 16 * MIB);
     }
     return execute(
-        List.of("compile", Integer.toString(code.length)), 512, 10_000, 16 * MIB, List.of(code));
+        List.of("compile", Integer.toString(code.length)),
+        compileMemoryMb,
+        10_000,
+        16 * MIB,
+        List.of(code));
   }
 
   Execution run(byte[] program, String input, int cpuMs, int memoryMb) {

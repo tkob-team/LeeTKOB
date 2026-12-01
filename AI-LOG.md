@@ -830,6 +830,15 @@
   four deterministic supervisor cases. A local run of the trusted supervisor inside that
   image returned the wall-time outcome after 10.22 seconds with a sleeping compiler fixture.
 
+## T131 follow-up - Compile diagnostics and memory limits (B, Hoa)
+
+- Tool: Antigravity (AGY) drafted the follow-up tests. OpenAI Codex reviewed and revised the fixtures.
+- Task: Verify the caller-facing result of a compile error and real sandbox behavior under a compile memory limit.
+- Kept: The default 512 MiB compile memory limit, the sandbox proxy contract, and the existing workspace and file-isolation probes.
+- Changed: A synthetic compiler diagnostic returns a program error with an empty response body and is saved as CE. In the direct Docker suite, a normal translation unit passes at the default limit and hits MEMORY at a smaller test limit. The worker saves CE and then AC for the next valid submission. The checker test now explains where the supervisor tests run.
+- Rejected: Treating an unmounted host file as evidence of a compiler access decision, and using a costly compile fixture when the test can lower the memory budget.
+- Validation: The two new Docker tests passed locally. The compile diagnostic test covers the output boundary. Dedicated A3 file and device checks remain open.
+
 ## 2026-12-01 — T116: checker image runs the real model for a held-out run (A, Hiep)
 
 - Tool: Claude Code (Claude Opus 5.5). `.env` and `marking.env` were not read or printed; the key (Google project `leetkob-pa4-marking`, created by Hiep) reached only the checker container through `--env-file marking.env`. Docker commands, `git fetch` and real model calls were requested by Hiep for this task. No push.

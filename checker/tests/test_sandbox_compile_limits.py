@@ -1,3 +1,4 @@
+# Runs under checker's pytest suite because sandbox/ has no separate test runner.
 """Exercise the trusted compile supervisor using controlled resource readings."""
 
 import importlib.util

@@ -1,19 +1,39 @@
 package com.leetkob.backend.judge;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import com.leetkob.backend.judge.DockerSandbox.Outcome;
+import com.leetkob.backend.judge.JudgeQueue.Claim;
+import com.leetkob.backend.judge.JudgeQueue.Result;
+import com.leetkob.backend.judge.JudgeQueue.TestResult;
+import com.leetkob.backend.judge.JudgeQueue.Verdict;
 import java.nio.charset.StandardCharsets;
+import java.sql.ResultSet;
+import java.time.Duration;
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Queue;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledIfEnvironmentVariable;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** Submission probes for all nine sandbox minimums. Runs in the sandbox CI job. */
 @EnabledIfEnvironmentVariable(named = "JUDGE_SANDBOX_TESTS", matches = "1")
 class DockerSandboxTest {
 
-  private final DockerSandbox sandbox =
-      new DockerSandbox(
-          System.getenv().getOrDefault("JUDGE_SANDBOX_IMAGE", DockerSandbox.DEFAULT_IMAGE));
+  private final String sandboxImage =
+      System.getenv().getOrDefault("JUDGE_SANDBOX_IMAGE", DockerSandbox.DEFAULT_IMAGE);
+  private final DockerSandbox sandbox = new DockerSandbox(sandboxImage);
 
   @Test
   void submissionHasOnlyLoopbackAndCannotConnectOrResolveExternally() {
@@ -306,9 +326,134 @@ class DockerSandboxTest {
     assertThat(next.outcome()).isEqualTo(Outcome.OK);
   }
 
+  @Test
+  void compileErrorKeepsCompilerDiagnosticsOutOfTheResponse() throws Exception {
+    String source = "#error t131-synthetic-compiler-diagnostic\n";
+
+    var compiled = sandbox.compile(source);
+    assertThat(compiled.outcome()).isEqualTo(Outcome.PROGRAM_ERROR);
+    assertThat(compiled.stdout()).isEmpty();
+    assertThat(sandbox.containerGone(compiled.containerName())).isTrue();
+
+    var queue = new InMemoryJudgeQueue();
+    UUID submissionId = queue.enqueue(source);
+    var worker = workerWithQueue(queue, sandbox);
+    assertThat(worker.runOne()).isEqualTo(JudgeWorker.Outcome.COMPLETED);
+    assertThat(queue.result(submissionId)).isEqualTo(new Result(Verdict.CE, List.of()));
+  }
+
+  @Test
+  @DisabledIfEnvironmentVariable(named = "JUDGE_SANDBOX_PROXY", matches = ".+")
+  void compileBudgetExhaustionReturnsResourceOutcomeAndWorkerGradesNextValidSubmission()
+      throws Exception {
+    // Use an ordinary standard-library translation unit with a smaller test budget.
+    var smallBudgetSandbox = new DockerSandbox(sandboxImage, null, 48);
+    String standardLibraryProgram =
+        """
+        #include <bits/stdc++.h>
+        int main() {
+          std::vector<int> values{21, 42};
+          return values.size() == 2 ? 0 : 1;
+        }
+        """;
+
+    assertThat(sandbox.compile(standardLibraryProgram).outcome()).isEqualTo(Outcome.OK);
+    var compiled = smallBudgetSandbox.compile(standardLibraryProgram);
+    assertThat(compiled.outcome()).isEqualTo(Outcome.MEMORY);
+    assertThat(compiled.stdout()).isEmpty();
+    assertThat(sandbox.containerGone(compiled.containerName())).isTrue();
+
+    var queue = new InMemoryJudgeQueue();
+    UUID exhaustedId = queue.enqueue(standardLibraryProgram);
+    UUID validId = queue.enqueue("int main() {}\n");
+    var worker = workerWithQueue(queue, smallBudgetSandbox);
+
+    assertThat(worker.runOne()).isEqualTo(JudgeWorker.Outcome.COMPLETED);
+    assertThat(queue.result(exhaustedId)).isEqualTo(new Result(Verdict.CE, List.of()));
+
+    assertThat(worker.runOne()).isEqualTo(JudgeWorker.Outcome.COMPLETED);
+    assertThat(queue.result(validId))
+        .isEqualTo(new Result(Verdict.AC, List.of(new TestResult(1, Verdict.AC))));
+    assertThat(worker.runOne()).isEqualTo(JudgeWorker.Outcome.IDLE);
+  }
+
+  private static JudgeWorker workerWithQueue(InMemoryJudgeQueue queue, DockerSandbox sandbox)
+      throws Exception {
+    Duration lease = Duration.ofMinutes(1);
+    var judge = new DockerJudge(singleTestJdbc("", ""), queue, sandbox, lease);
+    return new JudgeWorker(queue, judge, lease);
+  }
+
+  @SuppressWarnings("unchecked")
+  private static JdbcClient singleTestJdbc(String input, String expectedOutput) throws Exception {
+    ResultSet row = mock(ResultSet.class);
+    when(row.getString("input")).thenReturn(input);
+    when(row.getString("expected_output")).thenReturn(expectedOutput);
+    when(row.getInt("cpu_time_ms")).thenReturn(1000);
+    when(row.getInt("memory_mb")).thenReturn(64);
+
+    JdbcClient jdbc = mock(JdbcClient.class);
+    JdbcClient.StatementSpec statement = mock(JdbcClient.StatementSpec.class);
+    when(jdbc.sql(anyString())).thenReturn(statement);
+    when(statement.param(any())).thenReturn(statement);
+    when(statement.query(any(RowMapper.class)))
+        .thenAnswer(invocation -> {
+          RowMapper<Object> mapper = invocation.getArgument(0);
+          List<Object> rows = List.of(mapper.mapRow(row, 0));
+          JdbcClient.MappedQuerySpec<Object> query = mock(JdbcClient.MappedQuerySpec.class);
+          when(query.list()).thenReturn(rows);
+          return query;
+        });
+    return jdbc;
+  }
+
   private DockerSandbox.Execution run(String source) {
     var compiled = sandbox.compile(source);
     assertThat(compiled.outcome()).isEqualTo(Outcome.OK);
     return sandbox.run(compiled.stdout(), "", 1000, 64);
+  }
+
+  private static final class InMemoryJudgeQueue implements JudgeQueue {
+
+    private final UUID labId = UUID.randomUUID();
+    private final Queue<Claim> pending = new ArrayDeque<>();
+    private final Map<UUID, UUID> activeLeases = new HashMap<>();
+    private final Map<UUID, Result> results = new HashMap<>();
+
+    UUID enqueue(String code) {
+      UUID submissionId = UUID.randomUUID();
+      pending.add(new Claim(submissionId, labId, code, UUID.randomUUID()));
+      return submissionId;
+    }
+
+    Result result(UUID submissionId) {
+      return results.get(submissionId);
+    }
+
+    @Override
+    public Optional<Claim> claim(Duration lease) {
+      Claim next = pending.poll();
+      if (next == null) {
+        return Optional.empty();
+      }
+      Claim leased = new Claim(next.submissionId(), next.labId(), next.code(), UUID.randomUUID());
+      activeLeases.put(leased.submissionId(), leased.leaseToken());
+      return Optional.of(leased);
+    }
+
+    @Override
+    public boolean renew(Claim claim, Duration lease) {
+      return claim.leaseToken().equals(activeLeases.get(claim.submissionId()));
+    }
+
+    @Override
+    public boolean complete(Claim claim, Result result) {
+      if (!renew(claim, Duration.ZERO)) {
+        return false;
+      }
+      activeLeases.remove(claim.submissionId());
+      results.put(claim.submissionId(), result);
+      return true;
+    }
   }
 }
