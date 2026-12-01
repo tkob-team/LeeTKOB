@@ -12,6 +12,7 @@ import pytest
 from checker import cli
 from checker.model_judge import VERIFICATION_MARKER, GeminiJudge, ModelReply, RateLimited
 from checker.semantic import Judgement, SemanticCase
+from checker.trace import trace_submission
 
 SOURCE = """#include <cstdio>
 // written by 23127042
@@ -75,20 +76,30 @@ def assert_not_confirmed(outcome: Judgement) -> None:
     assert "violation not confirmed" in outcome.result.reason
 
 
-def test_a_confirmed_violation_keeps_the_evidence_and_costs_two_calls() -> None:
+def test_a_confirmed_violation_keeps_the_evidence_and_has_its_own_record() -> None:
     script = Script(VIOLATION)
     outcome = judge_with(script, prices={"fake-model": (1.0, 2.0)}).judge(case())
 
     assert len(script.prompts) == 2
     assert outcome.result.verdict == "violation"
-    assert [(e.line, e.text) for e in outcome.result.evidence] == [(5, LOOP_TEXT)]
+    # The original line, indentation kept.
+    assert [(e.line, e.text) for e in outcome.result.evidence] == [(5, "    " + LOOP_TEXT)]
     assert outcome.result.reason == FIRST_REASON
-    assert outcome.call["attempts"] == 2
-    assert outcome.call["input_tokens"] == 50
-    assert outcome.call["output_tokens"] == 12
-    assert outcome.call["cost_usd"] == pytest.approx((50 * 1.0 + 12 * 2.0) / 1e6)
-    assert outcome.call["verified"] is True
+    # The main record describes the first call only.
+    assert outcome.call["attempts"] == 1
+    assert outcome.call["input_tokens"] == 20
+    assert outcome.call["output_tokens"] == 5
+    assert outcome.call["cost_usd"] == pytest.approx((20 * 1.0 + 5 * 2.0) / 1e6)
+    assert outcome.call["provider_request_id"] == "resp-1"
     assert outcome.call["outcome"] == "ok"
+    record = outcome.call["verification"]
+    assert isinstance(record, dict)
+    assert record["confirmed"] is True and record["outcome"] == "ok"
+    assert record["attempts"] == 1
+    assert record["input_tokens"] == 30 and record["output_tokens"] == 7
+    assert record["cost_usd"] == pytest.approx((30 * 1.0 + 7 * 2.0) / 1e6)
+    assert record["provider_request_id"] == "resp-v"
+    assert "latency_ms" in record and record["model"] == "fake-model"
 
 
 def test_the_verification_prompt_has_one_constraint_the_evidence_and_the_first_reason() -> None:
@@ -100,7 +111,7 @@ def test_the_verification_prompt_has_one_constraint_the_evidence_and_the_first_r
     assert second.startswith(VERIFICATION_MARKER)
     assert "Print 1 + ... + n." in second
     assert second.count("Use recursion you wrote yourself.") == 1
-    assert "   5| for (int i = 1; i <= n; ++i) s += i;" in second  # numbered, comment-free code
+    assert "   5|     " + LOOP_TEXT in second  # numbered, comment-free code
     assert LOOP_TEXT in second and "line 5" in second
     assert FIRST_REASON in second
     assert "checked separately" in second
@@ -112,7 +123,9 @@ def test_a_rejected_violation_is_unsure_model() -> None:
     outcome = judge_with(script).judge(case())
     assert len(script.prompts) == 2
     assert_not_confirmed(outcome)
-    assert outcome.call["verified"] is False
+    record = outcome.call["verification"]
+    assert isinstance(record, dict) and record["confirmed"] is False
+    assert record["outcome"] == "ok" and outcome.call["attempts"] == 1
 
 
 @pytest.mark.parametrize(
@@ -151,6 +164,9 @@ def test_a_rate_limited_verification_is_retried_then_unsure_model() -> None:
     outcome = judge_with(script, sleep=lambda s: None).judge(case())
     assert len(script.prompts) == 1 + 4  # the first call, then the verification and 3 retries
     assert_not_confirmed(outcome)
+    record = outcome.call["verification"]
+    assert isinstance(record, dict) and record["attempts"] == 4
+    assert outcome.call["attempts"] == 1
 
 
 class OneCallGate:
@@ -207,7 +223,7 @@ def test_pass_and_unsure_are_not_verified(first: str) -> None:
     outcome = judge_with(script).judge(case())
     assert len(script.prompts) == 1
     assert outcome.result.verdict in {"pass", "unsure"}
-    assert outcome.call.get("verified") is None
+    assert "verification" not in outcome.call
 
 
 def test_a_violation_whose_evidence_does_not_match_is_not_verified() -> None:
@@ -236,4 +252,17 @@ def test_the_call_log_shows_both_calls(monkeypatch: pytest.MonkeyPatch, tmp_path
 
     entry = json.loads(log.read_text("utf-8").splitlines()[0])
     assert entry["verdict"] == "violation"
-    assert entry["attempts"] == 2 and entry["verified"] is True
+    assert entry["attempts"] == 1 and entry["verification"]["confirmed"] is True
+
+
+def test_each_call_is_reported_as_its_own_model_attempt() -> None:
+    """The worker stores one checker_model_attempts row per event, so the cap sees both calls."""
+    seen: list[dict[str, object]] = []
+    with trace_submission("sub-1", seen.append):
+        judge_with(Script(VIOLATION), prices={"fake-model": (1.0, 2.0)}).judge(case())
+
+    assert [e["attempt"] for e in seen] == [1, 1]
+    assert seen[0]["model_call_id"] != seen[1]["model_call_id"]
+    assert [e["outcome"] for e in seen] == ["answered", "answered"]
+    assert seen[0]["cost_usd"] == pytest.approx((20 * 1.0 + 5 * 2.0) / 1e6)
+    assert seen[1]["cost_usd"] == pytest.approx((30 * 1.0 + 7 * 2.0) / 1e6)

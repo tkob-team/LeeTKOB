@@ -626,3 +626,40 @@ def test_a_reused_verdict_is_still_copied_when_the_lab_is_at_its_cap(
     _, second, client = grade_two(database, db, prepare=exhaust)
     assert len(client.prompts) == 1
     assert findings(db, second)[1][1:3] == ("violation", "model")
+
+
+class DenyingClient(RecordingClient):
+    """Answers the first call with a violation and rejects it when asked to verify."""
+
+    def generate(self, model: str, prompt: str, timeout_s: float) -> ModelReply:
+        if prompt.startswith("You verify one violation reported for a C++ lab submission."):
+            self.verifications.append(prompt)
+            return ModelReply('{"confirmed": false, "reason": "not a violation"}', "r", "v", 7, 3)
+        return super().generate(model, prompt, timeout_s)
+
+
+def test_a_violation_that_the_verification_rejects_is_stored_as_unsure(
+    database: dict[str, object], db: psycopg.Connection[tuple[object, ...]]
+) -> None:
+    submission = seed(db)
+    client = DenyingClient(violation_answer())
+    assert worker(database, client).run_once() == "completed"
+
+    assert len(client.prompts) == 1 and len(client.verifications) == 1
+    c1, c2 = findings(db, submission)
+    assert c1[1:3] == ("violation", "hard_rule")  # the ban list never reaches the model
+    assert c2[1:3] == ("unsure", "model")
+    assert c2[3] == [] and c2[5] == "model"
+    assert "violation not confirmed" in str(c2[4]) and "not a violation" in str(c2[4])
+
+
+def test_the_verification_call_is_recorded_as_a_model_attempt_of_the_lab(
+    database: dict[str, object], db: psycopg.Connection[tuple[object, ...]]
+) -> None:
+    submission = seed(db)
+    worker(database, RecordingClient(violation_answer())).run_once()
+    rows = db.execute(
+        "select attempt, outcome from checker_model_attempts where submission_id = %s",
+        (submission,),
+    ).fetchall()
+    assert rows == [(1, "answered"), (1, "answered")]  # the first call and the verification
