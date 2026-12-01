@@ -11,6 +11,14 @@ from typing import Protocol
 from checker.hard_rules import RuleResult
 
 
+class CostGate(Protocol):
+    """Asked before every model call; ``record`` receives the cost of each call that ran."""
+
+    def exhausted(self) -> str | None: ...
+
+    def record(self, cost_usd: float | None) -> None: ...
+
+
 @dataclass(frozen=True)
 class SemanticCase:
     """Everything a judge may see for one (solution, constraint) pair.
@@ -22,6 +30,7 @@ class SemanticCase:
     constraint_id: str
     constraint_text: str
     source: str
+    gate: CostGate | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)

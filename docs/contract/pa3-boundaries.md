@@ -30,6 +30,11 @@ Each table has one writer flow. Other flows read it and never write it.
    only sets `verdict`, `evidence` and `reason` through the checker.
 5. `findings.evidence` is a JSON array of `{"line": <int>, "text": <string>}`.
    `unsure_cause` is null or one of `model`, `schema`, `timeout`, `evidence`, `cost_cap`.
+   `findings.code_sha256` and `findings.constraint_text_sha256` (V7) are the SHA-256 hex of
+   the original submitted code and of the constraint text at grading time. A model finding
+   (`source = 'model'`) with the same hashes in the same lab and constraint code is copied to
+   a later submission without a model call (`docs/pa4/cost-cap.md`); findings without hashes
+   are never copied.
 6. `model_calls` stores provider metadata, token counts, latency and cost, never the
    prompt, the student code or an API key.
 7. `spring.flyway.out-of-order=true` lets the three flows merge their own `V5+`
@@ -40,3 +45,4 @@ Each table has one writer flow. Other flows read it and never write it.
 | Version | Change |
 | --- | --- |
 | 1.0.0 | Initial boundaries for PA#3. |
+| 1.1.0 | `findings.code_sha256` and `findings.constraint_text_sha256` for verdict reuse (T91a). |

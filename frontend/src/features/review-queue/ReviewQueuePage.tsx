@@ -31,6 +31,7 @@ import {
   submissionLabel,
   toRows,
   UNSURE_CAUSE,
+  countCostCapped,
   type EvidenceLine,
   type FinalVerdict,
   type FindingReview,
@@ -203,6 +204,7 @@ function LabReviewQueue({ labId }: { labId: string }) {
   const effectiveFilter: FilterMode =
     filterChoice ?? (queue?.reviewSampled === true ? 'pending' : 'all');
   const pendingCount = countPendingReviews(items, queue?.pendingReviews);
+  const costCappedCount = countCostCapped(items);
   const allRows = toRows(items);
   const selected = allRows.find((row) => row.id === selectedId);
   const counted = items.filter(isCounted);
@@ -300,6 +302,12 @@ function LabReviewQueue({ labId }: { labId: string }) {
           </p>
         )}
       </header>
+
+      {queue && !stopped && costCappedCount > 0 ? (
+        <p className="lk-page__note" role="status">
+          {`${String(costCappedCount)} mục chưa soát vì hạn mức chi phí`}
+        </p>
+      ) : null}
 
       {queue && !stopped ? (
         <div className="lk-panel lk-row" role="region" aria-label="Trạng thái duyệt và công bố">

@@ -9,6 +9,7 @@ NOTHING; model_calls never stores the prompt, the code or a key).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import sys
 import time
@@ -23,7 +24,9 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from checker.cli import Constraint, Pair, decide, semantic_judge
-from checker.semantic import Judgement, SemanticJudge
+from checker.cost_cap import DbGate, lab_cost_cap_usd
+from checker.hard_rules import Evidence, RuleResult
+from checker.semantic import Judgement, SemanticCase, SemanticJudge
 from checker.trace import log_event, trace_constraint, trace_submission
 
 Outcome = Literal["idle", "completed", "lost"]
@@ -66,10 +69,80 @@ class Claim:
     lease_token: uuid.UUID
 
 
+def sha256_hex(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+_REUSABLE = """
+select f.submission_id, f.verdict, f.evidence, f.reason, f.unsure_cause
+from findings f
+join submissions s on s.id = f.submission_id
+where s.lab_id = %(lab)s
+  and f.constraint_code = %(code)s
+  and f.code_sha256 = %(code_hash)s
+  and f.constraint_text_sha256 = %(text_hash)s
+  and f.source = 'model'
+  and f.submission_id <> %(submission)s
+order by f.created_at, f.submission_id
+limit 1
+"""
+
+
+class _ReuseJudge:
+    """Copies the model verdict of an earlier submission with the same code and constraint.
+
+    Only findings that the model itself answered qualify (source ``model``): a timeout, a
+    failed call or the cost cap never does. The copy is made before the cost gate is asked.
+    """
+
+    def __init__(
+        self,
+        conninfo: Mapping[str, Any],
+        inner: SemanticJudge,
+        claim: Claim,
+        constraint_code: str,
+        code_hash: str,
+        text_hash: str,
+    ) -> None:
+        self._conninfo = dict(conninfo)
+        self._inner = inner
+        self._claim = claim
+        self._params = {
+            "lab": claim.lab_id,
+            "code": constraint_code,
+            "code_hash": code_hash,
+            "text_hash": text_hash,
+            "submission": claim.submission_id,
+        }
+
+    def judge(self, case: SemanticCase) -> Judgement:
+        with psycopg.connect(**self._conninfo, autocommit=True) as conn:
+            row = conn.execute(_REUSABLE, self._params).fetchone()
+        if row is None:
+            return self._inner.judge(case)
+        source, verdict, evidence, reason, cause = row
+        shown = f"reused the model verdict of submission {source} (same lab, constraint and code)"
+        result = RuleResult(
+            verdict,
+            tuple(Evidence(int(e["line"]), str(e["text"])) for e in evidence),
+            f"{shown}: {reason}" if reason else shown,
+            cause,
+        )
+        call: dict[str, object] = {
+            "called": False,
+            "decided_by": "model",
+            "outcome": "ok",
+            "reused_from": str(source),
+        }
+        return Judgement(result, call)
+
+
 @dataclass(frozen=True)
 class Finding:
     constraint_code: str
     judgement: Judgement
+    code_sha256: str = ""
+    constraint_text_sha256: str = ""
 
     @property
     def source(self) -> Source:
@@ -130,13 +203,29 @@ class CheckWorker:
                 "select code, text from lab_constraints where lab_id = %s order by ordinal, code",
                 (claim.lab_id,),
             ).fetchall()
+            students = conn.execute(
+                """
+                select count(*) from class_members m
+                join users u on u.id = m.user_id and u.role = 'STUDENT'
+                join labs l on l.class_id = m.class_id
+                where l.id = %s
+                """,
+                (claim.lab_id,),
+            ).fetchone()
         statement = str(lab[0]) if lab is not None else ""
+        cap = lab_cost_cap_usd(int(students[0]) if students else 0, len(constraints))
+        gate = DbGate(self._conninfo, claim.lab_id, cap)
         found: list[Finding] = []
+        code_hash = sha256_hex(claim.code)
         for code, text in constraints:
             # The pair label stays local; SemanticCase never carries the submission id.
             pair = Pair("submission", Constraint(str(code), str(text)), statement, claim.code)
             with trace_constraint(str(claim.submission_id), str(code)):
-                finding = Finding(str(code), decide(pair, self._judge))
+                text_hash = sha256_hex(str(text))
+                judge = _ReuseJudge(
+                    self._conninfo, self._judge, claim, str(code), code_hash, text_hash
+                )
+                finding = Finding(str(code), decide(pair, judge, gate=gate), code_hash, text_hash)
                 log_event(
                     "constraint_decided",
                     source=finding.source,
@@ -160,8 +249,9 @@ class CheckWorker:
                 conn.execute(
                     """
                     insert into findings (submission_id, constraint_code, verdict, source,
-                                          evidence, reason, unsure_cause, model_call_id)
-                    values (%s, %s, %s, %s, %s, %s, %s, %s)
+                                          evidence, reason, unsure_cause, model_call_id,
+                                          code_sha256, constraint_text_sha256)
+                    values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     on conflict (submission_id, constraint_code) do nothing
                     """,
                     (
@@ -173,6 +263,8 @@ class CheckWorker:
                         result.reason,
                         result.unsure_cause if result.verdict == "unsure" else None,
                         call_id,
+                        finding.code_sha256,
+                        finding.constraint_text_sha256,
                     ),
                 )
             conn.execute(

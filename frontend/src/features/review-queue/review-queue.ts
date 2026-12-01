@@ -86,12 +86,23 @@ export interface QueueRow {
   finding: ConstraintFinding & { verdict: Verdict };
 }
 
+/** Findings of counted submissions that the lab's cost cap left unreviewed by the model. */
+export function countCostCapped(items: readonly ReviewItem[]): number {
+  return items
+    .filter((item) => item.counted !== false)
+    .reduce(
+      (total, item) =>
+        total + item.constraints.filter((finding) => finding.unsureCause === 'cost_cap').length,
+      0,
+    );
+}
+
 export const UNSURE_CAUSE: Record<UnsureCause, string> = {
   model: 'Mô hình trả lời unsure',
   schema: 'Phản hồi sai schema',
   timeout: 'Hết thời gian chờ mô hình',
   evidence: 'Bằng chứng không khớp mã nguồn',
-  cost_cap: 'Chạm hạn mức chi phí',
+  cost_cap: 'Lab đã chạm hạn mức chi phí, chưa soát bằng model',
 };
 
 /**

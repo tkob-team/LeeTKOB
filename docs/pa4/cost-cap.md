@@ -1,0 +1,45 @@
+# Cost cap, verdict reuse and output limit (T91a)
+
+PA#4 rubric, section 3, G4: when a lab reaches its cost cap the remaining constraints are
+`unsure` and the TA sees why. Tests and the removal check: `docs/pa4/guardrail-tests.md`.
+
+## Cap
+
+- Worker: one cap per lab, `max(0.05, 2 × students of the class × constraints of the lab ×
+  0.0005)` USD (`checker/src/checker/cost_cap.py:lab_cost_cap_usd`). Students are the
+  `STUDENT` members of the lab's class. T91b can pass a per-lab override to the same function.
+- Spent: the sum of `estimated_cost_usd` over `checker_model_attempts` for the lab's
+  submissions, one row per attempt. An attempt with no price (a failed or timed-out call, or an
+  unknown model) counts as 0.0005 USD.
+- The check runs before every model call, retries and fallback models included. At the cap no
+  call starts and the pair is `unsure` with `unsure_cause = cost_cap`; the reason reads
+  `lab cost cap reached: <spent> / <cap> USD spent; not reviewed by the model`, which the TA
+  sees in the review queue. Ban-list constraints never use the model and are unaffected.
+- Workers that run in parallel each read the spend just before their own call, so a lab can
+  exceed the cap by the calls that were in flight at that moment (at most one per worker).
+- If `checker_model_attempts` cannot be read within 750 ms (a lock, an outage) the gate uses
+  what the current submission has spent itself, so grading is never blocked by telemetry.
+- CLI (`leetkob-check`): one cap per problem folder from `CHECK_COST_CAP_USD` (default 0.15),
+  counted in memory from the cost of each call; the call log shows `decided_by: cost_cap`.
+
+## Verdict reuse
+
+A later submission in the same lab gets the verdict and evidence of an earlier model finding
+without a model call when the constraint code, the constraint text (SHA-256) and the original
+submitted code (SHA-256, comments included) are all equal. Only findings with `source =
+'model'` qualify, so a timeout, a failed call or the cost cap is never copied. The reason
+names the source submission. The copy is made before the cost gate is asked, so a capped lab
+still reuses. Migration `V7__finding_reuse_hashes.sql` adds the two hash columns; findings
+written before it are never reused.
+
+## Output limit
+
+The real Gemini client sends `max_output_tokens = 1024` (`MAX_OUTPUT_TOKENS`). The largest
+answer measured was 154 tokens, thinking included; an answer cut by the limit is not valid
+JSON and becomes `unsure` (cause `schema`).
+
+## Review queue
+
+The cause `cost_cap` reads "Lab đã chạm hạn mức chi phí, chưa soát bằng model", and the top
+of the queue shows "N mục chưa soát vì hạn mức chi phí" when N > 0 (counted submissions on
+the loaded page).
