@@ -30,8 +30,12 @@ class ScriptedClient:
         self.text = text
         self.delay_s = delay_s
         self.prompts: list[str] = []
+        self.verifications: list[str] = []
 
     def generate(self, model: str, prompt: str, timeout_s: float) -> ModelReply:
+        if prompt.startswith("You verify one violation reported for a C++ lab submission."):
+            self.verifications.append(prompt)
+            return ModelReply('{"confirmed": true, "reason": "fake confirmation"}', "r", "v", 7, 3)
         self.prompts.append(prompt)
         if self.delay_s:
             time.sleep(self.delay_s)

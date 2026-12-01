@@ -53,8 +53,14 @@ class FakeClient:
     def __init__(self, script: list[ModelReply | Exception]) -> None:
         self.script = list(script)
         self.calls: list[tuple[str, str]] = []
+        self.verifications: list[str] = []
 
     def generate(self, model: str, prompt: str, timeout_s: float) -> ModelReply:
+        if prompt.startswith("You verify one violation reported for a C++ lab submission."):
+            self.verifications.append(prompt)  # the confirmation call is not part of the script
+            return ModelReply(
+                '{"confirmed": true, "reason": "fake confirmation"}', "resp-v", "v", 7, 3
+            )
         self.calls.append((model, prompt))
         step = self.script.pop(0)
         if isinstance(step, Exception):
