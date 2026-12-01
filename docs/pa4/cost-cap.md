@@ -22,6 +22,10 @@ PA#4 rubric, section 3, G4: when a lab reaches its cost cap the remaining constr
 - CLI (`leetkob-check`): one cap per problem folder from `CHECK_COST_CAP_USD` (default 0.15),
   counted in memory from the cost of each call; the call log shows `decided_by: cost_cap`.
 
+The verification call of a model violation (`docs/pa4/violation-verification.md`) is a call
+like any other: the gate is asked before it, and its attempt is a `checker_model_attempts`
+row of its own, so it counts in the spend. At the cap the violation is `unsure`.
+
 ## Verdict reuse
 
 A later submission in the same lab gets the verdict and evidence of an earlier model finding
