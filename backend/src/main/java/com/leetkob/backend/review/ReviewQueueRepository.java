@@ -129,6 +129,14 @@ class ReviewQueueRepository {
         .optional();
   }
 
+  /** The stored source of a submission of the lab, or empty if the lab has no such submission. */
+  Optional<String> sourceOf(UUID labId, UUID submissionId) {
+    return jdbc.sql("select code from submissions where id = ? and lab_id = ?")
+        .params(submissionId, labId)
+        .query(String.class)
+        .optional();
+  }
+
   Optional<Lab> labForTa(UUID labId, UUID taId) {
     return jdbc.sql(
             """

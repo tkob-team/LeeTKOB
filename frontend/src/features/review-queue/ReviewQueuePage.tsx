@@ -20,6 +20,7 @@ import {
 import { formatDateTime, labTitle, type Classroom, type LabDetail } from '../lab-authoring/lab-api';
 import { labPhase } from '../lab-authoring/lab-phase';
 import { taClassPath } from '../ta-classes/ta-classes-api';
+import { SourceViewer } from './SourceViewer';
 import {
   countPendingReviews,
   formatSubmittedAt,
@@ -688,6 +689,22 @@ function FindingPanel({
       ) : (
         <p className="lk-page__note">Không có dòng bằng chứng.</p>
       )}
+      <SourceViewer
+        labId={labId}
+        submissionId={row.item.submissionId}
+        label={label}
+        evidence={finding.evidence.map((line) => line.line)}
+        picked={Number.parseInt(evidenceLine, 10) || undefined}
+        onPick={
+          canReview && finalVerdict === 'violation'
+            ? (line, text) => {
+                setEvidenceLine(String(line));
+                setEvidenceText(text);
+                setEvidenceError(undefined);
+              }
+            : undefined
+        }
+      />
 
       {finding.review ? (
         <div className="lk-panel" aria-label="Quyết định đã lưu">
