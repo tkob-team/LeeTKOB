@@ -1,0 +1,1 @@
+VM, commit 8c98e27, 2026-12-02T04:37:13Z: docker compose -f deploy/docker-compose.yml --profile check run --rm --build sandbox-check → Tests run: 14, Failures: 0, Errors: 0, Skipped: 1, BUILD SUCCESS. Compile memory test: outcome PROGRAM_ERROR, verdict CE (no exit 137). deploy/check-security-headers.sh: PASS.
