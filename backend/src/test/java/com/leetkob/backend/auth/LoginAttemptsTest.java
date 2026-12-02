@@ -36,19 +36,40 @@ class LoginAttemptsTest {
   }
 
   @Test
-  void emailIsBlockedAfterFiveFailuresUntilTheWindowEnds() {
+  void pairIsBlockedAfterFiveFailuresUntilTheWindowEnds() {
     MovableClock clock = new MovableClock();
     LoginAttempts attempts = new LoginAttempts(clock);
     for (int i = 0; i < 5; i++) {
-      assertThat(attempts.retryAfter("a@b", "10.0.0." + i)).isEmpty();
-      attempts.failed("a@b", "10.0.0." + i);
+      assertThat(attempts.retryAfter("a@b", "10.0.0.1")).isEmpty();
+      attempts.failed("a@b", "10.0.0.1");
       clock.advance(Duration.ofMinutes(1));
     }
-    assertThat(attempts.retryAfter("a@b", "10.0.0.9")).contains(Duration.ofMinutes(10));
+    assertThat(attempts.retryAfter("a@b", "10.0.0.1")).contains(Duration.ofMinutes(10));
     clock.advance(Duration.ofMinutes(4));
-    assertThat(attempts.retryAfter("a@b", "10.0.0.9")).contains(Duration.ofMinutes(6));
+    assertThat(attempts.retryAfter("a@b", "10.0.0.1")).contains(Duration.ofMinutes(6));
     clock.advance(Duration.ofMinutes(6));
-    assertThat(attempts.retryAfter("a@b", "10.0.0.9")).isEmpty();
+    assertThat(attempts.retryAfter("a@b", "10.0.0.1")).isEmpty();
+  }
+
+  @Test
+  void aLockedPairDoesNotLockTheEmailForOtherAddressesOrTheAddressForOtherEmails() {
+    LoginAttempts attempts = new LoginAttempts(new MovableClock());
+    for (int i = 0; i < 5; i++) {
+      attempts.failed("a@b", "10.0.0.1");
+    }
+    assertThat(attempts.retryAfter("a@b", "10.0.0.1")).isPresent();
+    assertThat(attempts.retryAfter("a@b", "10.0.0.2")).isEmpty();
+    assertThat(attempts.retryAfter("c@d", "10.0.0.1")).isEmpty();
+  }
+
+  @Test
+  void failuresFromDifferentAddressesDoNotAddUpForOneEmail() {
+    LoginAttempts attempts = new LoginAttempts(new MovableClock());
+    for (int i = 0; i < 8; i++) {
+      attempts.failed("a@b", "10.0.0." + i);
+    }
+    assertThat(attempts.retryAfter("a@b", "10.0.0.1")).isEmpty();
+    assertThat(attempts.retryAfter("a@b", "10.0.0.99")).isEmpty();
   }
 
   @Test
@@ -62,17 +83,27 @@ class LoginAttemptsTest {
   }
 
   @Test
-  void successClearsTheEmailButNotTheAddress() {
+  void successClearsThePairButNotTheAddress() {
     LoginAttempts attempts = new LoginAttempts(new MovableClock());
     for (int i = 0; i < 4; i++) {
       attempts.failed("a@b", "10.0.0.1");
     }
-    attempts.succeeded("a@b");
+    attempts.succeeded("a@b", "10.0.0.1");
     attempts.failed("a@b", "10.0.0.1");
-    assertThat(attempts.retryAfter("a@b", "10.0.0.2")).isEmpty();
+    assertThat(attempts.retryAfter("a@b", "10.0.0.1")).isEmpty();
     for (int i = 0; i < 15; i++) {
       attempts.failed("x" + i + "@b", "10.0.0.1");
     }
+    assertThat(attempts.retryAfter("a@b", "10.0.0.1")).isPresent();
+  }
+
+  @Test
+  void aSuccessFromAnotherAddressKeepsThePairCount() {
+    LoginAttempts attempts = new LoginAttempts(new MovableClock());
+    for (int i = 0; i < 5; i++) {
+      attempts.failed("a@b", "10.0.0.1");
+    }
+    attempts.succeeded("a@b", "10.0.0.2");
     assertThat(attempts.retryAfter("a@b", "10.0.0.1")).isPresent();
   }
 }
