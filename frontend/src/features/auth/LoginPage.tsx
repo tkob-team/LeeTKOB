@@ -1,4 +1,4 @@
-import { useRef, useState, type SubmitEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
 import { ApiProblemError } from '../../api/client';
 import type { ProblemDetails } from '../../api/problem';
@@ -41,6 +41,14 @@ function formProblem(problem: ProblemDetails): ProblemDetails {
 /** Failed sign-ins after which both fields keep their values: 401, 429 and no connection (0). */
 const RETRY_STATUSES = new Set([0, 401, 429]);
 
+/** "12 phút 34 giây", "15 phút", "45 giây": a wait from a Retry-After header. */
+function formatWait(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  if (minutes === 0) return `${String(rest)} giây`;
+  return rest === 0 ? `${String(minutes)} phút` : `${String(minutes)} phút ${String(rest)} giây`;
+}
+
 /** Focuses the field with the caret after the last character, without selecting the text. */
 function focusAtEnd(input: HTMLInputElement | null) {
   if (!input) return;
@@ -63,6 +71,19 @@ export function LoginPage() {
   const [attempted, setAttempted] = useState(false);
   const [problem, setProblem] = useState<ProblemDetails | null>(null);
   const [pending, setPending] = useState(false);
+  // Seconds the server asked us to wait (429 + Retry-After); the button stays off until then.
+  const [lockedFor, setLockedFor] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (lockedFor === null) return;
+    const timer = setTimeout(() => {
+      setLockedFor(null);
+      setProblem(null);
+    }, lockedFor * 1000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [lockedFor]);
 
   if (session) {
     // Back to the page that sent the user here, if it belongs to their role.
@@ -106,6 +127,10 @@ export function LoginPage() {
       if (serverErrors.email || serverErrors.password) {
         setFieldErrors(serverErrors);
         (serverErrors.email ? emailInput : passwordInput).current?.focus();
+      } else if (failed.status === 429 && error.retryAfterSeconds) {
+        const shown = formProblem(failed);
+        setProblem({ ...shown, detail: `Thử lại sau ${formatWait(error.retryAfterSeconds)}.` });
+        setLockedFor(error.retryAfterSeconds);
       } else {
         setProblem(formProblem(failed));
       }
@@ -166,7 +191,12 @@ export function LoginPage() {
         </FormField>
         {problem ? <ProblemAlert problem={problem} /> : null}
         <div>
-          <Button type="submit" variant="primary" disabled={pending} aria-busy={pending}>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={pending || lockedFor !== null}
+            aria-busy={pending}
+          >
             {pending ? 'Đang đăng nhập…' : 'Đăng nhập'}
           </Button>
         </div>
