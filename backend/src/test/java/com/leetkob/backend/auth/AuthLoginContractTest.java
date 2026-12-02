@@ -250,11 +250,10 @@ class AuthLoginContractTest {
       request = request.header("X-Forwarded-For", forwardedFor);
     }
     return mvc.perform(
-        request
-            .with(r -> {
-              r.setRemoteAddr(address);
-              return r;
-            }));
+        request.with(r -> {
+          r.setRemoteAddr(address);
+          return r;
+        }));
   }
 
   private ResultActions send(String body, String contentType) throws Exception {
