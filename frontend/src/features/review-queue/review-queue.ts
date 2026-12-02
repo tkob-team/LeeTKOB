@@ -220,3 +220,10 @@ export function reasonText(finding: Pick<ConstraintFinding, 'source' | 'reason'>
   }
   return reason;
 }
+
+/** Response of GET /labs/{labId}/submissions/{submissionId}/source (docs/contract/get-submission-source.md). */
+export interface SubmissionSource {
+  language: string;
+  source: string;
+  lineCount: number;
+}

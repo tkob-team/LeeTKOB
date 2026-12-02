@@ -778,3 +778,29 @@ a.lk-btn {
 .lk-dialog__list {
   padding-left: var(--space-6);
 }
+
+/* Whole submission in the review panel: scrolls inside its own box; the line number can be a
+   button that picks that line as the evidence line. */
+.lk-source {
+  max-height: calc(var(--space-8) * 10);
+  overflow-y: auto;
+}
+.lk-ln--pick {
+  font: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.lk-ln--pick:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.lk-ln--pick:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.lk-line--picked {
+  box-shadow: inset var(--space-1) 0 0 var(--focus);
+}
