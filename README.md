@@ -355,6 +355,18 @@ instead of falling back to `index.html`. `sh deploy/check-dotfiles.sh` runs the 
 `nginx.conf` in the nginx image with a stub page and expects
 `PASS: dot paths get 404; client-side routes still get index.html`.
 
+nginx also sends three security headers on every answer, including 404 and 502
+(`deploy/security-headers.conf`): `Content-Security-Policy` (only `'self'` plus the Google Fonts
+stylesheet and font files the page links and the hash of the one inline theme script;
+`frame-ancestors 'none'`, no `'unsafe-inline'` or eval script),
+`X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin`.
+`sh deploy/check-security-headers.sh` runs the real `nginx.conf` and header file in the nginx image
+with a stub page, requests a route, the page, an asset, a 404 and a failing `/api/` request, and
+expects `PASS: every answer carries CSP, nosniff and Referrer-Policy exactly once`. By hand on a
+running stack: `curl -sI http://localhost/ | grep -i -E 'content-security|nosniff|referrer'`.
+Adding another script, font or API origin to the frontend means adding it to the policy in the
+same pull request; the browser console reports a blocked one as a CSP violation.
+
 ### 1. Set up the VM
 
 Ubuntu 24.04 LTS, at least 2 vCPU and 4 GB RAM, inbound TCP 22, 80 and 443 open (on AWS, in

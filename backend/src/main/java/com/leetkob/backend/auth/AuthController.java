@@ -71,6 +71,9 @@ class AuthController {
     checkContentType(request); // step 1
     Credentials credentials = credentials(request); // step 2
     String email = credentials.email().toLowerCase(Locale.ROOT);
+    // Behind the proxies this is the real client address (SERVER_FORWARD_HEADERS_STRATEGY=native
+    // in deploy/docker-compose.yml, trusted only from the private proxy network); a header sent
+    // by a client that did not come through them is ignored.
     String address = request.getRemoteAddr();
 
     Optional<Duration> wait = attempts.retryAfter(email, address); // step 3
@@ -88,7 +91,7 @@ class AuthController {
     }
 
     AuthRepository.Account user = account.get(); // step 5
-    attempts.succeeded(email);
+    attempts.succeeded(email, address);
     Map<String, Object> body = new LinkedHashMap<>();
     body.put("token", tokens.issue(user.id(), user.role()));
     body.put("role", user.role());

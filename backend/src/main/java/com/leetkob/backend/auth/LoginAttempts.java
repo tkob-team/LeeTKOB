@@ -9,22 +9,23 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Component;
 
 /**
- * In-memory failed sign-in counter per email and per client address
+ * In-memory failed sign-in counter per (email, client address) pair and per client address
  * (docs/contract/post-auth-login.md section 3). A window starts at the first counted failure and
- * lasts 15 minutes.
+ * lasts 15 minutes. The pair limit locks one person at one address; the address limit stops one
+ * address that tries many emails.
  */
 @Component
 class LoginAttempts {
 
   static final Duration WINDOW = Duration.ofMinutes(15);
-  static final int MAX_EMAIL_FAILURES = 5;
+  static final int MAX_PAIR_FAILURES = 5;
   static final int MAX_ADDRESS_FAILURES = 20;
   private static final int PRUNE_THRESHOLD = 10_000;
 
   private record Window(Instant start, int failures) {}
 
   private final Clock clock;
-  private final Map<String, Window> emails = new ConcurrentHashMap<>();
+  private final Map<String, Window> pairs = new ConcurrentHashMap<>();
   private final Map<String, Window> addresses = new ConcurrentHashMap<>();
 
   LoginAttempts(Clock clock) {
@@ -34,27 +35,32 @@ class LoginAttempts {
   /** Returns how long the caller must wait, or empty when the attempt may go ahead. */
   Optional<Duration> retryAfter(String email, String address) {
     Instant now = clock.instant();
-    Duration wait = max(wait(emails, email, MAX_EMAIL_FAILURES, now), Duration.ZERO);
+    Duration wait = max(wait(pairs, pair(email, address), MAX_PAIR_FAILURES, now), Duration.ZERO);
     wait = max(wait(addresses, address, MAX_ADDRESS_FAILURES, now), wait);
     return wait.isZero() ? Optional.empty() : Optional.of(wait);
   }
 
-  /** Counts one failed attempt for the email and the address. */
+  /** Counts one failed attempt for the pair and for the address. */
   void failed(String email, String address) {
     Instant now = clock.instant();
-    count(emails, email, now);
+    count(pairs, pair(email, address), now);
     count(addresses, address, now);
   }
 
-  /** Clears the email's failures after a successful sign-in; the address count is kept. */
-  void succeeded(String email) {
-    emails.remove(email);
+  /** Clears the pair's failures after a successful sign-in; the address count is kept. */
+  void succeeded(String email, String address) {
+    pairs.remove(pair(email, address));
   }
 
   /** Forgets every count. */
   void clear() {
-    emails.clear();
+    pairs.clear();
     addresses.clear();
+  }
+
+  /** The key of a pair; an address never contains a line feed, so the two parts cannot blur. */
+  private static String pair(String email, String address) {
+    return email + "\n" + address;
   }
 
   private static Duration wait(Map<String, Window> windows, String key, int max, Instant now) {

@@ -139,16 +139,48 @@ class AuthLoginContractTest {
   }
 
   @Test
-  void repeatedFailuresForAnEmailAreLimited() throws Exception {
+  void repeatedFailuresLockOnlyTheEmailAndAddressPair() throws Exception {
     for (int i = 0; i < 5; i++) {
-      login("ta01@truong.edu.vn", "wrong " + i, "10.0.0." + (i + 10))
-          .andExpect(status().isUnauthorized());
+      login("ta01@truong.edu.vn", "wrong " + i, "10.0.0.10").andExpect(status().isUnauthorized());
     }
-    login("ta01@truong.edu.vn", PASSWORD, "10.0.0.99")
+    login("ta01@truong.edu.vn", PASSWORD, "10.0.0.10")
         .andExpect(status().isTooManyRequests())
         .andExpect(header().exists("Retry-After"))
         .andExpect(jsonPath("$.type").value("urn:leetkob:problem:too-many-attempts"));
-    login("sv01@truong.edu.vn", PASSWORD, "10.0.0.99").andExpect(status().isOk());
+    // The same person from another address, and another account from the locked address.
+    login("ta01@truong.edu.vn", PASSWORD, "10.0.0.11").andExpect(status().isOk());
+    login("sv01@truong.edu.vn", PASSWORD, "10.0.0.10").andExpect(status().isOk());
+  }
+
+  @Test
+  void failuresFromManyAddressesDoNotLockTheEmail() throws Exception {
+    for (int i = 0; i < 8; i++) {
+      login("ta01@truong.edu.vn", "wrong " + i, "10.0.1." + i).andExpect(status().isUnauthorized());
+    }
+    login("ta01@truong.edu.vn", PASSWORD, "10.0.1.200").andExpect(status().isOk());
+  }
+
+  @Test
+  void successfulLoginClearsOnlyThePairCount() throws Exception {
+    for (int i = 0; i < 4; i++) {
+      login("ta01@truong.edu.vn", "wrong " + i, "10.0.0.10").andExpect(status().isUnauthorized());
+    }
+    login("ta01@truong.edu.vn", PASSWORD, "10.0.0.10").andExpect(status().isOk());
+    for (int i = 0; i < 4; i++) {
+      login("ta01@truong.edu.vn", "wrong " + i, "10.0.0.10").andExpect(status().isUnauthorized());
+    }
+    login("ta01@truong.edu.vn", PASSWORD, "10.0.0.10").andExpect(status().isOk());
+  }
+
+  @Test
+  void forwardedForHeaderFromTheClientDoesNotChangeTheCountedAddress() throws Exception {
+    // MockMvc has no proxy in front: only the TCP peer counts (docs/contract section 3).
+    for (int i = 0; i < 5; i++) {
+      login("ta01@truong.edu.vn", "wrong " + i, "10.0.0.10", "203.0.113." + i)
+          .andExpect(status().isUnauthorized());
+    }
+    login("ta01@truong.edu.vn", PASSWORD, "10.0.0.10", "203.0.113.200")
+        .andExpect(status().isTooManyRequests());
   }
 
   @Test
@@ -207,15 +239,21 @@ class AuthLoginContractTest {
   }
 
   private ResultActions login(String email, String password, String address) throws Exception {
+    return login(email, password, address, null);
+  }
+
+  private ResultActions login(String email, String password, String address, String forwardedFor)
+      throws Exception {
     String body = json.writeValueAsString(Map.of("email", email, "password", password));
+    var request = post(PATH).contentType(MediaType.APPLICATION_JSON).content(body);
+    if (forwardedFor != null) {
+      request = request.header("X-Forwarded-For", forwardedFor);
+    }
     return mvc.perform(
-        post(PATH)
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(body)
-            .with(request -> {
-              request.setRemoteAddr(address);
-              return request;
-            }));
+        request.with(r -> {
+          r.setRemoteAddr(address);
+          return r;
+        }));
   }
 
   private ResultActions send(String body, String contentType) throws Exception {

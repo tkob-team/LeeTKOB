@@ -64,12 +64,15 @@ export async function apiLogin(
       });
     }
     if (type === 'urn:leetkob:problem:too-many-attempts') {
-      throw new ApiProblemError({
-        type,
-        title: 'Thử sai quá nhiều lần',
-        status,
-        detail: 'Tạm khoá đăng nhập. Đợi khoảng 15 phút rồi thử lại.',
-      });
+      throw new ApiProblemError(
+        {
+          type,
+          title: 'Thử sai quá nhiều lần',
+          status,
+          detail: 'Tạm khoá đăng nhập. Đợi khoảng 15 phút rồi thử lại.',
+        },
+        error.retryAfterSeconds,
+      );
     }
     throw error;
   }

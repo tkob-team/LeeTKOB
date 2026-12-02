@@ -61,6 +61,20 @@ describe('apiLogin', () => {
     });
   });
 
+  it('keeps the Retry-After seconds of the attempt limit', async () => {
+    const limited = client(() =>
+      Promise.reject(
+        new ApiProblemError(
+          { type: 'urn:leetkob:problem:too-many-attempts', title: 'x', status: 429 },
+          754,
+        ),
+      ),
+    );
+    await expect(apiLogin({ email: 'a@b', password: 'x' }, limited.client)).rejects.toMatchObject({
+      retryAfterSeconds: 754,
+    });
+  });
+
   it('signs an admin account in with the admin role (admin screens, feat/admin-ui)', async () => {
     const { client: c } = client(() =>
       Promise.resolve({ token: 't', role: 'ADMIN', displayName: null }),
