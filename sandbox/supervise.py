@@ -13,6 +13,7 @@ import time
 CGROUP = Path("/sys/fs/cgroup")
 PROGRAM = "/work/program"
 CPU, WALL, MEMORY, PROGRAM_ERROR, INFRASTRUCTURE = 10, 11, 12, 13, 125
+PR_SET_DUMPABLE = 4
 
 
 def counter(file: str, key: str) -> int:
@@ -24,19 +25,34 @@ def counter(file: str, key: str) -> int:
     raise OSError(f"Missing cgroup counter: {key}")
 
 
+def prefer_workload_for_oom() -> None:
+    # This trusted hook runs before the compiler or program starts. The child inherits
+    # nondumpability and a root-owned proc entry. The supervisor stays nondumpable.
+    libc = ctypes.CDLL(None)
+    if libc.prctl(PR_SET_DUMPABLE, 1, 0, 0, 0) != 0:
+        return
+    try:
+        Path("/proc/self/oom_score_adj").write_text("1000", encoding="ascii")
+    except OSError:
+        # Some runtimes restrict proc writes. Docker-side compile handling covers exit 137.
+        pass
+    finally:
+        libc.prctl(PR_SET_DUMPABLE, 0, 0, 0, 0)
+
+
 def execute(command: list[str], env: dict[str, str], cpu_ms: int, wall_ms: int) -> int:
     if (CGROUP / "memory.swap.max").read_text(encoding="ascii").strip() != "0":
         return INFRASTRUCTURE
     # Only the ancestor PID namespace can forcibly signal this namespace's PID 1.
     # Also deny the child access to the supervisor through ptrace or /proc/1/fd.
-    if ctypes.CDLL(None).prctl(4, 0, 0, 0, 0) != 0:  # PR_SET_DUMPABLE
+    if ctypes.CDLL(None).prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) != 0:
         return INFRASTRUCTURE
     signal.signal(signal.SIGINT, signal.SIG_IGN)
 
     start_cpu = counter("cpu.stat", "usage_usec")
     start_oom = counter("memory.events", "oom_kill")
     deadline = time.monotonic() + wall_ms / 1000
-    child = subprocess.Popen(command, env=env)
+    child = subprocess.Popen(command, env=env, preexec_fn=prefer_workload_for_oom)
     while True:
         exit_code = child.poll()
         if counter("memory.events", "oom_kill") > start_oom:

@@ -918,6 +918,15 @@
 - Rejected: Treating an unmounted host file as evidence of a compiler access decision, and using a costly compile fixture when the test can lower the memory budget.
 - Validation: The two new Docker tests passed locally. The compile diagnostic test covers the output boundary. Dedicated A3 file and device checks remain open.
 
+## 2026-12-02 - T131: compile memory exit on main (B, Hoa)
+
+- Tool: OpenAI Codex, using the mattpocock-skills diagnosing-bugs workflow.
+- Task: Restore sandbox CI after a capped compile returned exit code 137 on main.
+- Kept: Compile and run budgets, the nondumpable supervisor, and infrastructure retries for run-phase and setup errors.
+- Changed: Prefer the workload child for a cgroup OOM kill in both phases. Classify exit 137 as a memory failure in compile so the judge saves CE. Remove the temporary sandbox warning from the PA4 eval section.
+- Rejected: Writing the score while the child inherits the supervisor's nondumpable state, which leaves its proc entry root-owned. Reverting the sandbox tests would remove coverage while leaving the compile failure path open.
+- Validation: The exit-code regression failed before the fix and passed after it. A non-root Docker probe confirmed score 1000 in the workload child and unchanged score and dumpability in the parent. The first PR CI passed the compile regression and exposed the same supervisor loss in the run-memory test, so the pre-exec hook now covers both phases.
+
 ## 2026-12-01 — T116: checker image runs the real model for a held-out run (A, Hiep)
 
 - Tool: Claude Code (Claude Opus 5.5). `.env` and `marking.env` were not read or printed; the key (Google project `leetkob-pa4-marking`, created by Hiep) reached only the checker container through `--env-file marking.env`. Docker commands, `git fetch` and real model calls were requested by Hiep for this task. No push.

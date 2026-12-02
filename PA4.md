@@ -80,10 +80,7 @@ Three repeated runs in CI, same commit. Commit `76bfce2703573c93106036dc6b8692e1
 of #89, `main`); started one after the other with `gh workflow run ci.yml --ref main`, each only
 after the previous run had finished and no other run was active. They are `workflow_dispatch` runs,
 so they used the key `GEMINI_API_KEY_RELEASE`, `--no-fallback`, model `gemini-3.5-flash-lite`. The
-`eval` check was green in all three. (The workflow as a whole shows red in all three because the
-`sandbox` job fails on `main`: `DockerSandboxTest.compileBudgetExhaustionReturnsResourceOutcomeAnd
-WorkerGradesNextValidSubmission` gets exit code 137. That test came with #88 and is not part of the
-eval gate.) Artifacts: `eval-gate` of each run.
+`eval` check was green in all three. See the `eval-gate` artifact of each run.
 
 | Run | Commit | `eval/dev` wrongful / recall / unsure | `eval/own` wrongful / recall / unsure | Time dev + own | Model calls | Estimated cost |
 | --- | --- | --- | --- | --- | --- | --- |
