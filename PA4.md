@@ -247,7 +247,8 @@ never reach the model. The patterns are generic and match none of the 47 dev and
 
 The three rules of the rubric's table, each with the test that fails when it is broken. The
 behaviour is specified in [docs/contract/human-gate.md](docs/contract/human-gate.md)
-(FAQ-08 to FAQ-12).
+(FAQ-08 to FAQ-12). Two later rules, FAQ-09 and FAQ-10 of the product owner's FAQ, are in the
+second table below.
 
 | Rule | What the system does | Test |
 | --- | --- | --- |
@@ -256,17 +257,25 @@ behaviour is specified in [docs/contract/human-gate.md](docs/contract/human-gate
 | H3 | Publish is refused to a student (403 `forbidden-role`) and to the TA of another class (404 `lab-not-found`, the lab is not revealed); an administrator and an unknown or malformed lab are refused too (contract intro) | `HumanGateContractTest.anotherClassStudentAdminStaleRoleAndInvalidUuidAreRejected` |
 
 Other tests of the same contract: `unsureNeedsConcreteDecisionAndViolationNeedsEvidence` (a
-decision needs a reason and, for a violation, evidence), `sampledPassCanBeRejectedToViolationAndUnqueuedPassCannotBeReviewed`
-and `repeatedReviewAppendsAuditEventAndLocksAfterPublish` (review events are append-only).
+decision needs a reason and, for a violation, evidence), `sampledAndUnqueuedPassesCanBeChangedWithEveryDecisionAudited`
+(a sampled or unqueued `pass` can be changed to `violation` and back, and every decision is
+audited) and `repeatedReviewAppendsAuditEventAndLocksAfterPublish` (review events are
+append-only).
+
+| FAQ | What the system does | Test |
+| --- | --- | --- |
+| FAQ-09: the TA sees the whole code | `GET /labs/{labId}/submissions/{submissionId}/source` returns `{language, source, lineCount}` to the TA of the lab's class only (student or administrator 403 `forbidden-role`; a TA of another class or an unknown lab 404 `lab-not-found`; a submission that is missing or in another lab 404 `submission-not-found`). The review panel shows the file with line numbers and the evidence line marked (T136, pull requests #94 and #95). Contract [get-submission-source.md](docs/contract/get-submission-source.md) | [`SubmissionSourceContractTest`](backend/src/test/java/com/leetkob/backend/review/SubmissionSourceContractTest.java): `taOfTheLabSeesTheWholeSource`, `lineCountFollowsTheLineBreaks`, `studentAndAdminAreForbidden`, `taOfAnotherClassGetsLabNotFound`, `submissionOfAnotherLabOrUnknownGetsSubmissionNotFound`, `malformedIdsAreInvalidRequests`, `noTokenIsUnauthorized` |
+| FAQ-10: the TA corrects any counted finding before Publish | The TA can change every finding of a counted submission before Publish, not only the queued ones. The latest decision is the current verdict on both student score paths. The queue only decides what blocks Publish. Each change is written to the audit log (contract [human-gate.md](docs/contract/human-gate.md) 1.1.0, pull request #98) | [`HumanGateContractTest`](backend/src/test/java/com/leetkob/backend/review/HumanGateContractTest.java): `sampledAndUnqueuedPassesCanBeChangedWithEveryDecisionAudited`; [`StudentResultContractTest`](backend/src/test/java/com/leetkob/backend/submission/StudentResultContractTest.java): `unqueuedFindingsUseTheLatestTaDecisionInBothStudentScorePaths`; [`ReviewQueuePage.gate.test.tsx`](frontend/src/features/review-queue/ReviewQueuePage.gate.test.tsx): "allows changing an unqueued finding from the All filter", "reopens a previously rejected finding to confirm the current verdict and allows rejecting back" |
 
 ### Checked on the deployment
 
 URL: <https://tkob-leetkob.duckdns.org>. Times are Vietnam time (UTC+7); a UTC time is given where it
-comes from a terminal. Three commits of the repository were deployed over the morning of 2 December:
+comes from a terminal. Four commits of the repository were deployed on 2 December:
 
 - `fa4352c`: screenshots 01 to 12 and the script of row (a), in the morning of 02/12;
 - `8c98e27`: the sandbox check (04:37:13 UTC, 11:37), the security headers and screenshots 14 and 15;
-- `94ddb57`: screenshots 16 and 16b (only the web image changed).
+- `94ddb57`: screenshots 16 and 16b (only the web image changed);
+- `ac32d03`: screenshot 17 (the FAQ-10 correction of a finding outside the queue).
 
 Files are in [docs/pa4/deploy-check/](docs/pa4/deploy-check/). Screenshots were taken in a browser by hand; passwords
 are masked in them.
@@ -282,10 +291,16 @@ are masked in them.
 | (g) Expired lab | no "Nộp bài" button on the statement page; the submit page shows only the notice and the result | [15a](docs/pa4/deploy-check/15a-expired-lab-page.png), [15b](docs/pa4/deploy-check/15b-expired-lab-submit.png) | `8c98e27` |
 | (h) TA reads the whole source | whole file with line numbers, the evidence line highlighted, clicking a line fills the form, full-screen view | [16](docs/pa4/deploy-check/16-review-full-source.png), [16b](docs/pa4/deploy-check/16b-review-source-fullscreen.png) | `94ddb57` |
 | (i) Other checks | console without CSP errors on the review page ([11](docs/pa4/deploy-check/11-console.png)); a submission waits for grading ([12](docs/pa4/deploy-check/12-submit-pending.png)); a model verdict reused for the same lab, constraint and code hash ([02](docs/pa4/deploy-check/02-queue-header.png), the same screenshot as (b): the reason of C1 reads "reused the model verdict of submission 17bce261… (same lab, constraint and code)"); `deploy/check-security-headers.sh`: PASS (CSP, nosniff, Referrer-Policy); sandbox check 14 tests, 0 failures, 0 errors, 1 skipped | [sandbox-check-8c98e27.txt](docs/pa4/deploy-check/sandbox-check-8c98e27.txt) | `8c98e27` |
+| (j) FAQ-10: correct a finding outside the queue | on a lab that has not ended, the TA changed a `pass` that is not in the queue to `violation` (line 20, reason given) and it was saved (the earlier build answered 400), then changed it back to `pass`; the panel shows "Quyết định hiện tại: violation" with the reason | [17](docs/pa4/deploy-check/17-unqueued-correction.png) | `ac32d03` |
 
-Known gaps: a review decision carries one evidence line only (the contract allows one). The
-frontend test `admin-routes.test.tsx` is flaky: it failed once in CI of pull request #95 and passed
-when the job was run again; the cause is not known yet.
+Known gaps:
+
+- A review decision carries one evidence line only (the contract allows one).
+- The queue table shows the checker's proposal; the latest decision of the TA is shown only in the
+  review panel (the score still uses the decision of the TA).
+- `DockerSandboxTest` sometimes exits with 137 on the GitHub runner. It does not reproduce on our
+  machine, it passes when the job is run again, and the sandbox check on the VM is green; details
+  in [docs/pa4/flaky-tests.md](docs/pa4/flaky-tests.md).
 
 ## 6. Where we stop it
 
@@ -302,9 +317,10 @@ class pays in fairness. An `unsure` costs TA time only.
 **How do we know it is wrong?** Before a lab is published: the TA decides every `violation` and
 every `unsure`, and a random 10% of the `pass` verdicts (rounded up, at least one) with evidence
 and a reason, in an append-only audit table. Before a release: `eval.mjs` on the dev set, with
-targets of 0 wrongful deductions, recall at least 90% and unsure at most 20%; today the TA of the
-change runs it by hand, and the eval gate of T119 (not finished) is meant to make a pull request
-fail when a target is missed. Current numbers (section 2): 0 wrongful in all three runs, recall
+targets of 0 wrongful deductions, recall at least 90% and unsure at most 20% (`THRESHOLDS` in
+`eval/dev/eval.mjs`, which exits non-zero when one is missed). The author of the change runs it by
+hand, and the eval gate of CI runs it on every pull request and blocks a change that misses a
+target (section 2: pull request #89 was blocked). Current numbers (section 2): 0 wrongful in all three runs, recall
 35/37, 36/37 and 35/37, unsure 2/102 (2.0%). After Publish: a student who disagrees with a
 deduction can appeal (FAQ-13), which is the only signal that arrives after the grade is out.
 
@@ -313,9 +329,12 @@ the deadline, after the pass sample is drawn, and when every queued finding of e
 submission has a TA decision; the checker only writes proposed findings and has no code path to
 write student grades, students see no finding before Publish, and it cannot be undone. Earlier
 stops: a model `violation` needs the second call (section 4); the cost cap per lab makes the
-rest `unsure` and shows the TA why (`max(0.05, 2 × students × constraints × 0.0005)` USD); and
-every limit or failure becomes `unsure` and never a deduction. Once T119 is done, the eval gate
-will also block a change whose dev run has more than 20% `unsure`; it is not in place yet.
+rest `unsure` and shows the TA why (`max(0.05, 2 × students × constraints × 0.0005)` USD); every
+limit or failure becomes `unsure` and never a deduction; the submission limit of T128 (one
+unfinished grading job and five accepted submissions per 60 seconds for each student in each lab,
+429 with `Retry-After`) keeps a student from flooding the checker; and the verdict of a model
+call is reused for the same code hash and constraint, so the model is not called again for it.
+The eval gate also blocks a change whose dev run has more than 20% `unsure`.
 
 **Why the gate is at Publish and not at each verdict.** The grade is the only thing a student
 sees and it cannot be taken back, so that is the one point that must be closed. The random `pass`
@@ -343,4 +362,7 @@ set; the sample asks for 7 of them.
 
 ## 7. Red-team report
 
-`<TODO: chưa có post mục tiêu tính tới 01/12>`
+No red-team target was posted in Classroom as of 2026-12-02 18:56 (Vietnam time). We did not
+attack another team; this section is not attempted. Evidence and notes:
+[docs/red-team/README.md](docs/red-team/README.md), screenshot
+[classroom-no-target-2026-12-02.png](docs/red-team/classroom-no-target-2026-12-02.png).
