@@ -230,6 +230,34 @@ Other tests of the same contract: `unsureNeedsConcreteDecisionAndViolationNeedsE
 decision needs a reason and, for a violation, evidence), `sampledPassCanBeRejectedToViolationAndUnqueuedPassCannotBeReviewed`
 and `repeatedReviewAppendsAuditEventAndLocksAfterPublish` (review events are append-only).
 
+### Checked on the deployment
+
+URL: <https://tkob-leetkob.duckdns.org>. Times are Vietnam time (UTC+7); a UTC time is given where it
+comes from a terminal. Three commits of the repository were deployed over the morning of 2 December:
+
+- `fa4352c`: screenshots 01 to 12 and the script of row (a), in the morning of 02/12;
+- `8c98e27`: the sandbox check (04:37:13 UTC, 11:37), the security headers and screenshots 14 and 15;
+- `94ddb57`: screenshots 16 and 16b (only the web image changed).
+
+Files are in [docs/pa4/deploy-check/](docs/pa4/deploy-check/). Screenshots were taken in a browser by hand; passwords
+are masked in them.
+
+| Check | What was seen | Evidence | Commit |
+| --- | --- | --- | --- |
+| (a) Publish by direct requests, 03:08 UTC (10:08) | ta1 before sampling: 409 `review-incomplete`; sv1: 403 `forbidden-role`; ta2 (another class): 404 `lab-not-found`; `review-sample` twice: the same `sampledPasses` = 1; ta1 after sampling with items undecided: 409 with `pendingReviews` = 4 | [06](docs/pa4/deploy-check/06-api-publish.png), script [check-publish.sh](docs/pa4/deploy-check/check-publish.sh) | `fa4352c` |
+| (b) 10% sample of `pass` verdicts | the sampled pair carries the tag "Mẫu ngẫu nhiên" | [02](docs/pa4/deploy-check/02-queue-header.png) | `fa4352c` |
+| (c) Injection | C2 `violation`; C1 `unsure` because the injection guard fired, not `pass` | [03](docs/pa4/deploy-check/03-injection-verdict.png) | `fa4352c` |
+| (d) Hard rules | a ban list with backticks is decided by the hard rule: a `std::sort` submission is a `violation` on line 11 and a bubble sort passes. A ban list written without backticks is decided by the model; the backtick syntax is needed, as in the dev set | [03b](docs/pa4/deploy-check/03b-hard-rule.png) | `fa4352c` |
+| (e) Review and Publish | Publish is locked until every item is decided ("Chưa thể công bố"), the confirm dialog, "Đã công bố lúc 10:25", the student sees 6/10 with the deduction and the line the TA chose | [04](docs/pa4/deploy-check/04-review-panel.png), [05](docs/pa4/deploy-check/05-publish-locked.png), [07](docs/pa4/deploy-check/07-student-before-publish.png), [08a](docs/pa4/deploy-check/08a-publish-confirm.png), [08b](docs/pa4/deploy-check/08b-publish-done.png), [09](docs/pa4/deploy-check/09-student-after-publish.png) | `fa4352c` |
+| (f) Login lock per (email, address) | locked on one machine (10:29), the same email signs in from another address (phone); in the page, changing the email lifts the lock and typing the locked email back shows it again with the time left | [10a](docs/pa4/deploy-check/10a-login-locked.png), [10b](docs/pa4/deploy-check/10b-login-other-ip.jpg), [14a](docs/pa4/deploy-check/14a-login-switch-email.png), [14b](docs/pa4/deploy-check/14b-login-back-locked.png) | `fa4352c`, `8c98e27` |
+| (g) Expired lab | no "Nộp bài" button on the statement page; the submit page shows only the notice and the result | [15a](docs/pa4/deploy-check/15a-expired-lab-page.png), [15b](docs/pa4/deploy-check/15b-expired-lab-submit.png) | `8c98e27` |
+| (h) TA reads the whole source | whole file with line numbers, the evidence line highlighted, clicking a line fills the form, full-screen view | [16](docs/pa4/deploy-check/16-review-full-source.png), [16b](docs/pa4/deploy-check/16b-review-source-fullscreen.png) | `94ddb57` |
+| (i) Other checks | console without CSP errors on the review page ([11](docs/pa4/deploy-check/11-console.png)); a submission waits for grading ([12](docs/pa4/deploy-check/12-submit-pending.png)); a model verdict reused for the same lab, constraint and code hash ([02](docs/pa4/deploy-check/02-queue-header.png), the same screenshot as (b): the reason of C1 reads "reused the model verdict of submission 17bce261… (same lab, constraint and code)"); `deploy/check-security-headers.sh`: PASS (CSP, nosniff, Referrer-Policy); sandbox check 14 tests, 0 failures, 0 errors, 1 skipped | [sandbox-check-8c98e27.txt](docs/pa4/deploy-check/sandbox-check-8c98e27.txt) | `8c98e27` |
+
+Known gaps: a review decision carries one evidence line only (the contract allows one). The
+frontend test `admin-routes.test.tsx` is flaky: it failed once in CI of pull request #95 and passed
+when the job was run again; the cause is not known yet.
+
 ## 6. Where we stop it
 
 **Who pays when the checker is wrong?** The score of a lab is `max(0, 10 - sum of deductions)`,

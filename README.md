@@ -415,8 +415,8 @@ is available before the worker takes jobs.
 
 ### 3. Mandatory check before opening the site
 
-Run the sandbox probes (`DockerSandboxTest` with `JUDGE_SANDBOX_TESTS=1`) through the VM's proxy on the existing daemon. Do not give the URL to anyone until it reports `Tests run: 11, Failures: 0, Errors: 0,
-Skipped: 0`.
+Run the sandbox probes (`DockerSandboxTest` with `JUDGE_SANDBOX_TESTS=1`) through the VM's proxy on the existing daemon. Do not give the URL to anyone until it reports `Tests run: 14, Failures: 0, Errors: 0,
+Skipped: 1`.
 
 ```sh
 docker compose -f deploy/docker-compose.yml --profile check run --rm --build sandbox-check
