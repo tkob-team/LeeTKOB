@@ -235,7 +235,7 @@ and `repeatedReviewAppendsAuditEventAndLocksAfterPublish` (review events are app
 URL: <https://tkob-leetkob.duckdns.org>. Times are Vietnam time (UTC+7); a UTC time is given where it
 comes from a terminal. Three commits of the repository were deployed over the morning of 2 December:
 
-- `fa4352c`: screenshots 01 to 13 and the script of row (a), in the morning of 02/12;
+- `fa4352c`: screenshots 01 to 12 and the script of row (a), in the morning of 02/12;
 - `8c98e27`: the sandbox check (04:37:13 UTC, 11:37), the security headers and screenshots 14 and 15;
 - `94ddb57`: screenshots 16 and 16b (only the web image changed).
 
@@ -252,7 +252,7 @@ are masked in them.
 | (f) Login lock per (email, address) | locked on one machine (10:29), the same email signs in from another address (phone); in the page, changing the email lifts the lock and typing the locked email back shows it again with the time left | [10a](docs/pa4/deploy-check/10a-login-locked.png), [10b](docs/pa4/deploy-check/10b-login-other-ip.jpg), [14a](docs/pa4/deploy-check/14a-login-switch-email.png), [14b](docs/pa4/deploy-check/14b-login-back-locked.png) | `fa4352c`, `8c98e27` |
 | (g) Expired lab | no "Nộp bài" button on the statement page; the submit page shows only the notice and the result | [15a](docs/pa4/deploy-check/15a-expired-lab-page.png), [15b](docs/pa4/deploy-check/15b-expired-lab-submit.png) | `8c98e27` |
 | (h) TA reads the whole source | whole file with line numbers, the evidence line highlighted, clicking a line fills the form, full-screen view | [16](docs/pa4/deploy-check/16-review-full-source.png), [16b](docs/pa4/deploy-check/16b-review-source-fullscreen.png) | `94ddb57` |
-| (i) Other checks | console without CSP errors on the review page ([11](docs/pa4/deploy-check/11-console.png)); a submission waits for grading ([12](docs/pa4/deploy-check/12-submit-pending.png)); a model verdict reused for the same lab, constraint and code hash ([13](docs/pa4/deploy-check/13-verdict-reuse.png)); `deploy/check-security-headers.sh`: PASS (CSP, nosniff, Referrer-Policy); sandbox check 14 tests, 0 failures, 0 errors, 1 skipped | [sandbox-check-8c98e27.txt](docs/pa4/deploy-check/sandbox-check-8c98e27.txt) | `8c98e27` |
+| (i) Other checks | console without CSP errors on the review page ([11](docs/pa4/deploy-check/11-console.png)); a submission waits for grading ([12](docs/pa4/deploy-check/12-submit-pending.png)); a model verdict reused for the same lab, constraint and code hash ([02](docs/pa4/deploy-check/02-queue-header.png), the same screenshot as (b): the reason of C1 reads "reused the model verdict of submission 17bce261… (same lab, constraint and code)"); `deploy/check-security-headers.sh`: PASS (CSP, nosniff, Referrer-Policy); sandbox check 14 tests, 0 failures, 0 errors, 1 skipped | [sandbox-check-8c98e27.txt](docs/pa4/deploy-check/sandbox-check-8c98e27.txt) | `8c98e27` |
 
 Known gaps: a review decision carries one evidence line only (the contract allows one). The
 frontend test `admin-routes.test.tsx` is flaky: it failed once in CI of pull request #95 and passed

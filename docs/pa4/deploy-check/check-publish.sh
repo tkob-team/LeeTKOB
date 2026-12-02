@@ -1,60 +1,25 @@
 #!/usr/bin/env bash
-# Usage: bash docs/pa4/deploy-check/check-publish.sh   (BASE, LAB and AFTER_PUBLISH can be set in the environment)
-# Checks the rules of POST /labs/{labId}/publish and POST /labs/{labId}/review-sample on a running
-# deployment, with direct requests (docs/contract/human-gate.md). It asks for the token of ta1 and
-# the passwords of sv1 and ta2 with `read -s` (nothing is echoed, stored or put in a command line),
-# and prints the status and body of each call with the UTC time. Needs curl and python3.
-#   1. ta1 publishes before sampling                       -> 409 review-incomplete
-#   2. sv1 publishes                                       -> 403 forbidden-role
-#   3. ta2 (TA of another class) publishes                 -> 404 lab-not-found
-#   4. ta1 samples twice                                   -> 200 both times, same sampledPasses
-#   5. ta1 publishes with undecided findings               -> 409 review-incomplete + pendingReviews
-#   6. only with AFTER_PUBLISH=1, after every finding was decided and the lab published in the UI:
-#      ta1 publishes again                                 -> 200, the same publishedAt
-set -u
-
-BASE=${BASE:-https://tkob-leetkob.duckdns.org/api}
-LAB=${LAB:-1133ae71-ebda-44e5-8561-6cec4d75fe6f}
-
-read -rsp "Token ta1: " TA1_TOKEN; echo
-read -rsp "Mật khẩu sv1@leetkob.test: " SV1_PASSWORD; echo
-read -rsp "Mật khẩu ta2@leetkob.test: " TA2_PASSWORD; echo
-
-stamp() { date -u +%H:%M:%S; }
-
-# Token of a seed account; the password goes to curl on stdin, never in an argument.
-login() { # email password
-  EMAIL=$1 PASSWORD=$2 python3 -c 'import json,os,sys; sys.stdout.write(json.dumps({"email": os.environ["EMAIL"], "password": os.environ["PASSWORD"]}))' |
-    curl -s -X POST -H 'Content-Type: application/json' --data-binary @- "$BASE/auth/login" |
-    python3 -c 'import json,sys; print(json.load(sys.stdin).get("token", ""))'
+# Chạy trên máy có curl; nhập token ta1, mật khẩu sv1, ta2 khi được hỏi; đã chạy 2026-12-02 03:08 UTC trên fa4352c.
+BASE=https://tkob-leetkob.duckdns.org/api
+LAB=1133ae71-ebda-44e5-8561-6cec4d75fe6f
+read -rs -p "Token ta1: " TA1; echo
+login() {  # $1 = email; hỏi mật khẩu, in ra token
+  read -rs -p "Mật khẩu $1: " P; echo >&2
+  curl -s -X POST "$BASE/auth/login" -H 'Content-Type: application/json' \
+    -d "{\"email\":\"$1\",\"password\":\"$P\"}" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p'
+  unset P
 }
-
-call() { # title, token, method, path
-  echo "== $1  ($(stamp))"
-  local out
-  out=$(curl -s -w '\n%{http_code}' -X "$3" -H "Authorization: Bearer $2" "$BASE$4")
-  echo "HTTP ${out##*$'\n'}"
-  echo "${out%$'\n'*}"
-  echo
-  LAST_BODY=${out%$'\n'*}
-}
-
-SV1_TOKEN=$(login sv1@leetkob.test "$SV1_PASSWORD")
-TA2_TOKEN=$(login ta2@leetkob.test "$TA2_PASSWORD")
-unset SV1_PASSWORD TA2_PASSWORD
-
-call "1) ta1 publish before sampling / with undecided items (expect 409)" "$TA1_TOKEN" POST "/labs/$LAB/publish"
-call "2) sv1 publish (expect 403)" "$SV1_TOKEN" POST "/labs/$LAB/publish"
-call "3) ta2, a TA of another class, publish (expect 404)" "$TA2_TOKEN" POST "/labs/$LAB/publish"
-
-call "4a) ta1 review-sample, first time" "$TA1_TOKEN" POST "/labs/$LAB/review-sample"
-first=$LAST_BODY
-call "4b) ta1 review-sample, second time (expect the same sample)" "$TA1_TOKEN" POST "/labs/$LAB/review-sample"
-if [ "$first" = "$LAST_BODY" ]; then echo "=> the two samples are the SAME"; else echo "=> the two samples DIFFER"; fi
-echo
-
-call "5) ta1 publish after sampling, items still undecided (expect 409 with pendingReviews)" "$TA1_TOKEN" POST "/labs/$LAB/publish"
-
-if [ "${AFTER_PUBLISH:-0}" = 1 ]; then
-  call "6) ta1 publish again after publication (expect 200, same publishedAt)" "$TA1_TOKEN" POST "/labs/$LAB/publish"
-fi
+SV1=$(login sv1@leetkob.test)
+TA2=$(login ta2@leetkob.test)
+call() { echo "== $1  ($(date '+%H:%M:%S'))"
+  curl -s -o /tmp/body.json -w "HTTP %{http_code}\n" -X POST "$BASE$3" -H "Authorization: Bearer $2"
+  head -c 400 /tmp/body.json; echo; echo; }
+call "1) ta1 publish khi chưa lấy mẫu (kỳ vọng 409)" "$TA1" "/labs/$LAB/publish"
+call "2) sv1 publish (kỳ vọng 403)" "$SV1" "/labs/$LAB/publish"
+call "3) ta2 lớp khác publish (kỳ vọng 404)" "$TA2" "/labs/$LAB/publish"
+call "4a) ta1 review-sample lần 1" "$TA1" "/labs/$LAB/review-sample"
+cp /tmp/body.json /tmp/sample1.json
+call "4b) ta1 review-sample lần 2" "$TA1" "/labs/$LAB/review-sample"
+cmp -s /tmp/sample1.json /tmp/body.json && echo "=> Hai lần lấy mẫu GIỐNG NHAU" || echo "=> KHÁC NHAU"
+call "5) ta1 publish sau khi lấy mẫu, còn mục chưa duyệt (kỳ vọng 409, có pendingReviews)" "$TA1" "/labs/$LAB/publish"
+unset TA1 SV1 TA2
