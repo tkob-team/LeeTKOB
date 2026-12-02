@@ -161,6 +161,24 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     return args
 
 
+def ensure_writable(*targets: Path | None) -> None:
+    """Create or open every output file now, so a run never pays for model calls it cannot save."""
+    for target in targets:
+        if target is None:
+            continue
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("a", encoding="utf-8"):
+                pass
+        except OSError as error:
+            print(
+                f"leetkob-check: cannot write {target} ({error.strerror}); run docker with "
+                '--user "$(id -u):$(id -g)" or make the directory writable',
+                file=sys.stderr,
+            )
+            raise SystemExit(2) from error
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
     data: Path = args.data
@@ -169,6 +187,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"leetkob-check: {data} has no problems/ and solutions/ folders", file=sys.stderr)
         raise SystemExit(2)
 
+    ensure_writable(out, args.call_log)
     ends_at = time.monotonic() + args.deadline
     todo = pairs(data)
     judge = semantic_judge(args)
