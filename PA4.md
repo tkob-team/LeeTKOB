@@ -1,12 +1,12 @@
 # PA#04 evidence
 
 Team: `23120255-23120262-23120264`. This file lists what a grader needs to check PA#04. Commands are
-the ones in the [README](README.md). Where a number comes from a file, the file is named; a
-`<TODO ...>` marks something that is not measured or written yet.
+the ones in the [README](README.md). Where a number comes from a file, the file is named.
 
 ## 1. CI run for the pa4 tag
 
-`<TODO link after tagging>`
+CI runs of the tag `pa4` (workflow CI, push of the tag, full eval with the release key):
+<https://github.com/tkob-team/LeeTKOB/actions?query=branch%3Apa4>
 
 ## 2. Eval gate
 
