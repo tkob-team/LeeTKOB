@@ -152,12 +152,34 @@ The command is in the README, section
 
 ```sh
 docker build -t leetkob-checker checker
-docker run --rm --memory 1g --pids-limit 256 --env-file marking.env \
+mkdir -p out
+docker run --rm --memory 1g --pids-limit 256 --user "$(id -u):$(id -g)" --env-file marking.env \
   -e HTTPS_PROXY=http://<proxy>:<port> \
   -v "$PWD/<held-out>:/data:ro" -v "$PWD/out:/out" \
   leetkob-checker --data /data --out /out/predictions.jsonl --call-log /out/calls.jsonl
 ```
 
+**Where it was tried.**
+
+- Linux / WSL with Docker Desktop (engine "Docker Desktop", folder on the WSL disk): the command
+  above, with `--user "$(id -u):$(id -g)"` (2026-12-02).
+- Windows PowerShell with Docker Desktop, folder on `C:`: drop the `--user` line and use
+  `"${PWD}\<held-out>:/data:ro"` and `"${PWD}\out:/out"`; tried 2026-12-02 with `MODEL_OFF=1` on
+  `eval/own`: 17 predictions, exit 0.
+- macOS: not tried.
+
+```powershell
+docker build -t leetkob-checker checker
+New-Item -ItemType Directory -Force out | Out-Null
+docker run --rm --memory 1g --pids-limit 256 --env-file marking.env `
+  -e HTTPS_PROXY=http://<proxy>:<port> `
+  -v "${PWD}\<held-out>:/data:ro" -v "${PWD}\out:/out" `
+  leetkob-checker --data /data --out /out/predictions.jsonl --call-log /out/calls.jsonl
+```
+
+- **`--user` and `mkdir -p out`.** The image runs as a non-root user (uid 10001), which cannot
+  write to a folder you own; `--user "$(id -u):$(id -g)"` makes the container write as you.
+  Without it the checker stops at start-up with "cannot write ..." before any model call.
 - **Model host.** The only host the container needs is `generativelanguage.googleapis.com:443`
   (Gemini API, HTTPS), reached through `HTTPS_PROXY`. A network with no route out and a proxy that
   allows only `CONNECT` to that host is enough; hard-rule pairs need no network.
@@ -170,6 +192,13 @@ docker run --rm --memory 1g --pids-limit 256 --env-file marking.env \
   image. Results on 2026-12-01 (README, same section): `eval/dev` 102 pairs, 47 model calls,
   202 s, 0 wrongful, recall 37/37, 0 unsure; `eval/own` 14 pairs, 5 calls, 18 s, 0 wrongful,
   recall 8/8. These runs are before the verification call; section 2 has the current ones.
+- **Run on 2026-12-02, commit `a4db10c`** (`scripts/marking-proxy-check.sh eval/dev out/marking-dev
+  -- --no-fallback`, then the same for `eval/own`, with `--user` and the verification call; key of
+  `leetkob-pa4-marking`, Free tier): `eval/dev` 102 pairs, 47 model calls (51 attempts, all
+  answered), 382 s, 0 wrongful, recall 35/37, 2 semantic pairs `unsure`, no 429;
+  `eval/own` 17 pairs, 5 calls, 45 s, 0 wrongful, recall 10/10, 0 unsure. `eval.mjs` exit 0 on both.
+  The first attempt of that day, before `--user`, failed on both sets: the checker could not write
+  `/out` after the model calls (see the AI-LOG entry); the fix and its test are in this branch.
 
 ## 4. Guardrails G1–G5
 
