@@ -19,7 +19,7 @@ get wrong. The `eval` check of
 34/37); GitHub showed the merge state `BLOCKED`. The commits that fixed the checker, not the data:
 `2803130` (namespace forwarding and macro expansion in `hard_rules.py`, new `macro_expand.py`;
 tests first in `d2486db`) and `965eb01` (HTTP code of a 4xx model error in the call log; test first
-in `92e547e`). Green run after the fix: `<TODO link of the green run of #89>`. Of the three
+in `92e547e`). Green run after the fix: [run 46774138084](https://github.com/tkob-team/LeeTKOB/actions/runs/46774138084) (`eval/dev` recall 34/37, `eval/own` 10/10, wrongful 0 in both; merge state `CLEAN`). Of the three
 cases only `s06` and `s07` were red: `s08` (`using std::sort;` never called, label `pass`) was
 already a `pass`, so the third weak spot of the T73 note did not reproduce; the case stays as a
 guard. Details: [AI-LOG.md](AI-LOG.md), entry T126.
@@ -76,10 +76,43 @@ Rules of the gate (in [ci.yml](.github/workflows/ci.yml) and
 Recall of the first CI run of the main-push fix (PR #85), 83.8% (31/37), and what it says about
 variance: [docs/pa4/recall-variance.md](docs/pa4/recall-variance.md).
 
-Three repeated `eval/dev` runs in CI (pairs that changed, minimum and maximum recall and unsure):
-`<TODO T119 Hoàng>`
+Three repeated runs in CI, same commit. Commit `76bfce2703573c93106036dc6b8692e16c65b810` (merge
+of #89, `main`); started one after the other with `gh workflow run ci.yml --ref main`, each only
+after the previous run had finished and no other run was active. They are `workflow_dispatch` runs,
+so they used the key `GEMINI_API_KEY_RELEASE`, `--no-fallback`, model `gemini-3.5-flash-lite`. The
+`eval` check was green in all three. (The workflow as a whole shows red in all three because the
+`sandbox` job fails on `main`: `DockerSandboxTest.compileBudgetExhaustionReturnsResourceOutcomeAnd
+WorkerGradesNextValidSubmission` gets exit code 137. That test came with #88 and is not part of the
+eval gate.) Artifacts: `eval-gate` of each run.
 
-Cost of one CI run: `<TODO T119 Hoàng>`
+| Run | Commit | `eval/dev` wrongful / recall / unsure | `eval/own` wrongful / recall / unsure | Time dev + own | Model calls | Estimated cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| [1](https://github.com/tkob-team/LeeTKOB/actions/runs/46776380270) | `76bfce2` | 0 / 36/37 (97.3%) / 2/102 | 0 / 10/10 / 0/17 | 346 s + 37 s | 52 | USD 0.0247 |
+| [2](https://github.com/tkob-team/LeeTKOB/actions/runs/46777476826) | `76bfce2` | 0 / 37/37 (100%) / 1/102 | 0 / 10/10 / 0/17 | 347 s + 36 s | 52 | USD 0.0248 |
+| [3](https://github.com/tkob-team/LeeTKOB/actions/runs/46778546219) | `76bfce2` | 0 / 37/37 (100%) / 0/102 | 0 / 10/10 / 0/17 | 342 s + 36 s | 52 | USD 0.0246 |
+
+`eval/dev` recall: minimum 36/37 (97.3%), maximum 37/37 (100%). `eval/dev` unsure: minimum 0/102,
+maximum 2/102 (2.0%). `eval/own` was identical in the three runs (10/10, unsure 0/17). No run had a
+wrongful deduction, a rate-limit, a quota or a client error.
+
+Pairs whose verdict changed between the three runs (all in `eval/dev`):
+
+| Pair | Label | Run 1 | Run 2 | Run 3 |
+| --- | --- | --- | --- | --- |
+| `dynamic-array/s04 C3` | pass | pass | unsure | pass |
+| `dynamic-array/s05 C2` | violation | unsure | violation | violation |
+| `reverse-words/s02 C2` | pass | unsure | pass | pass |
+
+Each `unsure` is a first call that said `violation` and a verification call (section 4) that did
+not confirm it, so none became a deduction. On the two pairs labelled `pass` that is the
+verification doing its job; on `dynamic-array/s05 C2` (labelled `violation`) it cost one catch in
+run 1. Three pairs out of 119 changed.
+
+Cost of one CI run, measured from the call logs of these three runs: 52 model calls (47 on
+`eval/dev`, 5 on `eval/own`; the other pairs are decided by the hard rules), about 49,200 input and
+3,500 output tokens, estimated USD 0.0246 to 0.0248 at paid-tier prices, about 380 s of checker
+time. The keys belong to Google projects on the Free tier, so the amount actually paid is USD 0. A
+run uses about 60 of the roughly 500 daily requests of a key.
 
 ### Local runs of the current checker (not CI)
 
