@@ -1,5 +1,6 @@
 package com.leetkob.backend.review;
 
+import com.leetkob.backend.submission.CountedSubmissionSql;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -50,35 +51,36 @@ class ReviewQueueRepository {
    * marked {@code counted = false}.
    */
   private static final String COUNTED =
-      """
-      with eligible as (
-        select s.id, s.student_id, s.submitted_at,
-          row_number() over (
-            partition by s.student_id order by s.submitted_at desc, s.id desc) = 1 as counted
-        from submissions s
-        join labs l on l.id = s.lab_id
-        join class_members m on m.class_id = l.class_id and m.user_id = s.student_id
-        where s.lab_id = :lab and s.submitted_at < l.due_at
-      ),
-      counted as (
-        select e.* from eligible e
-        where e.counted or (cast(:earlier as boolean) and exists (
-          select 1 from judge_jobs j
-          where j.submission_id = e.id and j.result ->> 'verdict' = 'AC'))
-      ),
-      ranked as (
-        select c.*, exists (
-          select 1 from findings f
-          join lab_constraints lc on lc.lab_id = :lab and lc.code = f.constraint_code
-          where f.submission_id = c.id and f.queued_for_review
-            and not exists (
-              select 1 from finding_reviews r
-              where r.submission_id = f.submission_id
-                and r.constraint_code = f.constraint_code)
-        ) as has_pending_review
-        from counted c
-      )
-      """;
+      CountedSubmissionSql.withCountedSubmissions(
+          """
+          , eligible as (
+            select s.id, s.student_id, s.submitted_at,
+              cs.id is not null as counted
+            from submissions s
+            join labs l on l.id = s.lab_id
+            join class_members m on m.class_id = l.class_id and m.user_id = s.student_id
+            left join counted_submissions cs on cs.id = s.id
+            where s.lab_id = :lab and s.submitted_at < l.due_at
+          ),
+          counted as (
+            select e.* from eligible e
+            where e.counted or (cast(:earlier as boolean) and exists (
+              select 1 from judge_jobs j
+              where j.submission_id = e.id and j.result ->> 'verdict' = 'AC'))
+          ),
+          ranked as (
+            select c.*, exists (
+              select 1 from findings f
+              join lab_constraints lc on lc.lab_id = :lab and lc.code = f.constraint_code
+              where f.submission_id = c.id and f.queued_for_review
+                and not exists (
+                  select 1 from finding_reviews r
+                  where r.submission_id = f.submission_id
+                    and r.constraint_code = f.constraint_code)
+            ) as has_pending_review
+            from counted c
+          )
+          """);
 
   /** One page of submissions joined with every constraint and its finding. */
   private static final String PAGE =
@@ -160,23 +162,17 @@ class ReviewQueueRepository {
 
   int pendingReviews(UUID labId) {
     return jdbc.sql(
-            """
-            with counted as (
-              select distinct on (s.student_id) s.id
-              from submissions s
-              join labs l on l.id = s.lab_id
-              join class_members m on m.class_id = l.class_id and m.user_id = s.student_id
-              where s.lab_id = ? and s.submitted_at < l.due_at
-              order by s.student_id, s.submitted_at desc, s.id desc
-            )
-            select count(*) from findings f
-            join counted c on c.id = f.submission_id
-            where f.queued_for_review and not exists (
-              select 1 from finding_reviews r
-              where r.submission_id = f.submission_id
-                and r.constraint_code = f.constraint_code)
-            """)
-        .param(labId)
+            CountedSubmissionSql.withCountedSubmissions(
+                """
+                select count(*) from findings f
+                join counted_submissions c on c.id = f.submission_id
+                where c.lab_id = :lab
+                  and f.queued_for_review and not exists (
+                  select 1 from finding_reviews r
+                  where r.submission_id = f.submission_id
+                    and r.constraint_code = f.constraint_code)
+                """))
+        .param("lab", labId)
         .query(Integer.class)
         .single();
   }

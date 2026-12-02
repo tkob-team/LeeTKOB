@@ -1,7 +1,8 @@
 # Student submission and polling
 
-Status: 1.3.0 (PA#04). Owner of this flow: Hoà. Version 1.3.0 adds published lab scores and final
-deductions after TA publication (T120).
+Status: 1.3.1 (T133). Owner of this flow: Hoà. Version 1.3.0 adds published lab scores and final
+deductions after TA publication (T120). Version 1.3.1 applies the latest TA decision to every
+finding, including findings that were not in the mandatory review queue.
 
 ## GET /student/labs
 
@@ -46,8 +47,10 @@ The response uses `Cache-Control: no-store` and contains:
 Before publication (or when `counted` is false), `publishedAt`, `score`, `deductions`, checker
 findings, proposed verdicts, `unsure`, sampling flags, `reviewerId` and audit history are never
 present in the response. After publication, only final `violation` deductions are exposed for the
-counted submission; rejected proposals, `unsure`, pass sampling, `reviewerId` and audit events remain
-omitted. A later on-time WA is counted even if an earlier attempt was AC.
+counted submission. The latest TA decision overrides the checker proposal for every finding,
+including a finding that was not queued; without a TA decision the checker proposal remains final.
+Rejected proposals, `unsure`, pass sampling, `reviewerId` and audit events remain omitted. A later
+on-time WA is counted even if an earlier attempt was AC.
 The judge hands off successful AC results as specified in
 [PA3 data boundaries](pa3-boundaries.md). The submission POST and its replay
 behavior remain defined in [the intake contract](post-labs-submissions.md).
@@ -72,6 +75,7 @@ slots are occupied.
 | 1.1.0 | `GET /student/labs` adds `opensAt`, `dueAt` and `latestVerdict` for the student lab table. Added fields only. Requested after the PA#3 UI audit (27/11); to be reviewed by Hoà, who owns this flow. |
 | 1.2.0 | Adds authenticated SSE verdict snapshots. Existing JSON responses and counted-submission rules remain available for polling fallback. |
 | 1.3.0 | Adds `published` and `score` to `GET /student/labs` and `publishedAt`, `score`, `deductions` to `GET /labs/{labId}/submissions/{submissionId}` only after publication for the counted submission (T120). |
+| 1.3.1 | Uses the latest TA decision for every finding in both published score paths, including findings outside the mandatory review queue (T133). |
 
 ## Contract tests
 
@@ -85,4 +89,5 @@ slots are occupied.
 | `studentOfAnotherClassDoesNotSeeTheLab` | A student of another class sees only their own class's labs. |
 | `latestCountsEvenWhenAnEarlierSubmissionWasAccepted` | Polling: counted rule and omitted fields. |
 | `strangersAndWrongLabsDoNotRevealSubmissions` | Polling: 404, 403, 401. |
+| `unqueuedFindingsUseTheLatestTaDecisionInBothStudentScorePaths` | The latest TA decision overrides an unqueued finding in both the lab list score and final deduction details. |
 | Stream tests | Initial and terminal snapshots, disconnected or expired JWT handling, authorization, and nginx buffering header. |

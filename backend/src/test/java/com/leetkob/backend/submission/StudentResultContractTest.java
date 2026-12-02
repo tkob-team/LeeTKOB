@@ -166,6 +166,46 @@ class StudentResultContractTest {
   }
 
   @Test
+  void unqueuedFindingsUseTheLatestTaDecisionInBothStudentScorePaths() throws Exception {
+    finding(counted, "C1", "pass", "[]", null);
+    finding(counted, "C2", "pass", "[]", null);
+
+    review(
+        counted,
+        "C1",
+        "change",
+        "pass",
+        "violation",
+        "[{\"line\":1,\"text\":\"sort(a);\"}]",
+        "Missed violation",
+        300);
+    review(
+        counted,
+        "C2",
+        "change",
+        "pass",
+        "violation",
+        "[{\"line\":2,\"text\":\"int g;\"}]",
+        "First decision",
+        200);
+    review(counted, "C2", "change", "violation", "pass", "[]", "Corrected decision", 100);
+    publish();
+
+    mvc.perform(get("/student/labs").with(actor(student, "STUDENT")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].score").value(7.0));
+
+    mvc.perform(
+            get("/labs/{lab}/submissions/{submission}", lab, counted)
+                .with(actor(student, "STUDENT")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.score").value(7.0))
+        .andExpect(jsonPath("$.deductions.length()").value(1))
+        .andExpect(jsonPath("$.deductions[0].code").value("C1"))
+        .andExpect(jsonPath("$.deductions[0].reason").value("Missed violation"));
+  }
+
+  @Test
   void totalDeductionOverTenClampsToZeroAndOtherStudentIsDenied() throws Exception {
     jdbc.sql("insert into lab_constraints values (?, 'C4', 4, 'Extra', 6)").param(lab).update();
     finding(counted, "C1", "violation", "[{\"line\":1,\"text\":\"sort(a);\"}]", null);

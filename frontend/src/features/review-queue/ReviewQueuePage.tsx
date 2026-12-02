@@ -550,15 +550,18 @@ function FindingPanel({
   const { finding } = row;
   const label = submissionLabel(row.item.submissionId);
   const reason = reasonText(finding);
-  const isUnsure = finding.verdict === 'unsure';
+  const currentVerdict = finding.review?.finalVerdict ?? finding.verdict;
+  const isUnsure = currentVerdict === 'unsure';
   const initialDecision: ReviewDecision = finding.review
-    ? finding.review.decision
+    ? finding.review.decision === 'change'
+      ? 'change'
+      : 'accept'
     : isUnsure
       ? 'change'
       : 'accept';
   const initialFinal: FinalVerdict = finding.review
     ? finding.review.finalVerdict
-    : finding.verdict === 'violation'
+    : currentVerdict === 'violation'
       ? 'violation'
       : 'pass';
   const initialEvidence = finding.review?.evidence[0] ?? finding.evidence[0];
@@ -581,15 +584,15 @@ function FindingPanel({
   const textId = useId();
   const evidenceErrorId = useId();
 
-  const canReview = isCounted(row.item) && finding.needsReview && !published;
+  const canReview = isCounted(row.item) && !published;
 
   const chooseAction = (next: ReviewDecision) => {
     setDecision(next);
     setSaveProblem(undefined);
     if (next === 'accept' && !isUnsure) {
-      setFinalVerdict(finding.verdict === 'violation' ? 'violation' : 'pass');
+      setFinalVerdict(currentVerdict === 'violation' ? 'violation' : 'pass');
     } else if (next === 'reject' && !isUnsure) {
-      setFinalVerdict(finding.verdict === 'violation' ? 'pass' : 'violation');
+      setFinalVerdict(currentVerdict === 'violation' ? 'pass' : 'violation');
     }
   };
 
