@@ -328,8 +328,8 @@ a.lk-btn {
 }
 .lk-review__aside {
   position: sticky;
-  top: var(--space-4);
-  max-height: calc(100vh - 2 * var(--space-4));
+  top: calc(var(--lk-header-height) + var(--space-4));
+  max-height: calc(100vh - var(--lk-header-height) - 2 * var(--space-4));
   overflow-y: auto;
 }
 .lk-submission {
@@ -664,6 +664,27 @@ a.lk-btn {
   justify-content: flex-end;
   gap: var(--space-2);
 }
+/* ConfirmDialog size="full": a viewer that fills the screen; its body is the scrolling box. */
+.lk-dialog--full {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  border-radius: 0;
+}
+.lk-dialog--full .lk-dialog__content {
+  box-sizing: border-box;
+  height: 100%;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.lk-dialog--full .lk-dialog__body {
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.lk-dialog--full .lk-source {
+  max-height: none;
+  height: 100%;
+}
 @media (max-width: 600px) {
   .lk-dialog__content {
     padding: var(--space-4);
@@ -782,8 +803,14 @@ a.lk-btn {
 /* Whole submission in the review panel: scrolls inside its own box; the line number can be a
    button that picks that line as the evidence line. */
 .lk-source {
-  max-height: calc(var(--space-8) * 10);
+  max-height: 60vh;
   overflow-y: auto;
+}
+/* "Xuống dòng": long lines wrap under their number instead of scrolling sideways. */
+.lk-source--wrap .lk-line {
+  grid-template-columns: 48px minmax(0, 1fr);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .lk-ln--pick {
   font: inherit;

@@ -26,6 +26,8 @@ export interface ConfirmDialogProps {
   /** "Huỷ" while the action has not run; "Đóng" once there is nothing left to confirm. */
   cancelLabel?: string;
   tone?: 'danger' | 'primary';
+  /** `full` fills the screen (a viewer, not a question); default is the narrow dialog. */
+  size?: 'default' | 'full';
   /**
    * A second way to go ahead, between "Huỷ" and the confirm button ("Thay toàn bộ bằng 5 test
    * mới"); shown only together with `onAlternative`.
@@ -57,6 +59,7 @@ export function ConfirmDialog({
   pendingLabel,
   cancelLabel = 'Huỷ',
   tone = 'danger',
+  size = 'default',
   alternativeLabel,
   onAlternative,
   pending = false,
@@ -138,7 +141,7 @@ export function ConfirmDialog({
   return (
     <dialog
       ref={dialog}
-      className="lk-dialog"
+      className={size === 'full' ? 'lk-dialog lk-dialog--full' : 'lk-dialog'}
       aria-labelledby={titleId}
       aria-describedby={bodyId}
       aria-busy={pending || undefined}
