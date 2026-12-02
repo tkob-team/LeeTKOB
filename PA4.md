@@ -363,4 +363,6 @@ set; the sample asks for 7 of them.
 ## 7. Red-team report
 
 No red-team target was posted in Classroom as of 2026-12-02 18:56 (Vietnam time). We did not
-attack another team; this section is not attempted.
+attack another team; this section is not attempted. Evidence and notes:
+[docs/red-team/README.md](docs/red-team/README.md), screenshot
+[classroom-no-target-2026-12-02.png](docs/red-team/classroom-no-target-2026-12-02.png).
