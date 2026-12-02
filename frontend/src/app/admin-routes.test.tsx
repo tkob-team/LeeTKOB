@@ -71,7 +71,10 @@ describe('admin routes', () => {
       'aria-current',
       'page',
     );
-    expect(fetchMock).toHaveBeenCalledWith('/admin/classes', expect.anything());
+    // The heading is drawn before the page's effect asks for the list; wait for that request.
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith('/admin/classes', expect.anything());
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
     expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument();
