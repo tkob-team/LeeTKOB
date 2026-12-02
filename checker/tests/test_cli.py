@@ -1,6 +1,7 @@
 """The checker command: one prediction line per pair, valid for eval.mjs, offline with MODEL_OFF."""
 
 import json
+import os
 import shutil
 import socket
 import subprocess
@@ -112,3 +113,52 @@ def test_missing_dataset_folder_is_an_error(tmp_path: Path) -> None:
     with pytest.raises(SystemExit) as exit_info:
         main(["--data", str(tmp_path / "nope"), "--out", str(tmp_path / "out.jsonl")])
     assert exit_info.value.code == 2
+
+
+class CountingJudge:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def judge(self, case: object) -> object:
+        self.calls += 1
+        raise AssertionError("the model must not be called when the output is not writable")
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can write to a read-only folder")
+@pytest.mark.parametrize("target", ["out", "call_log"])
+def test_unwritable_output_stops_before_any_model_call(
+    target: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from checker import cli
+
+    judge = CountingJudge()
+    monkeypatch.setattr(cli, "semantic_judge", lambda args: judge)
+    locked = tmp_path / "locked"
+    locked.mkdir()
+    free = tmp_path / "free"
+    free.mkdir()
+    paths = {"out": free / "predictions.jsonl", "call_log": free / "calls.jsonl"}
+    paths[target] = locked / "file.jsonl"
+    locked.chmod(0o555)
+    try:
+        with pytest.raises(SystemExit) as exit_info:
+            main(
+                [
+                    "--data",
+                    str(EVAL / "own"),
+                    "--out",
+                    str(paths["out"]),
+                    "--call-log",
+                    str(paths["call_log"]),
+                ]
+            )
+    finally:
+        locked.chmod(0o755)
+
+    assert exit_info.value.code not in (0, None)
+    assert judge.calls == 0
+    message = capsys.readouterr().err
+    assert "cannot write" in message
+    assert str(paths[target]) in message
+    assert '--user "$(id -u):$(id -g)"' in message
+    assert "make the directory writable" in message
