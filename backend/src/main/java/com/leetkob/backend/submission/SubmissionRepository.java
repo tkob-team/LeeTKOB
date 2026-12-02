@@ -153,42 +153,38 @@ class SubmissionRepository {
 
   List<StudentLab> labsForStudent(UUID studentId) {
     return jdbc.sql(
-            """
-            select l.id, l.title, l.opens_at, l.due_at, latest.id as latest_submission,
-              case when j.finished_at is not null then j.result ->> 'verdict' end
-                as latest_verdict,
-              l.published_at is not null as published,
-              case
-                when l.published_at is null or latest.id is null then null
-                when j.result ->> 'verdict' <> 'AC' or j.result ->> 'verdict' is null then 0::numeric
-                else greatest(0::numeric, 10::numeric - coalesce((
-                  select sum(lc.deduction)
-                  from lab_constraints lc
-                  join findings f on f.submission_id = latest.id and f.constraint_code = lc.code
-                  left join lateral (
-                    select r.final_verdict
-                    from finding_reviews r
-                    where r.submission_id = f.submission_id and r.constraint_code = f.constraint_code
-                    order by r.reviewed_at desc, r.id desc
-                    limit 1
-                  ) lr on true
-                  where lc.lab_id = l.id
-                    and case when f.queued_for_review then lr.final_verdict else f.verdict end
-                      = 'violation'
-                ), 0::numeric))
-              end as score
-            from labs l
-            join class_members m on m.class_id = l.class_id
-            left join lateral (
-              select s.id from submissions s
-              where s.lab_id = l.id and s.student_id = m.user_id and s.submitted_at < l.due_at
-              order by s.submitted_at desc, s.id desc
-              limit 1
-            ) latest on true
-            left join judge_jobs j on j.submission_id = latest.id
-            where m.user_id = ?
-            order by l.opens_at desc, l.id
-            """)
+            CountedSubmissionSql.withCountedSubmissions(
+                """
+                select l.id, l.title, l.opens_at, l.due_at, latest.id as latest_submission,
+                  case when j.finished_at is not null then j.result ->> 'verdict' end
+                    as latest_verdict,
+                  l.published_at is not null as published,
+                  case
+                    when l.published_at is null or latest.id is null then null
+                    when j.result ->> 'verdict' <> 'AC' or j.result ->> 'verdict' is null then 0::numeric
+                    else greatest(0::numeric, 10::numeric - coalesce((
+                      select sum(lc.deduction)
+                      from lab_constraints lc
+                      join findings f on f.submission_id = latest.id and f.constraint_code = lc.code
+                      left join lateral (
+                        select r.final_verdict
+                        from finding_reviews r
+                        where r.submission_id = f.submission_id and r.constraint_code = f.constraint_code
+                        order by r.reviewed_at desc, r.id desc
+                        limit 1
+                      ) lr on true
+                      where lc.lab_id = l.id
+                        and coalesce(lr.final_verdict, f.verdict) = 'violation'
+                    ), 0::numeric))
+                  end as score
+                from labs l
+                join class_members m on m.class_id = l.class_id
+                left join counted_submissions latest
+                  on latest.lab_id = l.id and latest.student_id = m.user_id
+                left join judge_jobs j on j.submission_id = latest.id
+                where m.user_id = ?
+                order by l.opens_at desc, l.id
+                """))
         .param(studentId)
         .query((row, number) ->
             new StudentLab(
@@ -205,23 +201,20 @@ class SubmissionRepository {
 
   Optional<Status> status(UUID labId, UUID submissionId, UUID studentId) {
     return jdbc.sql(
-            """
-            select s.id, j.result::text as result_json, l.published_at,
-              case when j.finished_at is not null then 'completed'
-                   when j.lease_expires_at > statement_timestamp() then 'grading'
-                   else 'queued' end as status,
-              s.submitted_at < l.due_at and not exists (
-                select 1 from submissions later
-                where later.lab_id = s.lab_id and later.student_id = s.student_id
-                  and (later.submitted_at, later.id) > (s.submitted_at, s.id)
-                  and later.submitted_at < l.due_at
-              ) as counted
-            from submissions s
-            join labs l on l.id = s.lab_id
-            join class_members m on m.class_id = l.class_id and m.user_id = s.student_id
-            left join judge_jobs j on j.submission_id = s.id
-            where s.lab_id = ? and s.id = ? and s.student_id = ?
-            """)
+            CountedSubmissionSql.withCountedSubmissions(
+                """
+                select s.id, j.result::text as result_json, l.published_at,
+                  case when j.finished_at is not null then 'completed'
+                       when j.lease_expires_at > statement_timestamp() then 'grading'
+                       else 'queued' end as status,
+                  counted.id is not null as counted
+                from submissions s
+                join labs l on l.id = s.lab_id
+                join class_members m on m.class_id = l.class_id and m.user_id = s.student_id
+                left join judge_jobs j on j.submission_id = s.id
+                left join counted_submissions counted on counted.id = s.id
+                where s.lab_id = ? and s.id = ? and s.student_id = ?
+                """))
         .params(labId, submissionId, studentId)
         .query((row, number) -> {
           String stored = row.getString("result_json");
@@ -274,8 +267,7 @@ class SubmissionRepository {
               limit 1
             ) lr on true
             where lc.lab_id = ?
-              and case when f.queued_for_review then lr.final_verdict else f.verdict end
-                = 'violation'
+              and coalesce(lr.final_verdict, f.verdict) = 'violation'
             order by lc.ordinal, lc.code
             """)
         .params(submissionId, labId)

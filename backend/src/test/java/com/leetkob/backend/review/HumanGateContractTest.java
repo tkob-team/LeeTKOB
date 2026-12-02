@@ -9,7 +9,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.leetkob.backend.TestcontainersConfiguration;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -161,7 +168,7 @@ class HumanGateContractTest {
   }
 
   @Test
-  void sampledPassCanBeRejectedToViolationAndUnqueuedPassCannotBeReviewed() throws Exception {
+  void sampledAndUnqueuedPassesCanBeChangedWithEveryDecisionAudited() throws Exception {
     jdbc.sql("insert into lab_constraints values (?, 'C2', 2, 'No global', 2)").param(lab).update();
     finding("pass", "[]", null);
     jdbc.sql(
@@ -187,10 +194,39 @@ class HumanGateContractTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
-                    {"decision":"accept","finalVerdict":"pass",
-                     "evidence":[],"reason":"Not queued"}
+                    {"decision":"change","finalVerdict":"violation",
+                     "evidence":[{"line":2,"text":"int global;"}],
+                     "reason":"Found a missed global"}
                     """))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.proposedVerdict").value("pass"))
+        .andExpect(jsonPath("$.finalVerdict").value("violation"));
+
+    mvc.perform(
+            put("/labs/{lab}/findings/{submission}/C2/review", lab, submission)
+                .with(actor(ta, "TA"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"decision":"change","finalVerdict":"pass",
+                     "evidence":[],"reason":"The global is permitted here"}
+                    """))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.proposedVerdict").value("violation"))
+        .andExpect(jsonPath("$.finalVerdict").value("pass"));
+
+    assertThat(
+            jdbc.sql(
+                    """
+                    select proposed_verdict || '->' || final_verdict
+                    from finding_reviews
+                    where submission_id = ? and constraint_code = 'C2'
+                    order by reviewed_at, id
+                    """)
+                .param(submission)
+                .query(String.class)
+                .list())
+        .containsExactly("pass->violation", "violation->pass");
 
     mvc.perform(
             put("/labs/{lab}/findings/{submission}/C1/review", lab, submission)
@@ -399,6 +435,30 @@ class HumanGateContractTest {
         .andExpect(jsonPath("$.type").value("urn:leetkob:problem:invalid-request"));
   }
 
+  @Test
+  void signedTokenWithMalformedSubjectIsUnauthorizedForReviewAndPublish() throws Exception {
+    finding("violation", "[{\"line\":1,\"text\":\"sort(a);\"}]", null);
+    String token = signedToken("not-a-uuid", "TA");
+    String reviewBody =
+        """
+        {"decision":"accept","finalVerdict":"violation",
+         "evidence":[{"line":1,"text":"sort(a);"}],"reason":"Confirmed"}
+        """;
+
+    mvc.perform(
+            put("/labs/{lab}/findings/{submission}/C1/review", lab, submission)
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(reviewBody))
+        .andExpect(status().isUnauthorized())
+        .andExpect(header().string("WWW-Authenticate", "Bearer"))
+        .andExpect(jsonPath("$.type").value("urn:leetkob:problem:unauthenticated"));
+    mvc.perform(post("/labs/{lab}/publish", lab).header("Authorization", "Bearer " + token))
+        .andExpect(status().isUnauthorized())
+        .andExpect(header().string("WWW-Authenticate", "Bearer"))
+        .andExpect(jsonPath("$.type").value("urn:leetkob:problem:unauthenticated"));
+  }
+
   private UUID user(String role) {
     UUID id = UUID.randomUUID();
     jdbc.sql("insert into users (id, role) values (?, ?)").params(id, role).update();
@@ -418,5 +478,18 @@ class HumanGateContractTest {
 
   private static RequestPostProcessor actor(UUID id, String role) {
     return jwt().jwt(token -> token.subject(id.toString()).claim("role", role));
+  }
+
+  private static String signedToken(String subject, String role) throws Exception {
+    SignedJWT jwt =
+        new SignedJWT(
+            new JWSHeader(JWSAlgorithm.HS256),
+            new JWTClaimsSet.Builder()
+                .subject(subject)
+                .claim("role", role)
+                .expirationTime(Date.from(Instant.now().plusSeconds(3600)))
+                .build());
+    jwt.sign(new MACSigner(TestcontainersConfiguration.JWT_SECRET));
+    return jwt.serialize();
   }
 }

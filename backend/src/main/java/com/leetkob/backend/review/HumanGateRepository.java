@@ -1,5 +1,6 @@
 package com.leetkob.backend.review;
 
+import com.leetkob.backend.submission.CountedSubmissionSql;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
@@ -14,7 +15,7 @@ class HumanGateRepository {
 
   record Lab(Instant dueAt, Instant publishedAt, Instant sampledAt) {}
 
-  record Finding(String proposedVerdict, boolean queuedForReview) {}
+  record Finding(String proposedVerdict) {}
 
   record ReviewEvent(
       UUID id,
@@ -67,22 +68,25 @@ class HumanGateRepository {
 
   Optional<Finding> countedFinding(UUID labId, UUID submissionId, String constraintCode) {
     return jdbc.sql(
-            """
-            with counted as (
-              select distinct on (s.student_id) s.id
-              from submissions s
-              join labs l on l.id = s.lab_id
-              join class_members m on m.class_id = l.class_id and m.user_id = s.student_id
-              where s.lab_id = ? and s.submitted_at < l.due_at
-              order by s.student_id, s.submitted_at desc, s.id desc
-            )
-            select f.verdict, f.queued_for_review from findings f
-            join counted c on c.id = f.submission_id
-            where f.submission_id = ? and f.constraint_code = ?
-            """)
-        .params(labId, submissionId, constraintCode)
-        .query((row, number) ->
-            new Finding(row.getString("verdict"), row.getBoolean("queued_for_review")))
+            CountedSubmissionSql.withCountedSubmissions(
+                """
+                select coalesce(lr.final_verdict, f.verdict) as current_verdict from findings f
+                join counted_submissions c on c.id = f.submission_id
+                left join lateral (
+                  select r.final_verdict
+                  from finding_reviews r
+                  where r.submission_id = f.submission_id
+                    and r.constraint_code = f.constraint_code
+                  order by r.reviewed_at desc, r.id desc
+                  limit 1
+                ) lr on true
+                where c.lab_id = :lab
+                  and f.submission_id = :submission and f.constraint_code = :constraint
+                """))
+        .param("lab", labId)
+        .param("submission", submissionId)
+        .param("constraint", constraintCode)
+        .query((row, number) -> new Finding(row.getString("current_verdict")))
         .optional();
   }
 
@@ -110,23 +114,17 @@ class HumanGateRepository {
 
   int pendingReviews(UUID labId) {
     return jdbc.sql(
-            """
-            with counted as (
-              select distinct on (s.student_id) s.id
-              from submissions s
-              join labs l on l.id = s.lab_id
-              join class_members m on m.class_id = l.class_id and m.user_id = s.student_id
-              where s.lab_id = ? and s.submitted_at < l.due_at
-              order by s.student_id, s.submitted_at desc, s.id desc
-            )
-            select count(*) from findings f
-            join counted c on c.id = f.submission_id
-            where f.queued_for_review and not exists (
-              select 1 from finding_reviews r
-              where r.submission_id = f.submission_id
-                and r.constraint_code = f.constraint_code)
-            """)
-        .param(labId)
+            CountedSubmissionSql.withCountedSubmissions(
+                """
+                select count(*) from findings f
+                join counted_submissions c on c.id = f.submission_id
+                where c.lab_id = :lab
+                  and f.queued_for_review and not exists (
+                  select 1 from finding_reviews r
+                  where r.submission_id = f.submission_id
+                    and r.constraint_code = f.constraint_code)
+                """))
+        .param("lab", labId)
         .query(Integer.class)
         .single();
   }

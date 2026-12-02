@@ -63,10 +63,6 @@ class HumanGateController {
             .orElseThrow(() ->
                 new ApiException(
                     ProblemType.FINDING_NOT_FOUND, "The counted finding does not exist."));
-    if (!finding.queuedForReview()) {
-      throw new ApiException(
-          ProblemType.INVALID_REQUEST, "Only findings queued for review can be reviewed.");
-    }
     validateReview(request, finding.proposedVerdict());
     UUID id = UUID.randomUUID();
     Instant reviewedAt = Instant.now();

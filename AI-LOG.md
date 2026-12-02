@@ -1,5 +1,27 @@
 # AI-LOG
 
+## 2026-12-02 - T133: FAQ-10 corrections and counted-submission SQL (B, Hoa)
+
+- **Tool:** OpenAI Codex, Antigravity.
+- **Task:** align TA corrections with FAQ-10, make the latest TA decision final for every finding,
+  centralize the FAQ-02 counted-submission rule, and verify malformed JWT subjects return 401.
+- **Kept:** the latest on-time submission is counted even when it is `WA`; queue membership still
+  controls which findings must be decided before Publish; review events remain append-only; the
+  shared JWT validator remains the implementation for malformed `sub` claims.
+- **Changed:** a TA may review any finding on a counted submission before Publish. The latest TA
+  decision becomes the current verdict for a later decision and overrides the checker proposal in
+  both student score paths. The review UI exposes the action for every counted finding and
+  reopening a previously rejected finding defaults to confirming the current verdict instead of
+  re-sending an invalid `reject` against the same verdict. Repeated SQL call sites now use one
+  `CountedSubmissionSql` CTE for the latest on-time submission rule.
+- **Tests:** `HumanGateContractTest` covers unqueued changes, sequential decisions and signed JWTs
+  with a malformed subject on review and Publish. `StudentResultContractTest` covers an unqueued
+  finding changed to `violation` and another changed back to `pass` through both student score
+  paths. `ReviewQueuePage.gate.test.tsx` covers the unqueued UI action and reopening a rejected
+  finding.
+- **Rejected:** changing queue membership after a discretionary correction, using a migration for
+  query-only behavior, or parsing `sub` separately in each controller.
+
 ## 2026-12-02 - T126: three hard-rule gaps closed after a red eval gate (C, Hoang)
 
 - **Tool:** Claude Code.

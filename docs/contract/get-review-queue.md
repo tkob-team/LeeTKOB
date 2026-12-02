@@ -1,6 +1,6 @@
 # Contract: `GET /labs/{labId}/review-queue`
 
-Status: 1.3.1 (PA#04). Source of truth for this endpoint: code and tests must follow this file. Product rules come from the FAQ (FAQ-02 counted submission, FAQ-08 what students see, FAQ-09 unsure) and [PA3 data boundaries](pa3-boundaries.md) (who writes `findings`).
+Status: 1.3.2 (T133). Source of truth for this endpoint: code and tests must follow this file. Product rules come from the FAQ (FAQ-02 counted submission, FAQ-08 what students see, FAQ-09 unsure and FAQ-10 TA corrections) and [PA3 data boundaries](pa3-boundaries.md) (who writes `findings`).
 
 The TA review queue lists, for one lab, the counted submission of every student with the
 checker's verdict for each constraint, so a TA can review violations and unsure verdicts
@@ -141,7 +141,7 @@ Cache-Control: no-store
 | `…unsureCause`          | string or null | For `unsure`: `model`, `schema`, `timeout`, `evidence` or `cost_cap` (FAQ-09); otherwise null.                                                                                                                                                                                 |
 | `…needsReview`          | boolean        | True when the finding is queued for a TA decision. This includes every `violation`, every `unsure` and each sampled `pass`.                                                                                                                                                    |
 | `…sampledForReview`     | boolean        | True only when this `pass` finding was selected by the server-side random review sample. The TA UI labels it `Mẫu ngẫu nhiên`.                                                                                                                                                 |
-| `…review`               | object or null | Latest TA review event for this finding (`id`, `decision`, `finalVerdict`, `evidence`, `reason`, `reviewedAt`), or null when undecided. *(1.3.0)*                                                                                                                              |
+| `…review`               | object or null | Latest TA review event for this finding (`id`, `decision`, `finalVerdict`, `evidence`, `reason`, `reviewedAt`), or null when undecided. It may be present when `needsReview` is false because FAQ-10 permits a TA to correct any counted finding before Publish. *(1.3.2)* |
 
 The response never includes the source code, test input or output, or a publish action.
 
@@ -189,6 +189,7 @@ The rules of [the intake contract](post-labs-submissions.md#7-changing-this-cont
 | 1.2.0   | `needsReview` follows persisted queue membership, including sampled passes; added `sampledForReview` for the TA label (T125).                                                                                                         |
 | 1.3.0   | Added `publishedAt`, `reviewSampled`, `pendingReviews` and `items[].constraints[].review` (latest TA decision) for the TA review and publish UI (T120).                                                                               |
 | 1.3.1   | Orders submissions with undecided queued findings before submissions whose queued findings already have TA decisions, so pending work remains reachable across pages (T120).                                                |
+| 1.3.2   | Documents that an unqueued counted finding may have a latest TA review under FAQ-10; queue membership still determines pending mandatory review work (T133). |
 
 ## 8. Contract tests this file requires
 
