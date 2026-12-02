@@ -52,7 +52,7 @@ class LoginAttemptsTest {
   }
 
   @Test
-  void aLockedPairDoesNotLockTheEmailForOtherAddressesOrTheAddressForOtherEmails() {
+  void lockedPairDoesNotLockTheEmailForOtherAddressesOrTheAddressForOtherEmails() {
     LoginAttempts attempts = new LoginAttempts(new MovableClock());
     for (int i = 0; i < 5; i++) {
       attempts.failed("a@b", "10.0.0.1");
@@ -98,7 +98,7 @@ class LoginAttemptsTest {
   }
 
   @Test
-  void aSuccessFromAnotherAddressKeepsThePairCount() {
+  void successFromAnotherAddressKeepsThePairCount() {
     LoginAttempts attempts = new LoginAttempts(new MovableClock());
     for (int i = 0; i < 5; i++) {
       attempts.failed("a@b", "10.0.0.1");

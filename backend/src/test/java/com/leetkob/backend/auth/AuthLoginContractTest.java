@@ -161,7 +161,7 @@ class AuthLoginContractTest {
   }
 
   @Test
-  void aSuccessfulLoginClearsOnlyThePairCount() throws Exception {
+  void successfulLoginClearsOnlyThePairCount() throws Exception {
     for (int i = 0; i < 4; i++) {
       login("ta01@truong.edu.vn", "wrong " + i, "10.0.0.10").andExpect(status().isUnauthorized());
     }
@@ -173,7 +173,7 @@ class AuthLoginContractTest {
   }
 
   @Test
-  void aForwardedForHeaderFromTheClientDoesNotChangeTheCountedAddress() throws Exception {
+  void forwardedForHeaderFromTheClientDoesNotChangeTheCountedAddress() throws Exception {
     // MockMvc has no proxy in front: only the TCP peer counts (docs/contract section 3).
     for (int i = 0; i < 5; i++) {
       login("ta01@truong.edu.vn", "wrong " + i, "10.0.0.10", "203.0.113." + i)

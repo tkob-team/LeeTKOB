@@ -132,8 +132,8 @@ The rules of [the intake contract](post-labs-submissions.md#7-changing-this-cont
 | `issuedTokenCallsExistingEndpointsByRole` | A TA token reads the review queue, a student token gets 403 there and reads `/student/labs`. |
 | `repeatedFailuresLockOnlyTheEmailAndAddressPair` | Section 3 step 3: 429 with `Retry-After` and the `too-many-attempts` type after 5 failures of one pair, also for the correct password; the same email from another address and another email from the locked address still sign in. |
 | `failuresFromManyAddressesDoNotLockTheEmail` | Section 3 step 3: 8 failures for one email from 8 addresses lock nothing. |
-| `aSuccessfulLoginClearsOnlyThePairCount` | Section 3 step 5: a success clears the pair count. |
-| `aForwardedForHeaderFromTheClientDoesNotChangeTheCountedAddress` | Section 3 step 3: a client-sent `X-Forwarded-For` does not change the counted address. |
+| `successfulLoginClearsOnlyThePairCount` | Section 3 step 5: a success clears the pair count. |
+| `forwardedForHeaderFromTheClientDoesNotChangeTheCountedAddress` | Section 3 step 3: a client-sent `X-Forwarded-For` does not change the counted address. |
 | `repeatedFailuresFromAnAddressAreLimited` | Section 3 step 3: 429 after 20 failures from one address over different emails; another address still works (unchanged). |
 | `invalidBodyIsRejected` | Section 2: 400 with field errors, 415 for another content type. |
 | `otherMethodsAreNotAllowed` | Section 4: 405 with `Allow: POST`. |
