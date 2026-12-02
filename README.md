@@ -357,7 +357,8 @@ instead of falling back to `index.html`. `sh deploy/check-dotfiles.sh` runs the 
 
 nginx also sends three security headers on every answer, including 404 and 502
 (`deploy/security-headers.conf`): `Content-Security-Policy` (only `'self'` plus the Google Fonts
-stylesheet and font files the page links; `frame-ancestors 'none'`, no inline or eval script),
+stylesheet and font files the page links and the hash of the one inline theme script;
+`frame-ancestors 'none'`, no `'unsafe-inline'` or eval script),
 `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin`.
 `sh deploy/check-security-headers.sh` runs the real `nginx.conf` and header file in the nginx image
 with a stub page, requests a route, the page, an asset, a 404 and a failing `/api/` request, and

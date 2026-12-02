@@ -59,7 +59,7 @@ check_path() { # path
   [ -n "$csp" ] || fail "$1 sends no Content-Security-Policy"
   [ "$(printf '%s\n' "$seen" | grep -c '^content-security-policy: ')" = 1 ] ||
     fail "$1 sends more than one Content-Security-Policy"
-  for part in "default-src 'self'" "script-src 'self';" "frame-ancestors 'none'" \
+  for part in "default-src 'self'" "script-src 'self' 'sha256-" "frame-ancestors 'none'" \
     "object-src 'none'" "base-uri 'self'" "form-action 'self'" "connect-src 'self'" \
     "style-src 'self' https://fonts.googleapis.com;" "font-src https://fonts.gstatic.com;"; do
     printf '%s\n' "$csp" | grep -q -F "$part" || fail "$1: the policy lacks: $part"
