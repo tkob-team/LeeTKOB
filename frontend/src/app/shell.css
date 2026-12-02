@@ -5,6 +5,22 @@
   --lk-width-narrow: 760px;
   /* Signed-out forms: the width of one form field (docs/design-system FormField, 420px). */
   --lk-width-form: 420px;
+  /* Height of the sticky header, measured in a browser: 63px in one row, 107px once the bar
+     wraps on a phone; what is scrolled to or stuck below it keeps this clear. */
+  --lk-header-height: 63px;
+}
+@media (max-width: 540px) {
+  :root {
+    --lk-header-height: 107px;
+  }
+}
+
+/* Anchors and scrollIntoView() targets stop below the sticky header, not under it. */
+html {
+  scroll-padding-top: calc(var(--lk-header-height) + var(--space-4));
+}
+[data-line] {
+  scroll-margin-top: calc(var(--lk-header-height) + var(--space-4));
 }
 
 .lk-shell {
@@ -12,6 +28,9 @@
 }
 
 .lk-shell__header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   background: var(--surface-raised);
   border-bottom: 1px solid var(--border);
 }

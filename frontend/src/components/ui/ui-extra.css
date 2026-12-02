@@ -328,8 +328,8 @@ a.lk-btn {
 }
 .lk-review__aside {
   position: sticky;
-  top: var(--space-4);
-  max-height: calc(100vh - 2 * var(--space-4));
+  top: calc(var(--lk-header-height) + var(--space-4));
+  max-height: calc(100vh - var(--lk-header-height) - 2 * var(--space-4));
   overflow-y: auto;
 }
 .lk-submission {

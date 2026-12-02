@@ -5,8 +5,10 @@ import { describe, expect, it } from 'vitest';
 // Vitest does not load the stylesheets (css: false), so these read the rules themselves.
 const read = (file: string) => readFileSync(join(process.cwd(), 'src', file), 'utf8');
 const rule = (css: string, selector: string): string => {
-  const start = css.indexOf(`${selector} {`);
-  if (start < 0) return '';
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const found = new RegExp(`(^|\\n)${escaped} \\{`).exec(css);
+  if (!found) return '';
+  const start = found.index;
   return css.slice(start, css.indexOf('}', start));
 };
 
