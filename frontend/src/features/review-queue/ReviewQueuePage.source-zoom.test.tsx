@@ -147,6 +147,8 @@ describe('source viewer: Phóng to', () => {
 
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
+    // Esc closed the dialog, not the review panel behind it.
+    expect(screen.getByRole('complementary', { name: /ràng buộc C1$/ })).toBeInTheDocument();
     expect(zoom).toHaveFocus();
   });
 

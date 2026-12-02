@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api/client';
 import { problemFrom } from '../../api/problem-message';
 import type { ProblemDetails } from '../../api/problem';
-import { Button, ProblemAlert } from '../../components/ui';
+import { Button, ConfirmDialog, ProblemAlert } from '../../components/ui';
 import type { SubmissionSource } from './review-queue';
 
 /** The lines of a stored source, as numbered in the findings: a final line feed adds no line. */
@@ -10,6 +10,77 @@ function linesOf(source: string): string[] {
   const lines = source.split('\n');
   if (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
   return lines;
+}
+
+/** The numbered lines; scrolls the first marked line into view when it appears. */
+function CodeBox({
+  lines,
+  marked,
+  picked,
+  onPick,
+  wrap,
+  scrollTo,
+  label,
+}: {
+  lines: string[];
+  marked: ReadonlySet<number>;
+  picked?: number;
+  onPick?: (line: number, text: string) => void;
+  wrap: boolean;
+  scrollTo?: number;
+  label: string;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (scrollTo === undefined) return;
+    const target = box.current?.querySelector(`[data-line="${String(scrollTo)}"]`);
+    if (target instanceof HTMLElement) target.scrollIntoView({ block: 'center' });
+  }, [scrollTo, lines]);
+
+  return (
+    <div
+      ref={box}
+      className={wrap ? 'lk-evidence lk-source lk-source--wrap' : 'lk-evidence lk-source'}
+      role="region"
+      aria-label={label}
+    >
+      {lines.map((text, index) => {
+        const number = index + 1;
+        const hit = marked.has(number);
+        const classes = [
+          'lk-line',
+          hit ? 'lk-line--hit' : '',
+          picked === number ? 'lk-line--picked' : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+        return (
+          <div
+            key={number}
+            className={classes}
+            data-line={number}
+            data-evidence={hit ? 'true' : undefined}
+          >
+            {onPick ? (
+              <button
+                type="button"
+                className="lk-ln lk-ln--pick"
+                aria-label={`Chọn dòng ${String(number)} làm bằng chứng`}
+                onClick={() => {
+                  onPick(number, text);
+                }}
+              >
+                {number}
+              </button>
+            ) : (
+              <span className="lk-ln">{number}</span>
+            )}
+            <span>{text}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 /**
@@ -39,7 +110,8 @@ export function SourceViewer({
   const [source, setSource] = useState<SubmissionSource>();
   const [problem, setProblem] = useState<ProblemDetails>();
   const [loading, setLoading] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
+  const [wrap, setWrap] = useState(false);
+  const [zoom, setZoom] = useState(false);
   const firstEvidence = evidence[0];
 
   const abortLoad = useRef<AbortController>(null);
@@ -72,15 +144,9 @@ export function SourceViewer({
       });
   }
 
-  // Bring the first evidence line into view once the code is there.
   const shown = open && source !== undefined;
-  useEffect(() => {
-    if (!shown || firstEvidence === undefined) return;
-    const target = box.current?.querySelector(`[data-line="${String(firstEvidence)}"]`);
-    if (target instanceof HTMLElement) target.scrollIntoView({ block: 'center' });
-  }, [shown, firstEvidence]);
-
   const marked = new Set(evidence);
+  const lines = source ? linesOf(source.source) : [];
   return (
     <div className="lk-stack">
       <div>
@@ -100,48 +166,87 @@ export function SourceViewer({
       {open && loading ? <p className="lk-page__note">Đang tải mã nguồn…</p> : null}
       {open && problem ? <ProblemAlert problem={problem} /> : null}
       {shown ? (
-        <div
-          ref={box}
-          className="lk-evidence lk-source"
-          role="region"
-          aria-label={`Toàn bộ mã nguồn bài nộp ${label}`}
-        >
-          {linesOf(source.source).map((text, index) => {
-            const number = index + 1;
-            const hit = marked.has(number);
-            const classes = [
-              'lk-line',
-              hit ? 'lk-line--hit' : '',
-              picked === number ? 'lk-line--picked' : '',
-            ]
-              .filter(Boolean)
-              .join(' ');
-            return (
-              <div
-                key={number}
-                className={classes}
-                data-line={number}
-                data-evidence={hit ? 'true' : undefined}
-              >
-                {onPick ? (
-                  <button
-                    type="button"
-                    className="lk-ln lk-ln--pick"
-                    aria-label={`Chọn dòng ${String(number)} làm bằng chứng`}
-                    onClick={() => {
-                      onPick(number, text);
-                    }}
-                  >
-                    {number}
-                  </button>
-                ) : (
-                  <span className="lk-ln">{number}</span>
-                )}
-                <span>{text}</span>
-              </div>
-            );
-          })}
-        </div>
+        <>
+          <div className="lk-row">
+            <Button
+              variant="secondary"
+              aria-pressed={wrap}
+              onClick={() => {
+                setWrap(!wrap);
+              }}
+            >
+              Xuống dòng
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setZoom(true);
+              }}
+            >
+              Phóng to
+            </Button>
+          </div>
+          <CodeBox
+            lines={lines}
+            marked={marked}
+            picked={picked}
+            onPick={onPick}
+            wrap={wrap}
+            scrollTo={firstEvidence}
+            label={`Toàn bộ mã nguồn bài nộp ${label}`}
+          />
+          {/* Esc closes the dialog only: without this it also reaches the panel's own Esc handler
+              (the dialog sits inside the panel in the React tree) and closes the panel. */}
+          <div
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') event.stopPropagation();
+            }}
+          >
+            <ConfirmDialog
+              open={zoom}
+              size="full"
+              title={`Toàn bộ mã nguồn bài nộp ${label}`}
+              cancelLabel="Đóng"
+              body={
+                <>
+                  <div className="lk-row">
+                    <Button
+                      variant="secondary"
+                      aria-pressed={wrap}
+                      onClick={() => {
+                        setWrap(!wrap);
+                      }}
+                    >
+                      Xuống dòng
+                    </Button>
+                  </div>
+                  <CodeBox
+                    lines={lines}
+                    marked={marked}
+                    picked={picked}
+                    onPick={
+                      onPick
+                        ? (line, text) => {
+                            onPick(line, text);
+                            setZoom(false);
+                          }
+                        : undefined
+                    }
+                    wrap={wrap}
+                    scrollTo={firstEvidence}
+                    label={`Toàn bộ mã nguồn bài nộp ${label}`}
+                  />
+                </>
+              }
+              onConfirm={() => {
+                setZoom(false);
+              }}
+              onCancel={() => {
+                setZoom(false);
+              }}
+            />
+          </div>
+        </>
       ) : null}
     </div>
   );
