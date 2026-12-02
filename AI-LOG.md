@@ -1,5 +1,37 @@
 # AI-LOG
 
+## 2026-12-02 - T126: three hard-rule gaps closed after a red eval gate (C, Hoang)
+
+- **Tool:** Claude Code on Hiệp's machine.
+- **Task:** the three weak spots listed in the T73 entry (`x::sort` through `namespace x { using
+  namespace std; }`, a name built by macros, `using std::sort;` without a call); a pull request
+  blocked by the eval gate, then a commit that fixes the checker and not the data; show the HTTP
+  code of a 4xx model error in the call log.
+- **Kept:** `eval/dev`, `eval.mjs` and all existing labels untouched. Each case was committed
+  before the code that handles it (`328313c` cases, `d2486db` tests, `2803130` fix); the HTTP code
+  has its own test (`92e547e`) and commit (`965eb01`).
+- **Changed:** `hard_rules.py` keeps `using namespace` written inside a namespace scoped to that
+  namespace and resolves `x::name` through it (chains, cycles, and `x`'s own declarations win);
+  new `macro_expand.py` expands the student's macros on one line (object-like, function-like,
+  `##`, `__VA_ARGS__`, recursion guard, strings and comments skipped) and the rules look at the
+  expanded text on the rows it changed, reporting the original line. `model_judge.py` adds
+  `(HTTP <code> <status>)` and `http_status` for errors that carry a code, and never logs the
+  provider's message. Three new own cases: `count-distinct/s06` and `s07` (`disguised`), `s08`
+  (`trap`).
+- **Result:** run 46772159663 was red (`eval/own` recall 8/10) and the pull request `BLOCKED`.
+  Checker tests 234 passed locally; hard rules on `eval/own` 7/7 and on `eval/dev` 15/15, wrongful 0.
+- **Not as briefed:** gap 3 did not reproduce. The T73 note says such a `using` is "not reported",
+  the brief says it was a wrongful deduction, and the checker returned `pass` for every variant I
+  tried (unused, own overload, own variable, own method). `s08` stayed `pass` before and after the
+  fix; it only guards against a regression. Two existing tests needed a change that is not a fix of
+  the checker: `test_cli.py` compared against a literal 5 count-distinct solutions and now counts
+  them from the data (commit `5416bd3`; the assertion is as strong as before), and five line
+  numbers in my own new tests were off by one (corrected in `2803130`).
+- **Limits:** a macro use that spans several lines, `#undef`, and a macro name that is followed by
+  its arguments only after another macro expands are not followed.
+- **Rejected:** a text search for the pasted name; editing a label or a case to turn the gate green.
+- **By hand:** `<Hoàng viết>`
+
 ## 2026-12-01 - T119 part 1: eval gate in CI (C, Hoang)
 
 - **Tool:** Claude Code.

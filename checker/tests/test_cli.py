@@ -72,7 +72,7 @@ def test_semantic_constraints_are_unsure_until_a_model_is_installed(tmp_path: Pa
     )
     main(["--data", str(data), "--out", str(out)])
     rows = [r for r in read_predictions(out) if r["constraint"] == "C9"]
-    assert len(rows) == 5
+    assert len(rows) == len(list((data / "solutions" / "count-distinct").glob("*.cpp")))
     assert all(r["verdict"] == "unsure" and r["evidence"] == [] for r in rows)
 
 

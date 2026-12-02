@@ -410,3 +410,181 @@ def test_unparseable_code_is_unsure() -> None:
     assert result is not None
     assert result.verdict == "unsure"
     assert result.evidence == ()
+
+
+# --- T126: weak spots recorded in the T73 AI-LOG entry --------------------------------------
+
+
+def test_qualified_call_through_a_namespace_that_uses_std_is_the_library_sort() -> None:
+    code = """
+        #include <algorithm>
+        namespace util {
+            using namespace std;
+        }
+        int main() {
+            int a[3] = {3, 1, 2};
+            util::sort(a, a + 3);
+        }
+        """
+    assert lines_of(code, SORT_BAN) == [7]
+
+
+def test_forwarding_namespaces_chain() -> None:
+    code = """
+        #include <algorithm>
+        namespace one { using namespace std; }
+        namespace two { using namespace one; }
+        int main() {
+            int a[3] = {3, 1, 2};
+            two::sort(a, a + 3);
+        }
+        """
+    assert lines_of(code, SORT_BAN) == [6]
+
+
+def test_forwarded_bare_banned_name_is_found() -> None:
+    code = """
+        #include <cstdlib>
+        namespace util { using namespace std; }
+        int main() {
+            int a[3] = {3, 1, 2};
+            util::qsort(a, 3, sizeof(int), nullptr);
+        }
+        """
+    assert lines_of(code, SORT_BAN) == [5]
+
+
+def test_namespace_with_its_own_sort_is_not_the_library_sort_even_if_it_uses_std() -> None:
+    assert_pass(
+        """
+        #include <algorithm>
+        namespace util {
+            using namespace std;
+            void sort(int* a, int n) { std::swap(a[0], a[n - 1]); }
+        }
+        int main() {
+            int a[3] = {3, 1, 2};
+            util::sort(a, 3);
+        }
+        """,
+        SORT_BAN,
+    )
+
+
+def test_using_namespace_inside_another_namespace_does_not_leak_to_global_calls() -> None:
+    assert_pass(
+        """
+        #include <algorithm>
+        namespace util { using namespace std; }
+        void sort(int* a, int n) { a[0] = n; }
+        int main() {
+            int a[3] = {3, 1, 2};
+            sort(a, 3);
+        }
+        """,
+        SORT_BAN,
+    )
+
+
+def test_name_built_from_two_macros_is_the_library_sort() -> None:
+    code = """
+        #include <algorithm>
+        #define LIB std::
+        #define ARRANGE sort
+        int main() {
+            int a[3] = {3, 1, 2};
+            LIB ARRANGE(a, a + 3);
+        }
+        """
+    assert lines_of(code, SORT_BAN) == [6]
+
+
+def test_name_pasted_by_a_function_like_macro_is_the_library_sort() -> None:
+    code = """
+        #include <algorithm>
+        using namespace std;
+        #define GLUE(a, b) a##b
+        #define ORDER(p, n) GLUE(so, rt)((p), (p) + (n))
+        int main() {
+            int a[3] = {3, 1, 2};
+            ORDER(a, 3);
+        }
+        """
+    assert lines_of(code, SORT_BAN) == [7]
+
+
+def test_macro_argument_that_completes_a_banned_name_is_found() -> None:
+    code = """
+        #include <cstdlib>
+        #define CALL(f, ...) f(__VA_ARGS__)
+        #define Q(x) q##x
+        int main() {
+            int a[3] = {3, 1, 2};
+            CALL(Q(sort), a, 3, sizeof(int), nullptr);
+        }
+        """
+    assert lines_of(code, SORT_BAN) == [6]
+
+
+def test_macros_that_build_the_students_own_function_are_not_a_violation() -> None:
+    assert_pass(
+        """
+        #include <algorithm>
+        namespace mine { void sort(int* a, int n) { a[0] = n; } }
+        #define LIB mine::
+        #define ARRANGE sort
+        int main() {
+            int a[3] = {3, 1, 2};
+            LIB ARRANGE(a, 3);
+        }
+        """,
+        SORT_BAN,
+    )
+
+
+def test_macro_expansion_does_not_look_inside_strings_or_comments() -> None:
+    assert_pass(
+        """
+        #include <cstdio>
+        #define LIB std::
+        #define ARRANGE sort
+        int main() {
+            std::printf("LIB ARRANGE(a, n)\\n"); // LIB ARRANGE(a, n)
+        }
+        """,
+        SORT_BAN,
+    )
+
+
+def test_recursive_macro_does_not_hang_the_checker() -> None:
+    assert_pass(
+        """
+        #define A B
+        #define B A
+        int main() { int A = 0; return A; }
+        """,
+        SORT_BAN,
+    )
+
+
+def test_using_declaration_without_a_call_is_not_a_violation() -> None:
+    assert_pass(
+        """
+        #include <algorithm>
+        using std::sort;
+        int main() { return 0; }
+        """,
+        SORT_BAN,
+    )
+
+
+def test_using_declaration_followed_by_a_call_is_a_violation() -> None:
+    code = """
+        #include <algorithm>
+        using std::sort;
+        int main() {
+            int a[3] = {3, 1, 2};
+            sort(a, a + 3);
+        }
+        """
+    assert lines_of(code, SORT_BAN) == [5]

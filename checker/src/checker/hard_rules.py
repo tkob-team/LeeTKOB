@@ -16,6 +16,8 @@ from typing import Literal
 import tree_sitter_cpp
 from tree_sitter import Language, Node, Parser
 
+from checker.macro_expand import Macro, expand, tokens_of
+
 Verdict = Literal["pass", "violation", "unsure"]
 
 _BAN_PREFIXES = ("Do not use", "Do not call")
@@ -101,6 +103,8 @@ def check(source: str, constraint_text: str) -> RuleResult | None:
     tree = _PARSER.parse(source.encode("utf-8"))
     analysis = _Analysis(_Ban.from_names(names), tree.root_node)
     hits = analysis.run()
+    if analysis.macros:
+        hits |= _hits_through_macros(source, analysis, _Ban.from_names(names))
     if hits:
         evidence = tuple(
             Evidence(row + 1, lines[row].rstrip("\r")) for row in sorted(hits) if row < len(lines)
@@ -110,6 +114,38 @@ def check(source: str, constraint_text: str) -> RuleResult | None:
     if tree.root_node.has_error and not _errors_come_from_macros(tree.root_node, analysis.macros):
         return RuleResult("unsure", (), "the source could not be parsed")
     return RuleResult("pass", (), "no banned name is used")
+
+
+def _hits_through_macros(source: str, analysis: _Analysis, ban: _Ban) -> set[int]:
+    """Rows whose macro uses expand into a banned name (``LIB ARRANGE(a, n)``, ``a##b``).
+
+    Only rows the expansion changed count, so a row that is clean without macros stays clean.
+    """
+    macros: dict[str, Macro] = {}
+    for name, node in analysis.macros.items():
+        value = re.sub(r"\\\r?\n", " ", _text(node.child_by_field_name("value"))).strip()
+        params_node = node.child_by_field_name("parameters")
+        params = (
+            None
+            if params_node is None
+            else [p.strip() for p in _text(params_node).strip()[1:-1].split(",") if p.strip()]
+        )
+        macros[name] = (params, tokens_of(value))
+    expanded = expand(source, macros)
+    if expanded == source:
+        return set()
+    changed = {
+        row
+        for row, (before, after) in enumerate(
+            zip(source.split("\n"), expanded.split("\n"), strict=True)
+        )
+        if before != after
+    }
+    second = _Analysis(ban, _PARSER.parse(expanded.encode("utf-8")).root_node)
+    extra = {row for row in second.run() if row in changed}
+    if extra:
+        analysis.found |= second.found
+    return extra
 
 
 @dataclass(frozen=True)
@@ -142,6 +178,8 @@ class _Analysis:
     ban: _Ban
     root: Node
     using_namespaces: set[str] = field(default_factory=set)
+    # `namespace x { using namespace std; }`: the directive is visible in x, not everywhere.
+    namespace_usings: dict[tuple[str, ...], set[str]] = field(default_factory=dict)
     using_decls: set[tuple[str, ...]] = field(default_factory=set)
     namespace_aliases: dict[str, tuple[str, ...]] = field(default_factory=dict)
     defined_anywhere: set[str] = field(default_factory=set)
@@ -179,7 +217,12 @@ class _Analysis:
                 target = next((c for c in node.named_children), None)
                 parts = self._qualified_parts(target) if target is not None else ()
                 if any(c.type == "namespace" for c in node.children):
-                    self.using_namespaces.add("::".join(parts))
+                    directive = "::".join(parts)
+                    scope = _enclosing_namespaces(node)
+                    if scope and _directly_in_namespace(node):
+                        self.namespace_usings.setdefault(scope, set()).add(directive)
+                    else:
+                        self.using_namespaces.add(directive)
                 elif parts:
                     self.using_decls.add(parts)
             elif kind == "namespace_alias_definition":
@@ -320,7 +363,44 @@ class _Analysis:
             return self._match_unqualified(node, in_macro=in_macro)
         return False
 
+    def _forwarded(self, parts: tuple[str, ...]) -> list[tuple[str, ...]]:
+        """Names that ``parts`` also denotes through ``namespace x { using namespace y; }``.
+
+        ``x::sort`` is ``y::sort`` unless x declares its own ``sort``. Directives chain
+        (x uses y, y uses std); a visited set keeps cycles finite.
+        """
+        found: list[tuple[str, ...]] = []
+        seen = {parts}
+        queue = [parts]
+        while queue:
+            current = queue.pop()
+            for cut in range(len(current) - 1, 0, -1):
+                scope, rest = current[:cut], current[cut:]
+                directives = self.namespace_usings.get(scope)
+                if not directives:
+                    continue
+                if len(rest) == 1 and scope in self.defined_in_namespace.get(rest[0], ()):
+                    continue  # x::name is x's own declaration
+                for directive in directives:
+                    variant = tuple(directive.split("::")) + rest
+                    if variant not in seen:
+                        seen.add(variant)
+                        found.append(variant)
+                        queue.append(variant)
+        return found
+
     def _match_qualified(self, parts: tuple[str, ...]) -> bool:
+        return any(self._match_qualified_exact(p) for p in (parts, *self._forwarded(parts)))
+
+    def _visible_namespaces(self, use: Node) -> set[str]:
+        """Namespaces whose names ``use`` can write without a prefix."""
+        visible = set(self.using_namespaces)
+        here = _enclosing_namespaces(use)
+        for cut in range(1, len(here) + 1):
+            visible |= self.namespace_usings.get(here[:cut], set())
+        return visible
+
+    def _match_qualified_exact(self, parts: tuple[str, ...]) -> bool:
         if not parts:
             return False
         if parts[0] in self.tainted:
@@ -359,7 +439,7 @@ class _Analysis:
             if banned[-1] != name:
                 continue
             visible = (
-                "::".join(banned[:-1]) in self.using_namespaces
+                "::".join(banned[:-1]) in self._visible_namespaces(node)
                 or banned in self.using_decls
                 or (not in_macro and len(banned) == 2 and banned[0] == "std" and _is_call(node))
             )
@@ -432,6 +512,17 @@ def _simple_name(node: Node) -> str:
     if node.type in ("template_type", "template_function", "template_method"):
         return _text(node.child_by_field_name("name"))
     return _text(node)
+
+
+def _directly_in_namespace(node: Node) -> bool:
+    """True for a declaration written straight in a namespace body (not in a function)."""
+    parent = node.parent
+    return (
+        parent is not None
+        and parent.type == "declaration_list"
+        and parent.parent is not None
+        and parent.parent.type == "namespace_definition"
+    )
 
 
 def _inside(node: Node, kind: str) -> bool:
