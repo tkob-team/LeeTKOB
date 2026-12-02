@@ -82,6 +82,11 @@ export function SubmitJudgePage() {
   const retry = useRef<{ labId: string; code: string; key: string }>(null);
   const [pollView, setPollView] = useState<PollView>();
   const selectedLab = labs?.find((lab) => lab.id === labId);
+  const [openedAt] = useState(() => Date.now());
+  // Past the deadline the page offers no editor and no button; the server still refuses a late
+  // submission whatever the page shows.
+  const dueAt = selectedLab?.dueAt;
+  const expired = dueAt !== undefined && Date.parse(dueAt) < openedAt;
   const submissionId = selectedLab?.latestSubmissionId ?? null;
   const view = pollView?.id === submissionId ? pollView : undefined;
   const report = view?.report;
@@ -313,27 +318,43 @@ export function SubmitJudgePage() {
               ))}
             </select>
           </FormField>
-          <FormField label="Mã nguồn C++17" help="Tối đa 64 KB (65.536 byte UTF-8)." error={error}>
-            <textarea
-              name="code"
-              rows={10}
-              value={code}
-              spellCheck={false}
-              onChange={(event) => {
-                setCode(event.target.value);
-                setError(undefined);
-              }}
-            />
-          </FormField>
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={posting || previousPending || retrySeconds > 0}
-            disabledReason={posting ? 'Đang gửi bài.' : disabledReason}
-          >
-            Nộp bài
-          </Button>
-          {selectedLab ? <CountedNote lab={selectedLab} verdict={countedVerdict} /> : null}
+          {expired ? (
+            <div className="lk-problem" role="alert">
+              <p className="lk-problem__title">Lab đã hết hạn nộp</p>
+              <p className="lk-problem__detail">
+                Hạn nộp là {formatDateTime(dueAt)}. Không nộp thêm bài cho lab này được.{' '}
+                <StatementLink labId={labId} />
+              </p>
+            </div>
+          ) : (
+            <>
+              <FormField
+                label="Mã nguồn C++17"
+                help="Tối đa 64 KB (65.536 byte UTF-8)."
+                error={error}
+              >
+                <textarea
+                  name="code"
+                  rows={10}
+                  value={code}
+                  spellCheck={false}
+                  onChange={(event) => {
+                    setCode(event.target.value);
+                    setError(undefined);
+                  }}
+                />
+              </FormField>
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={posting || previousPending || retrySeconds > 0}
+                disabledReason={posting ? 'Đang gửi bài.' : disabledReason}
+              >
+                Nộp bài
+              </Button>
+              {selectedLab ? <CountedNote lab={selectedLab} verdict={countedVerdict} /> : null}
+            </>
+          )}
         </form>
       ) : null}
       {labs?.length && labId && !submissionId ? (

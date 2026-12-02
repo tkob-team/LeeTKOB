@@ -39,7 +39,7 @@ describe('student lab statement', () => {
       title: 'Sorting with merge sort',
       statementMd: '# Sorting with merge sort\n\nRead `n` integers.',
       opensAt: '2026-11-24T01:00:00.000Z',
-      dueAt: '2026-12-01T16:59:59.000Z',
+      dueAt: '2099-12-31T16:59:00.000Z',
       cpuTimeMs: 1000,
       wallTimeMs: 3000,
       memoryMb: 256,

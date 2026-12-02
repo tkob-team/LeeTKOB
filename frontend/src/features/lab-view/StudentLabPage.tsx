@@ -302,6 +302,9 @@ export function StudentLabPage() {
   }
 
   const submitPath = `/student/submit?lab=${encodeURIComponent(lab.id)}`;
+  // Past the deadline there is nothing to submit to: no button, no link. The server still
+  // refuses a late submission whatever the page shows.
+  const canSubmit = !lab.dueAt || Date.parse(lab.dueAt) >= now;
   return (
     <article className="lk-section" aria-labelledby="lab-title">
       <header className="lk-section__head">
@@ -310,9 +313,11 @@ export function StudentLabPage() {
           <h1 id="lab-title" className="lk-page__title">
             {labTitle(lab.title)}
           </h1>
-          <Link className="lk-btn lk-btn--primary" to={submitPath}>
-            Nộp bài
-          </Link>
+          {canSubmit ? (
+            <Link className="lk-btn lk-btn--primary" to={submitPath}>
+              Nộp bài
+            </Link>
+          ) : null}
         </div>
         <p className="lk-page__note">
           {status ? (
@@ -406,11 +411,13 @@ export function StudentLabPage() {
         </section>
       ) : null}
 
-      <div>
-        <Link className="lk-btn lk-btn--primary" to={submitPath}>
-          Đi tới trang nộp bài
-        </Link>
-      </div>
+      {canSubmit ? (
+        <div>
+          <Link className="lk-btn lk-btn--primary" to={submitPath}>
+            Đi tới trang nộp bài
+          </Link>
+        </div>
+      ) : null}
     </article>
   );
 }

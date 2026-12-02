@@ -16,7 +16,7 @@ vi.mock('../../api/client', async (importOriginal) => {
 
 const labId = '00000000-0000-4000-8000-000000000001';
 const submissionId = '3f2a9c1d-0000-4000-8000-000000000002';
-const dueAt = '2026-12-01T16:59:00.000Z';
+const dueAt = '2099-12-31T16:59:00.000Z';
 
 function serve(lab: Record<string, unknown>) {
   request.mockImplementation((path: string) => {
