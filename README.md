@@ -198,9 +198,14 @@ The marker runs the image on a held-out folder with the model on. Copy
 
 ```sh
 docker build -t leetkob-checker checker
-docker run --rm --memory 1g --pids-limit 256 --env-file marking.env   -e HTTPS_PROXY=http://<proxy>:<port>   -v "$PWD/<held-out>:/data:ro" -v "$PWD/out:/out"   leetkob-checker --data /data --out /out/predictions.jsonl --call-log /out/calls.jsonl
+mkdir -p out
+docker run --rm --memory 1g --pids-limit 256 --user "$(id -u):$(id -g)" --env-file marking.env   -e HTTPS_PROXY=http://<proxy>:<port>   -v "$PWD/<held-out>:/data:ro" -v "$PWD/out:/out"   leetkob-checker --data /data --out /out/predictions.jsonl --call-log /out/calls.jsonl
 ```
 
+- **`--user` and `mkdir -p out`.** The image runs as a non-root user (uid 10001), which cannot
+  write to a folder you own; `--user "$(id -u):$(id -g)"` makes the container write as you. The
+  checker opens both output files before the first model call and exits with "cannot write ..."
+  if it cannot, so a wrong folder permission costs no model calls.
 - **Model host.** The only host the container needs is `generativelanguage.googleapis.com:443`
   (Gemini API, HTTPS). The client honours `HTTPS_PROXY`, so the container can sit on a network
   with no route out and reach the model only through a proxy that allows `CONNECT` to that

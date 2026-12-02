@@ -8,6 +8,8 @@
 #   network, so it can reach nothing but the proxy.
 # - The proxy (squid) joins the internal network and the default bridge, and allows only
 #   CONNECT to HOST:443 (default generativelanguage.googleapis.com). Everything else is denied.
+# - The checker runs as the caller's uid:gid (--user), because the image user (uid 10001) cannot
+#   write to OUT_DIR, which the caller owns.
 # - The checker runs with --env-file marking.env (or $MARKING_ENV, or the file given with
 #   --env-file, for example dev.env with a key of another project) and HTTPS_PROXY pointing to
 #   the proxy, on DATA_DIR mounted read-only, and writes predictions.jsonl and calls.jsonl to
@@ -132,7 +134,7 @@ echo ">> checker on $data_dir (killed after $kill_after s)"
 rm -f "$out_dir/predictions.jsonl" "$out_dir/calls.jsonl"
 started=$(date +%s)
 docker run -d --name "$checker" --network "$net" \
-  --memory 1g --pids-limit 256 \
+  --memory 1g --pids-limit 256 --user "$(id -u):$(id -g)" \
   --env-file "$env_file" \
   -e HTTPS_PROXY=http://proxy:3128 -e https_proxy=http://proxy:3128 \
   -v "$data_dir:/data:ro" -v "$out_dir:/out" \

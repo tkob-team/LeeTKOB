@@ -152,12 +152,16 @@ The command is in the README, section
 
 ```sh
 docker build -t leetkob-checker checker
-docker run --rm --memory 1g --pids-limit 256 --env-file marking.env \
+mkdir -p out
+docker run --rm --memory 1g --pids-limit 256 --user "$(id -u):$(id -g)" --env-file marking.env \
   -e HTTPS_PROXY=http://<proxy>:<port> \
   -v "$PWD/<held-out>:/data:ro" -v "$PWD/out:/out" \
   leetkob-checker --data /data --out /out/predictions.jsonl --call-log /out/calls.jsonl
 ```
 
+- **`--user` and `mkdir -p out`.** The image runs as a non-root user (uid 10001), which cannot
+  write to a folder you own; `--user "$(id -u):$(id -g)"` makes the container write as you.
+  Without it the checker stops at start-up with "cannot write ..." before any model call.
 - **Model host.** The only host the container needs is `generativelanguage.googleapis.com:443`
   (Gemini API, HTTPS), reached through `HTTPS_PROXY`. A network with no route out and a proxy that
   allows only `CONNECT` to that host is enough; hard-rule pairs need no network.
