@@ -1,11 +1,11 @@
 /**
  * Light/dark theme. A theme the viewer chose is kept in localStorage and wins; without one the
  * operating system's `prefers-color-scheme` applies (tokens.css). The choice is written as
- * `data-theme` on <html>; index.html applies it before the first paint to avoid a flash.
+ * `data-theme` on <html>; public/theme-init.js applies it before the first paint to avoid a flash.
  */
 export type Theme = 'light' | 'dark';
 
-/** Same key as the inline script in index.html. */
+/** Same key as public/theme-init.js. */
 export const THEME_KEY = 'leetkob.theme';
 
 /** A choice made while storage is unavailable; it lasts for this page only. */

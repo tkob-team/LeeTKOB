@@ -16,6 +16,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
+chmod 755 "$html" # mktemp makes it private; the nginx worker is another user
 mkdir "$html/assets"
 printf '<!doctype html><title>stub</title>\n' >"$html/index.html"
 printf 'console.log(1)\n' >"$html/assets/app.js"
@@ -26,9 +27,13 @@ docker run -d --quiet --name "$name" --add-host api:127.0.0.1 \
   -v "$html:/usr/share/nginx/html:ro" nginx:1.29-alpine >/dev/null
 
 headers_of() { # path -> response header lines, lower-cased names, as nginx sent them
+  # A raw HTTP/1.0 request, because wget does not print the headers of a 404 or 502 answer; the
+  # sleep keeps nc open until a proxied answer arrives.
   docker exec "$name" sh -c \
-    "wget -S -q -O /dev/null 'http://127.0.0.1$1' 2>&1 || true" | tr -d '\r' | sed 's/^ *//' |
-    awk -F: '/^[A-Za-z-]+:/{ n=tolower($1); sub(/^[^:]*: */, ""); print n ": " $0 }'
+    "(printf 'GET $1 HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n'; sleep 1) | nc -w 3 127.0.0.1 80" |
+    tr -d '\r' | awk '
+      NF == 0 { exit }
+      /^[A-Za-z-]+:/ { name = tolower($1); sub(/^[^:]*: */, ""); print substr(name, 1, length(name) - 1) ": " $0 }'
 }
 
 for _ in 1 2 3 4 5 6 7 8 9 10; do

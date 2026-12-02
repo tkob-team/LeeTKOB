@@ -12,4 +12,5 @@ RUN npm run build
 
 FROM nginx:1.29-alpine
 COPY --from=deploy nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=deploy security-headers.conf /etc/nginx/security-headers.conf
 COPY --from=build /src/dist /usr/share/nginx/html
