@@ -71,19 +71,28 @@ export function LoginPage() {
   const [attempted, setAttempted] = useState(false);
   const [problem, setProblem] = useState<ProblemDetails | null>(null);
   const [pending, setPending] = useState(false);
-  // Seconds the server asked us to wait (429 + Retry-After); the button stays off until then.
-  const [lockedFor, setLockedFor] = useState<number | null>(null);
+  // The server locks a pair (email, address), so the lock belongs to the email that got it:
+  // email (trimmed, lower case) -> end of the wait in ms (429 + Retry-After). Another email is
+  // not locked, and the locked one is locked again, with the time left, when it is typed back.
+  const [locks, setLocks] = useState<Record<string, number>>({});
+  const [clock, setClock] = useState(() => Date.now());
+  const lockEnd: number | undefined = locks[email.trim().toLowerCase()];
+  const waitSeconds =
+    lockEnd !== undefined && lockEnd > clock ? Math.ceil((lockEnd - clock) / 1000) : 0;
 
+  // Opens the button when the wait of the email on screen is over.
   useEffect(() => {
-    if (lockedFor === null) return;
-    const timer = setTimeout(() => {
-      setLockedFor(null);
-      setProblem(null);
-    }, lockedFor * 1000);
+    if (lockEnd === undefined) return;
+    const timer = setTimeout(
+      () => {
+        setClock(Date.now());
+      },
+      Math.max(0, lockEnd - Date.now()),
+    );
     return () => {
       clearTimeout(timer);
     };
-  }, [lockedFor]);
+  }, [lockEnd]);
 
   if (session) {
     // Back to the page that sent the user here, if it belongs to their role.
@@ -128,9 +137,13 @@ export function LoginPage() {
         setFieldErrors(serverErrors);
         (serverErrors.email ? emailInput : passwordInput).current?.focus();
       } else if (failed.status === 429 && error.retryAfterSeconds) {
-        const shown = formProblem(failed);
-        setProblem({ ...shown, detail: `Thử lại sau ${formatWait(error.retryAfterSeconds)}.` });
-        setLockedFor(error.retryAfterSeconds);
+        const seconds = error.retryAfterSeconds;
+        const now = Date.now();
+        setClock(now);
+        setLocks((current) => ({
+          ...current,
+          [email.trim().toLowerCase()]: now + seconds * 1000,
+        }));
       } else {
         setProblem(formProblem(failed));
       }
@@ -172,6 +185,7 @@ export function LoginPage() {
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
+              setClock(Date.now());
               revalidate({ email: e.target.value, password });
             }}
           />
@@ -189,12 +203,24 @@ export function LoginPage() {
             }}
           />
         </FormField>
+        {waitSeconds > 0 ? (
+          <ProblemAlert
+            problem={{
+              ...formProblem({
+                type: 'urn:leetkob:problem:too-many-attempts',
+                title: '',
+                status: 429,
+              }),
+              detail: `Thử lại sau ${formatWait(waitSeconds)}.`,
+            }}
+          />
+        ) : null}
         {problem ? <ProblemAlert problem={problem} /> : null}
         <div>
           <Button
             type="submit"
             variant="primary"
-            disabled={pending || lockedFor !== null}
+            disabled={pending || waitSeconds > 0}
             aria-busy={pending}
           >
             {pending ? 'Đang đăng nhập…' : 'Đăng nhập'}
