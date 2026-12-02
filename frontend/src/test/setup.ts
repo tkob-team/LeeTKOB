@@ -22,6 +22,10 @@ if (typeof HTMLDialogElement !== 'undefined' && !('showModal' in HTMLDialogEleme
 
 afterEach(() => {
   cleanup();
+  // A theme switch leaves `lk-theme-changing` on <html> for 250 ms of real time; the next test,
+  // in whatever order the files or tests run, must not start with it.
+  if (typeof document !== 'undefined')
+    document.documentElement.classList.remove('lk-theme-changing');
   if (typeof sessionStorage !== 'undefined') sessionStorage.clear();
   if (typeof localStorage !== 'undefined') localStorage.clear();
 });
