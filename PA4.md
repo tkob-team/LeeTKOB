@@ -174,6 +174,13 @@ docker run --rm --memory 1g --pids-limit 256 --user "$(id -u):$(id -g)" --env-fi
   image. Results on 2026-12-01 (README, same section): `eval/dev` 102 pairs, 47 model calls,
   202 s, 0 wrongful, recall 37/37, 0 unsure; `eval/own` 14 pairs, 5 calls, 18 s, 0 wrongful,
   recall 8/8. These runs are before the verification call; section 2 has the current ones.
+- **Run on 2026-12-02, commit `a4db10c`** (`scripts/marking-proxy-check.sh eval/dev out/marking-dev
+  -- --no-fallback`, then the same for `eval/own`, with `--user` and the verification call; key of
+  `leetkob-pa4-marking`, Free tier): `eval/dev` 102 pairs, 47 model calls (51 attempts, all
+  answered), 382 s, 0 wrongful, recall 35/37, 2 semantic pairs `unsure`, no 429;
+  `eval/own` 17 pairs, 5 calls, 45 s, 0 wrongful, recall 10/10, 0 unsure. `eval.mjs` exit 0 on both.
+  The first attempt of that day, before `--user`, failed on both sets: the checker could not write
+  `/out` after the model calls (see the AI-LOG entry); the fix and its test are in this branch.
 
 ## 4. Guardrails G1–G5
 
