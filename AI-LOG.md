@@ -923,9 +923,9 @@
 - Tool: OpenAI Codex, using the mattpocock-skills diagnosing-bugs workflow.
 - Task: Restore sandbox CI after a capped compile returned exit code 137 on main.
 - Kept: Compile and run budgets, the nondumpable supervisor, and infrastructure retries for run-phase and setup errors.
-- Changed: Prefer the trusted compiler child for a cgroup OOM kill. Classify exit 137 as a memory failure in compile so the judge saves CE. Remove the temporary sandbox warning from the PA4 eval section.
+- Changed: Prefer the workload child for a cgroup OOM kill in both phases. Classify exit 137 as a memory failure in compile so the judge saves CE. Remove the temporary sandbox warning from the PA4 eval section.
 - Rejected: Writing the score while the child inherits the supervisor's nondumpable state, which leaves its proc entry root-owned. Reverting the sandbox tests would remove coverage while leaving the compile failure path open.
-- Validation: The exit-code regression failed before the fix and passed after it. A non-root Docker probe confirmed score 1000 in the compiler child and unchanged score and dumpability in the parent.
+- Validation: The exit-code regression failed before the fix and passed after it. A non-root Docker probe confirmed score 1000 in the workload child and unchanged score and dumpability in the parent. The first PR CI passed the compile regression and exposed the same supervisor loss in the run-memory test, so the pre-exec hook now covers both phases.
 
 ## 2026-12-01 — T116: checker image runs the real model for a held-out run (A, Hiep)
 
