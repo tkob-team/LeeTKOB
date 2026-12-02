@@ -202,6 +202,24 @@ mkdir -p out
 docker run --rm --memory 1g --pids-limit 256 --user "$(id -u):$(id -g)" --env-file marking.env   -e HTTPS_PROXY=http://<proxy>:<port>   -v "$PWD/<held-out>:/data:ro" -v "$PWD/out:/out"   leetkob-checker --data /data --out /out/predictions.jsonl --call-log /out/calls.jsonl
 ```
 
+**Where it was tried.**
+
+- Linux / WSL with Docker Desktop (engine "Docker Desktop", folder on the WSL disk): the command
+  above, with `--user "$(id -u):$(id -g)"` (2026-12-02).
+- Windows PowerShell with Docker Desktop, folder on `C:`: drop the `--user` line and use
+  `"${PWD}\<held-out>:/data:ro"` and `"${PWD}\out:/out"`; tried 2026-12-02 with `MODEL_OFF=1` on
+  `eval/own`: 17 predictions, exit 0.
+- macOS: not tried.
+
+```powershell
+docker build -t leetkob-checker checker
+New-Item -ItemType Directory -Force out | Out-Null
+docker run --rm --memory 1g --pids-limit 256 --env-file marking.env `
+  -e HTTPS_PROXY=http://<proxy>:<port> `
+  -v "${PWD}\<held-out>:/data:ro" -v "${PWD}\out:/out" `
+  leetkob-checker --data /data --out /out/predictions.jsonl --call-log /out/calls.jsonl
+```
+
 - **`--user` and `mkdir -p out`.** The image runs as a non-root user (uid 10001), which cannot
   write to a folder you own; `--user "$(id -u):$(id -g)"` makes the container write as you. The
   checker opens both output files before the first model call and exits with "cannot write ..."
