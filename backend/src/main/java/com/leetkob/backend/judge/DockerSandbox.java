@@ -210,7 +210,10 @@ final class DockerSandbox {
       byte[] output = stdout.get(DOCKER_GRACE_MS, TimeUnit.MILLISECONDS);
       stderr.get(DOCKER_GRACE_MS, TimeUnit.MILLISECONDS);
       written.get(DOCKER_GRACE_MS, TimeUnit.MILLISECONDS);
-      Outcome outcome = observed.get() > outputLimit ? Outcome.OUTPUT : decode(process.exitValue());
+      Outcome outcome =
+          observed.get() > outputLimit
+              ? Outcome.OUTPUT
+              : decode(process.exitValue(), args.getFirst().equals("compile"));
       return new Execution(outcome, output, name);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
@@ -261,7 +264,11 @@ final class DockerSandbox {
     }
   }
 
-  private static Outcome decode(int exitCode) {
+  static Outcome decode(int exitCode, boolean compiling) {
+    // The compile supervisor can be killed before it reports the cgroup memory event.
+    if (compiling && exitCode == 137) {
+      return Outcome.MEMORY;
+    }
     return switch (exitCode) {
       case 0 -> Outcome.OK;
       case 10 -> Outcome.CPU;
