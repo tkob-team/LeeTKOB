@@ -71,6 +71,9 @@ class MalformedBodyContractTest {
   @Test
   void reviewDecisionAnswersProblemJson400() throws Exception {
     for (String body : BODIES) {
+      if (body.startsWith("{\"name\"") || body.startsWith("{\"userId\"")) {
+        continue; // well-formed objects: this endpoint ignores unknown fields
+      }
       invalid(
           put("/labs/{lab}/findings/{submission}/C1/review", UUID.randomUUID(), UUID.randomUUID())
               .with(actor(ta, "TA")),
