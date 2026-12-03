@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 
 import com.leetkob.backend.TestcontainersConfiguration;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -116,6 +117,11 @@ class SubmissionStreamLimitTest {
   }
 
   private static RequestPostProcessor actor(UUID id) {
-    return jwt().jwt(token -> token.subject(id.toString()).claim("role", "STUDENT"));
+    return jwt()
+        .jwt(token ->
+            token
+                .subject(id.toString())
+                .claim("role", "STUDENT")
+                .expiresAt(Instant.now().plusSeconds(3600)));
   }
 }
