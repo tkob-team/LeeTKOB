@@ -372,8 +372,9 @@ no published port.
 | `sandbox-check` (profile `check`) | JDK + backend sources | private sandbox proxy |
 
 Each service lists its variables explicitly; none loads the whole `deploy/.env`.
-HSTS is not enabled yet, so the site can still go back to plain HTTP if the certificate fails
-(step 7).
+Every answer carries `Strict-Transport-Security: max-age=31536000` (set by nginx, once). A browser
+that has seen it over HTTPS refuses plain HTTP for a year, so the rollback of step 7 only works for
+browsers that have not visited yet.
 
 The login attempt limit counts the client address. Caddy replaces any `X-Forwarded-For` the
 client sends with the client address; nginx trusts that header only from the `edge` subnet
@@ -534,7 +535,7 @@ errors), serve HTTP only without changing the compose file: set
 `LEETKOB_DOMAIN=http://tkob-leetkob.duckdns.org` in `deploy/.env` and run
 `docker compose -f deploy/docker-compose.yml up -d caddy`. Caddy then listens on port 80 only,
 with no redirect and no certificate. Undo by restoring the bare domain and running the same
-command. HSTS is off, so no browser is forced to use HTTPS, but caddy's redirect is a `308
+command. Browsers that have already received HSTS over HTTPS stay on HTTPS for a year. Caddy's redirect is a `308
 Permanent Redirect` that browsers cache: a browser that already followed it keeps going to
 `https://` until its cache is cleared (or open the site in a private window). The frontend's
 submission key works on HTTP since #39.
