@@ -58,7 +58,7 @@ class SubmissionStreamLimitTest {
   }
 
   @Test
-  void aStudentKeepsAtMostThreeOpenStreams() throws Exception {
+  void studentKeepsAtMostThreeOpenStreams() throws Exception {
     for (int i = 0; i < 3; i++) {
       open(alice, aliceSubmission);
       assertThat(events.openStreams(alice)).isEqualTo(i + 1);
@@ -80,7 +80,7 @@ class SubmissionStreamLimitTest {
   }
 
   @Test
-  void aStudentOpeningManyStreamsDoesNotExhaustTheGlobalLimit() throws Exception {
+  void studentOpeningManyStreamsDoesNotExhaustTheGlobalLimit() throws Exception {
     for (int i = 0; i < 70; i++) {
       open(alice, aliceSubmission);
     }

@@ -47,8 +47,9 @@ class LabCreationRateLimitTest {
 
   @BeforeEach
   void seed() {
-    jdbc.sql("truncate model_calls, submissions, labs, class_members, class_tas, classes, users"
-            + " cascade")
+    jdbc.sql(
+            "truncate model_calls, submissions, labs, class_members, class_tas, classes, users"
+                + " cascade")
         .update();
     ta = user();
     otherTa = user();
@@ -93,7 +94,7 @@ class LabCreationRateLimitTest {
   }
 
   @Test
-  void aLabCountsAgainAfterTheHourPasses() {
+  void labCountsAgainAfterTheHourPasses() {
     var now = new Instant[] {Instant.parse("2026-12-03T10:00:00Z")};
     Clock clock =
         new Clock() {

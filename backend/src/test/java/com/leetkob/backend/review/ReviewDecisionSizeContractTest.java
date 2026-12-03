@@ -45,12 +45,12 @@ class ReviewDecisionSizeContractTest {
     jdbc.sql("truncate submissions, labs, class_members, class_tas, classes, users cascade")
         .update();
     ta = user("TA");
-    UUID student = user("STUDENT");
     UUID classId = UUID.randomUUID();
     lab = UUID.randomUUID();
     submission = UUID.randomUUID();
     jdbc.sql("insert into classes (id, name) values (?, 'Gate')").param(classId).update();
     jdbc.sql("insert into class_tas values (?, ?)").params(classId, ta).update();
+    UUID student = user("STUDENT");
     jdbc.sql("insert into class_members values (?, ?)").params(classId, student).update();
     jdbc.sql(
             """
@@ -84,13 +84,13 @@ class ReviewDecisionSizeContractTest {
   }
 
   @Test
-  void aReasonOfTwoThousandCharactersIsAcceptedAndOneMoreIsNot() throws Exception {
+  void reasonOfTwoThousandCharactersIsAcceptedAndOneMoreIsNot() throws Exception {
     decide("x".repeat(2000), List.of(evidence("sort(a);"))).andExpect(status().isOk());
     invalid(decide("x".repeat(2001), List.of(evidence("sort(a);"))));
   }
 
   @Test
-  void aHugeReasonIsRejected() throws Exception {
+  void hugeReasonIsRejected() throws Exception {
     invalid(decide("x".repeat(1_000_000), List.of(evidence("sort(a);"))));
   }
 
