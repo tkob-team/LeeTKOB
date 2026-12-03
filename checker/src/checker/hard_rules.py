@@ -66,6 +66,8 @@ _DECLARATOR_WRAPPERS = frozenset(
 )
 
 _NAME_LEAVES = frozenset({"identifier", "type_identifier", "field_identifier"})
+# `operator new` and `operator new[]` named in a call or an address: the allocation function.
+_OPERATOR_NEW = re.compile(r"operator\s+new(\s*\[\s*\])?")
 
 _PARSER = Parser(Language(tree_sitter_cpp.language()))
 
@@ -349,6 +351,19 @@ class _Analysis:
             if kind in nodes or (in_macro and kind == keyword and not node.is_named):
                 self.found.add(keyword)
                 return True
+        if kind == "operator_name" and "new" in self.ban.keywords:
+            if _OPERATOR_NEW.fullmatch(_text(node)) and not _declares_function(node):
+                self.found.add("new")
+                return True
+            return False
+        # `operator new(4)` after a cast is read as a qualified name `operator`/`new`.
+        if (
+            kind == "qualified_identifier"
+            and "new" in self.ban.keywords
+            and _OPERATOR_NEW.fullmatch(_text(node))
+        ):
+            self.found.add("new")
+            return True
         if kind == "qualified_identifier":
             if node.parent is not None and node.parent.type == "qualified_identifier":
                 return False
@@ -487,6 +502,18 @@ def _errors_come_from_macros(root: Node, macros: dict[str, Node]) -> bool:
         ):
             return False
     return True
+
+
+def _declares_function(name: Node) -> bool:
+    """True when ``name`` is the name of a function being declared or defined, not used."""
+    node = name.parent
+    while node is not None and node.type in ("function_declarator", *_DECLARATOR_WRAPPERS):
+        node = node.parent
+    return node is not None and node.type in (
+        "function_definition",
+        "declaration",
+        "field_declaration",
+    )
 
 
 def _walk(root: Node) -> Iterator[Node]:
