@@ -17,6 +17,7 @@ import tree_sitter_cpp
 from tree_sitter import Language, Node, Parser
 
 from checker.macro_expand import Macro, expand, tokens_of
+from checker.preprocess import drop_dead_branches, join_continued_lines
 
 Verdict = Literal["pass", "violation", "unsure"]
 
@@ -99,7 +100,8 @@ def check(source: str, constraint_text: str) -> RuleResult | None:
     names = banned_names(constraint_text)
     if names is None:
         return None
-    lines = source.split("\n")
+    lines = source.split("\n")  # the evidence shows these original lines
+    source = drop_dead_branches(join_continued_lines(source))
     tree = _PARSER.parse(source.encode("utf-8"))
     analysis = _Analysis(_Ban.from_names(names), tree.root_node)
     hits = analysis.run()
