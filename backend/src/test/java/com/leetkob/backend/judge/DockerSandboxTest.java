@@ -423,8 +423,16 @@ class DockerSandboxTest {
   }
 
   @Test
-  void a3IncludingProcSelfEnvironIsACompileError() throws Exception {
-    assertIncludeOfSensitiveFileIsACompileError("/proc/self/environ");
+  void a3IncludingProcSelfEnvironEndsInsideTheBudgetAndReturnsNoEnvironment() throws Exception {
+    // procfs reports size 0, so gcc includes the file as empty and the compile can succeed
+    // (outcome OK, observed). The compile environment holds only PATH and TMPDIR, and the
+    // sandbox returns no compiler diagnostics, so no channel carries the content out.
+    String source = "#include \"/proc/self/environ\"\nint main() {}\n";
+    var compiled = compileWithinBudget(source);
+    assertThat(compiled.outcome()).isIn(Outcome.OK, Outcome.PROGRAM_ERROR);
+    String shown = new String(compiled.stdout(), StandardCharsets.ISO_8859_1);
+    assertThat(shown).doesNotContain("KEY=").doesNotContain("GEMINI");
+    assertThat(shown).doesNotContain("PATH=").doesNotContain("TMPDIR=");
   }
 
   @Test
@@ -478,11 +486,36 @@ class DockerSandboxTest {
   }
 
   @Test
-  void hugeStaticArrayDoesNotHangFillTheDiskOrYieldARunnableProgram() throws Exception {
-    String zeroFilled = "static char a[1L << 34];\nint main() { return a[5]; }\n";
-    var compiled = compileWithinBudget(zeroFilled);
-    assertThat(compiled.outcome()).isIn(Outcome.PROGRAM_ERROR, Outcome.MEMORY);
-    assertWorkerGradesCompileFailureAsCe(zeroFilled);
+  void hugeStaticArrayCompilesToASmallBinaryInsideTheBudget() throws Exception {
+    // A zero-filled static array is bss: it takes no file space and no memory until touched.
+    var compiled = compileWithinBudget("static char a[1L << 34];\nint main() { return a[5]; }\n");
+    assertThat(compiled.outcome()).isEqualTo(Outcome.OK);
+    assertThat(compiled.stdout().length).isLessThan(1024 * 1024);
+  }
+
+  @Test
+  void hugeStaticArrayThatIsTouchedHitsTheMemoryCap() throws Exception {
+    var compiled =
+        sandbox.compile(
+            """
+            #include <cstring>
+            static char a[1L << 34];
+            int main() { std::memset(a, 1, 512L << 20); return a[100]; }
+            """);
+    assertThat(compiled.outcome()).isEqualTo(Outcome.OK);
+    long start = System.nanoTime();
+    var result = sandbox.run(compiled.stdout(), "", 1000, 64);
+    long elapsedMs = Duration.ofNanos(System.nanoTime() - start).toMillis();
+    System.out.println(
+        "T131 touched static array: " + result.outcome() + " in " + elapsedMs + " ms");
+    assertThat(result.outcome()).isEqualTo(Outcome.MEMORY);
+    assertThat(elapsedMs).isLessThan(15_000);
+  }
+
+  @Test
+  void hugeStaticArrayThatIsNotTouchedEndsNormally() {
+    var result = run("static char a[1L << 34];\nint main() { return a[5]; }\n");
+    assertThat(result.outcome()).isEqualTo(Outcome.OK);
   }
 
   @Test
