@@ -24,7 +24,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from checker.cli import Constraint, Pair, decide, semantic_judge
-from checker.cost_cap import DbGate, lab_cost_cap_usd
+from checker.cost_cap import DbGate, daily_cap_from_env, lab_cost_cap_usd
 from checker.hard_rules import Evidence, RuleResult
 from checker.semantic import Judgement, SemanticCase, SemanticJudge
 from checker.trace import log_event, trace_constraint, trace_submission
@@ -174,13 +174,19 @@ def conninfo_from_env(env: Mapping[str, str] | None = None) -> dict[str, Any]:
 
 class CheckWorker:
     def __init__(
-        self, conninfo: Mapping[str, Any], judge: SemanticJudge, *, lease: timedelta
+        self,
+        conninfo: Mapping[str, Any],
+        judge: SemanticJudge,
+        *,
+        lease: timedelta,
+        daily_cap_usd: float | None = None,
     ) -> None:
         if lease.total_seconds() * 1000 < 1:
             raise ValueError("the lease must be at least one millisecond")
         self._conninfo = dict(conninfo)
         self._judge = judge
         self._lease_ms = int(lease.total_seconds() * 1000)
+        self._daily_cap_usd = daily_cap_usd
 
     def _connect(self) -> psycopg.Connection[Any]:
         return psycopg.connect(**self._conninfo, autocommit=True)
@@ -214,7 +220,7 @@ class CheckWorker:
             ).fetchone()
         statement = str(lab[0]) if lab is not None else ""
         cap = lab_cost_cap_usd(int(students[0]) if students else 0, len(constraints))
-        gate = DbGate(self._conninfo, claim.lab_id, cap)
+        gate = DbGate(self._conninfo, claim.lab_id, cap, self._daily_cap_usd)
         found: list[Finding] = []
         code_hash = sha256_hex(claim.code)
         for code, text in constraints:
@@ -385,7 +391,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"leetkob-check-worker: {error}", file=sys.stderr)
         return 2
     judge = semantic_judge(argparse.Namespace(no_fallback=args.no_fallback, timeout=args.timeout))
-    worker = CheckWorker(conninfo, judge, lease=timedelta(seconds=args.lease_seconds))
+    worker = CheckWorker(
+        conninfo,
+        judge,
+        lease=timedelta(seconds=args.lease_seconds),
+        daily_cap_usd=daily_cap_from_env(),
+    )
     while True:
         outcome = worker.run_once()
         if args.once:

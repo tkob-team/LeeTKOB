@@ -228,7 +228,7 @@ Checks outside G1–G5, with the same method:
 | --- | --- | --- |
 | Violation verification (T134) | `GeminiJudge._decide` calls `_verify` | 27 |
 | Injection guard | `checker/src/checker/injection.py:injection_markers` | 8 |
-| Data sent to the model (comments removed, identities masked in literals and, since T130, in identifiers) | `checker/src/checker/redact.py:sanitize` | 10 |
+| Data sent to the model (comments removed, identities masked in literals, in identifiers and in directive text; an ID with dashes, spaces or underscores between its digits is not recognised) | `checker/src/checker/redact.py:sanitize` | 10 |
 | Run deadline | `checker/src/checker/cli.py:decide` | 1 |
 
 **Violation verification.** A `violation` from the model is confirmed by a second call that

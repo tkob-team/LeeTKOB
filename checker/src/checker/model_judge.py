@@ -524,7 +524,11 @@ class GeminiJudge:
         cleaned = redacted.restore(clean).split("\n")
         for entry in output.evidence:
             text = redacted.restore(entry.text)
-            if entry.line > len(cleaned) or text.strip() != cleaned[entry.line - 1].strip():
+            if (
+                entry.line > len(cleaned)
+                or not text.strip()
+                or text.strip() != cleaned[entry.line - 1].strip()
+            ):
                 note = f"evidence line {entry.line} does not match the code"
                 return self._unsure(call, "evidence", note, "evidence")
         refusal = self._verify(case, call, call_id, redacted, output)
