@@ -38,11 +38,14 @@ class LabController {
   private final LabRepository repository;
   private final LabRequestParser parser;
   private final Clock clock;
+  private final LabCreationLimiter limiter;
 
-  LabController(LabRepository repository, LabRequestParser parser, Clock clock) {
+  LabController(
+      LabRepository repository, LabRequestParser parser, Clock clock, LabCreationLimiter limiter) {
     this.repository = repository;
     this.parser = parser;
     this.clock = clock;
+    this.limiter = limiter;
   }
 
   @PostMapping("/classes/{classId}/labs")
@@ -51,9 +54,11 @@ class LabController {
       throws IOException {
     Actor actor = requireTa(jwt);
     UUID id = assignedClass(actor, classId);
+    limiter.check(actor.id());
     parser.checkContentType(request);
     LabRequestParser.NewLab lab = parser.parse(request);
     UUID labId = repository.insert(id, lab);
+    limiter.record(actor.id());
     LabRepository.Lab stored = repository.find(labId).orElseThrow();
     return ResponseEntity.created(URI.create("/labs/" + labId))
         .cacheControl(CacheControl.noStore())
