@@ -1,6 +1,6 @@
 # Contract: human review gate and lab publication
 
-Status: 1.1.0 (T133). This contract implements FAQ-08 through FAQ-12. The existing
+Status: 1.1.1 (API hardening). This contract implements FAQ-08 through FAQ-12. The existing
 review queue contract remains the source for selecting the counted submission.
 
 The gate has three public HTTP interfaces:
@@ -61,6 +61,9 @@ for `labId` and `submissionId` (400 `invalid-request`), and class-TA lab lookup 
 4. Validate request fields (400 `invalid-request`):
    - `reason` is required, trimmed before storage, and must be non-blank.
    - `evidence` elements must each have `line >= 1` and non-null `text`.
+   - Size limits: `reason` at most 2000 characters, `evidence` at most 20 elements, each `text` at
+     most 2000 characters. None of these texts may hold a control character other than tab, line
+     feed and carriage return (U+0000 included).
    - `accept` requires `proposedVerdict` to be `pass` or `violation` (never `unsure`) and
      `finalVerdict == proposedVerdict`.
    - `reject` requires `proposedVerdict` to be `pass` or `violation` (`unsure` must use `change`),
@@ -129,6 +132,9 @@ publication columns. Publishing never rewrites a checker proposal.
 - An unsure cannot be accepted as unsure, and a violation decision without evidence is rejected.
 - A TA can change an unqueued counted finding, and a later decision starts from the previous final
   verdict.
+- A reason above 2000 characters, more than 20 evidence lines or an evidence text above 2000
+  characters is rejected with 400 (`ReviewDecisionSizeContractTest`), as is a body that is not
+  readable JSON (`MalformedBodyContractTest`).
 - A review event records the TA, time, old verdict, new verdict and reason and is append-only.
 - A student and a TA from another class cannot review or publish.
 - Publish fails before the deadline and while one queued pair is undecided.
@@ -140,3 +146,4 @@ publication columns. Publishing never rewrites a checker proposal.
 | --- | --- |
 | 1.0.0 | PA#04 human review gate, pass sampling and Publish. |
 | 1.1.0 | T133 allows TA decisions on every counted finding and uses the latest decision for final scoring, while queue membership still controls the mandatory Publish gate. |
+| 1.1.1 | Small patch: size limits on `reason` and `evidence`, and no control characters in them (400). No change to any other rule. |
