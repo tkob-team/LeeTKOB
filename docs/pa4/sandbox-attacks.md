@@ -17,7 +17,7 @@ stdout. Times are from 10 runs of these 11 tests on one machine (WSL, Docker): 1
 | template recursion to 100000 (`deepTemplateRecursion...`) | CE | 292 to 557 ms | gcc's default `-ftemplate-depth` |
 | constexpr bomb, exponential and endless loop (`constexprBomb...`) | CE | 5678 to 6232 ms | gcc's constexpr operation limit; inside the 10 s budget |
 | `static char a[1L << 34];` (`hugeStaticArrayCompilesToSmallBinary...`) | OK, 15 KB binary | 377 to 611 ms | zero-filled bss takes no file space and no memory |
-| the same array, touched with `memset` of 512 MiB (`hugeStaticArrayThatIsTouched...`) | MEMORY (run) | 342 to 667 ms | the 64 MiB run cap |
+| the same array, touched with `memset` of 512 MiB (`hugeStaticArrayThatIsTouched...`) | MEMORY (run) on WSL; PROGRAM_ERROR (run) on the VM | 342 to 667 ms on WSL; 388 ms on the VM (`sandbox-check`, `0a1d6c2`, 2026-12-03 05:54 UTC) | WSL: the 64 MiB run cap kills the `memset`. VM: its kernel refuses to map the 16 GiB `.bss` at exec, so the program never starts. The test accepts either, never OK |
 | the same array, not touched (`hugeStaticArrayThatIsNotTouched...`) | OK (run) | not timed | nothing is ever paged in |
 | `char a[1L << 30] = {1};` (`hugeInitializedArray...`) | CE | 353 to 708 ms | the 32 MiB `/work` is full before the object file is written |
 | A9: a run writes to `/work`, `/tmp`, `/var/tmp`, `.`; a later run and compile look for the files and the first source (`laterSubmissionCannotRead...`) | OK, nothing found | not timed | every submission gets a new container and a new tmpfs, no shared mount |

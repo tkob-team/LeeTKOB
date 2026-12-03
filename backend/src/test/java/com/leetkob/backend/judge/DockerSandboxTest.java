@@ -508,7 +508,10 @@ class DockerSandboxTest {
     long elapsedMs = Duration.ofNanos(System.nanoTime() - start).toMillis();
     System.out.println(
         "T131 touched static array: " + result.outcome() + " in " + elapsedMs + " ms");
-    assertThat(result.outcome()).isEqualTo(Outcome.MEMORY);
+    // Never OK. WSL (kernel allows the 16 GiB .bss mapping): the memset is killed by the cgroup,
+    // MEMORY. VM (kernel refuses to map the .bss at exec, observed 2026-12-03 on 0a1d6c2): the
+    // program never starts, PROGRAM_ERROR in 388 ms. Both stop the attack inside the limit.
+    assertThat(result.outcome()).isIn(Outcome.MEMORY, Outcome.PROGRAM_ERROR);
     assertThat(elapsedMs).isLessThan(15_000);
   }
 
