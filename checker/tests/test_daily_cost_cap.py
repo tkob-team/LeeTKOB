@@ -1,3 +1,4 @@
+# ruff: noqa: F811, F401
 """A daily spending ceiling for the whole checker worker, next to the cap of each lab."""
 
 import argparse
@@ -8,6 +9,8 @@ import pytest
 from test_worker import (
     LEASE,
     RecordingClient,
+    database,
+    db,
     findings,
     other_submission,
     seed,
@@ -129,7 +132,9 @@ def test_the_worker_process_reads_the_cap_from_the_environment(
     seen: list[float | None] = []
 
     class Recorder:
-        def __init__(self, conninfo: object, judge: object, *, lease: timedelta, **kw: float) -> None:
+        def __init__(
+            self, conninfo: object, judge: object, *, lease: timedelta, **kw: float
+        ) -> None:
             seen.append(kw.get("daily_cap_usd"))
 
         def run_once(self) -> str:
