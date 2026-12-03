@@ -2,6 +2,7 @@ package com.leetkob.backend.classroom;
 
 import com.leetkob.backend.problem.ApiException;
 import com.leetkob.backend.problem.ProblemType;
+import com.leetkob.backend.problem.TextRules;
 import java.security.SecureRandom;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -67,7 +68,10 @@ class ClassroomService {
   @Transactional
   Classroom create(Actor actor, String name) {
     requireRole(actor, "ADMIN");
-    if (name == null || name.isBlank() || name.strip().length() > 200) {
+    if (name == null
+        || name.isBlank()
+        || name.strip().length() > 200
+        || TextRules.hasControlCharacter(name)) {
       throw invalid("name must contain 1 to 200 characters.");
     }
     byte[] bytes = new byte[24];
