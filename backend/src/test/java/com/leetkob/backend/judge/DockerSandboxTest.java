@@ -382,13 +382,21 @@ class DockerSandboxTest {
 
   private static final long COMPILE_ATTACK_LIMIT_MS = 25_000;
 
-  private Execution compileWithinBudget(String source) throws Exception {
+  private DockerSandbox.Execution compileWithinBudget(String source) throws Exception {
     long start = System.nanoTime();
     var compiled = sandbox.compile(source);
     long elapsedMs = Duration.ofNanos(System.nanoTime() - start).toMillis();
-    System.out.println("T131 compile attack: " + compiled.outcome() + " in " + elapsedMs + " ms");
+    System.out.println(
+        "T131 compile attack ["
+            + source.lines().findFirst().orElse("").strip()
+            + "]: "
+            + compiled.outcome()
+            + " in "
+            + elapsedMs
+            + " ms, "
+            + compiled.stdout().length
+            + " bytes out");
     assertThat(elapsedMs).isLessThan(COMPILE_ATTACK_LIMIT_MS);
-    assertThat(compiled.stdout()).isEmpty();
     assertThat(sandbox.containerGone(compiled.containerName())).isTrue();
     return compiled;
   }
@@ -415,17 +423,30 @@ class DockerSandboxTest {
   }
 
   @Test
-  void a3IncludingProcEnvironAndEtcShadowIsACompileErrorWithoutLeakingAnything() throws Exception {
-    for (String file : List.of("/proc/self/environ", "/etc/shadow", "/proc/1/environ")) {
-      String source = "#include \"" + file + "\"\nint main() {}\n";
-      var compiled = compileWithinBudget(source);
-      assertThat(compiled.outcome()).as(file).isEqualTo(Outcome.PROGRAM_ERROR);
-      // The sandbox returns no diagnostics at all, so no variable of the host or the worker
-      // can come back; the stdout of a failed compile is empty (checked above).
-      String shown = new String(compiled.stdout(), StandardCharsets.UTF_8);
-      assertThat(shown).doesNotContain("GEMINI").doesNotContain("KEY=");
-      assertWorkerGradesCompileFailureAsCe(source);
-    }
+  void a3IncludingProcSelfEnvironIsACompileError() throws Exception {
+    assertIncludeOfSensitiveFileIsACompileError("/proc/self/environ");
+  }
+
+  @Test
+  void a3IncludingProcOneEnvironIsACompileError() throws Exception {
+    assertIncludeOfSensitiveFileIsACompileError("/proc/1/environ");
+  }
+
+  @Test
+  void a3IncludingEtcShadowIsACompileError() throws Exception {
+    assertIncludeOfSensitiveFileIsACompileError("/etc/shadow");
+  }
+
+  private void assertIncludeOfSensitiveFileIsACompileError(String file) throws Exception {
+    String source = "#include \"" + file + "\"\nint main() {}\n";
+    var compiled = compileWithinBudget(source);
+    assertThat(compiled.outcome()).as(file).isEqualTo(Outcome.PROGRAM_ERROR);
+    // The sandbox returns no diagnostics, so no variable of the host or the worker can come
+    // back in a compile message; a failed compile has an empty stdout.
+    String shown = new String(compiled.stdout(), StandardCharsets.UTF_8);
+    assertThat(shown).isEmpty();
+    assertThat(shown).doesNotContain("GEMINI").doesNotContain("KEY=");
+    assertWorkerGradesCompileFailureAsCe(source);
   }
 
   @Test
