@@ -176,7 +176,8 @@ S seconds: the remaining semantic pairs are `unsure` (call log: `decided_by: dea
 `CHECK_COST_CAP_USD` (default 0.15) caps the estimated cost of one problem folder: once it is
 reached no more model calls start for that folder and its remaining semantic pairs are
 `unsure` (call log: `decided_by: cost_cap`, `unsure_cause: cost_cap`). The worker applies a
-cap per lab instead; see `docs/pa4/cost-cap.md`.
+cap per lab instead, and `CHECKER_DAILY_COST_CAP_USD` (default 1.0) caps the estimated spend of
+all labs together per UTC day (reason "daily cost cap reached"); see `docs/pa4/cost-cap.md`.
 
 `MODEL_OFF=1` runs the hard rules only: semantic constraints are `unsure` and no network
 client is imported or created. Docker image (dependencies are installed at build time, so
