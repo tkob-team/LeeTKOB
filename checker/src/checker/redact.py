@@ -6,7 +6,10 @@ address is masked; numeric constants in the code are left as they are. An identi
 function, type, macro, label) that contains a run of exactly 8 digits is replaced by a
 placeholder (``id_m1``, ``id_m2`` ...), the same one for the same name; ``Redacted.mapping``
 maps each placeholder back so the model's answer can be restored before it is checked or shown.
-A person's name inside an identifier cannot be detected and is not masked.
+Adjacent string literals are read as one string, and the text of ``#pragma``, ``#warning``,
+``#error`` and of macro strings is masked too. A person's name inside an identifier cannot be
+detected and is not masked; an ID written with dashes, spaces or underscores between its
+digits is not recognised either.
 """
 
 from __future__ import annotations
@@ -33,6 +36,11 @@ _IDENTIFIERS = frozenset(
 _WORD = re.compile(r"[A-Za-z0-9_]+")
 _PLACEHOLDER = re.compile(r"\bid_m\d+\b")
 _RAW_TEXT = frozenset({"preproc_arg"})  # macro body: raw text, not parsed into identifiers
+_JOINED = frozenset({"concatenated_string"})  # "2312" "0255" is one string after translation
+_PATHS = frozenset({"system_lib_string"})  # #include <...>
+_LITERAL = r'(?:u8|u|U|L)?"(?:[^"\\\n]|\\.)*"'
+_LITERAL_RE = re.compile(_LITERAL)
+_RUN = re.compile(rf"{_LITERAL}(?:\s*{_LITERAL})*", re.DOTALL)
 
 
 @dataclass(frozen=True)
@@ -51,13 +59,45 @@ def mask_identity(text: str) -> str:
     return _STUDENT_ID.sub("[MSSV]", _EMAIL.sub("[EMAIL]", text))
 
 
+def _mask_runs(text: str) -> str:
+    """Mask identities in string literals of ``text``, reading adjacent literals as one string.
+
+    The masked content goes into the first literal of a run and the others become empty, so
+    the spacing and the line breaks between them stay.
+    """
+
+    def one(match: re.Match[str]) -> str:
+        run = match.group(0)
+        parts = list(_LITERAL_RE.finditer(run))
+        contents = [p.group(0)[p.group(0).index('"') + 1 : -1] for p in parts]
+        joined = "".join(contents)
+        masked = mask_identity(joined)
+        if masked == joined:
+            return run
+        result, position = "", 0
+        for number, part in enumerate(parts):
+            literal = part.group(0)
+            result += run[position : part.start()]
+            result += literal[: literal.index('"') + 1] + (masked if number == 0 else "") + '"'
+            position = part.end()
+        return result
+
+    return _RUN.sub(one, text)
+
+
 def _nodes(root: Node) -> list[Node]:
     """Comment and literal nodes, outermost only, in source order."""
     found: list[Node] = []
     stack = [root]
     while stack:
         node = stack.pop()
-        if node.type == "comment" or node.type in _LITERALS or node.type in _RAW_TEXT:
+        if (
+            node.type == "comment"
+            or node.type in _LITERALS
+            or node.type in _RAW_TEXT
+            or node.type in _JOINED
+            or node.type in _PATHS
+        ):
             found.append(node)
             continue
         if node.type in _IDENTIFIERS and _STUDENT_ID.search(
@@ -104,9 +144,18 @@ def redact(source: str) -> Redacted:
         chunk = data[node.start_byte : node.end_byte].decode("utf-8", errors="replace")
         if node.type == "comment":
             parts.append("".join(c if c in "\r\n" else " " for c in chunk))
-        elif node.type in _LITERALS:
+        elif node.type in _LITERALS or node.type in _PATHS:
             parts.append(mask_identity(chunk))
-        else:  # an identifier, or a macro body whose names are found by their characters
+        elif node.type in _JOINED:
+            joined = _mask_runs(chunk)
+            parts.append(mask_identity(joined) if 'R"' in chunk else joined)
+        elif node.type in _RAW_TEXT:
+            # A macro body or the message of #pragma, #warning and #error. A message is not a
+            # constant, so an ID in it is masked; a plain number in a macro body is not.
+            text = _mask_runs(_WORD.sub(mask_word, chunk))
+            message = node.parent is not None and node.parent.type == "preproc_call"
+            parts.append(mask_identity(text) if message else text)
+        else:  # an identifier
             parts.append(_WORD.sub(mask_word, chunk))
         cursor = node.end_byte
     parts.append(data[cursor:].decode("utf-8", errors="replace"))

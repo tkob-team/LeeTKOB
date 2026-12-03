@@ -157,8 +157,12 @@ identifier (variable, function, type, macro, label) that contains an 8-digit run
 by a placeholder (`id_m1`, `id_m2`, ...; the same name always gets the same one). Numeric
 constants such as `int x = 23120255;` are not changed. The model's evidence and reason are
 mapped back to the original names before the evidence check and before anyone sees them, so
-no placeholder reaches the TA or the student. Limit: a person's name inside an identifier
-cannot be detected and is sent as written. No solution id, file name or identity is sent.
+no placeholder reaches the TA or the student. An ID is also masked in `#pragma message`,
+`#warning`, `#error` text, in the strings of a `#define`, and when it is written as adjacent
+string literals (`"2312" "0255"`). Limits: a person's name inside an identifier cannot be
+detected and is sent as written; an ID with dashes, spaces or underscores between its digits
+(`"2312-0255"`, `s_2312_0255`) is not masked; a macro that builds an ID from two macros is
+not followed. No solution id, file name or identity is sent.
 The model answers JSON (`verdict`, `evidence`, `reason`; no deduction field), checked again
 locally. Options: `--call-log <file>` writes one line per pair (hard rule or model call,
 with response id, model, prompt, tokens, latency and a cost estimate at paid-tier prices
