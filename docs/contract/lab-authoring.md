@@ -58,10 +58,14 @@ Content-Type: application/json
 | `constraints` | Optional array (default empty) of at most 20 objects `{code, text, deduction}`. Stored with `ordinal` = position + 1. |
 | `constraints[].code` | `C` followed by a number 1–99 without leading zero (`C1`, `C2`, … `C99`); unique within the lab. |
 | `constraints[].text` | Not blank, at most 2000 characters, stored trimmed. |
+| Text characters | `title`, `statementMd`, `constraints[].text` and the test strings may not hold a control character other than tab, line feed and carriage return (U+0000 included): 400 with the field path. |
 | `constraints[].deduction` | Number in (0, 10] with at most two decimals. Set by the TA only; the model never sets it (pa3-boundaries rule 4). |
 
 Order of checks: authentication (401), role (403), `classId` is a UUID (400), the TA is assigned
-to the class (404 `class-not-found`), `Content-Type` (415), body (400). Every 400 is
+to the class (404 `class-not-found`), the TA's creation limit (429 `lab-rate-limit`),
+`Content-Type` (415), body (400). A TA can create at most 10 labs per hour across all classes
+(sliding window; `leetkob.labs.max-per-hour`); the 429 carries `Retry-After` in seconds, and a
+rejected request does not count. Every 400 is
 `invalid-request` with `errors[]`; each error names the field with its path, for example
 `tests`, `constraints[1].code` or `dueAt`. A rejected request writes nothing. The lab, its tests
 and its constraints are inserted in one transaction.
@@ -152,6 +156,7 @@ Every error is `application/problem+json` with `type`, `title`, `status`, `detai
 | `urn:leetkob:problem:method-not-allowed` | 405 | Other HTTP methods (also sends `Allow`). |
 | `urn:leetkob:problem:lab-not-open` | 409 | A student reads a lab before `opensAt`. |
 | `urn:leetkob:problem:unsupported-media-type` | 415 | `POST` with another `Content-Type`. |
+| `urn:leetkob:problem:lab-rate-limit` | 429 | More than 10 labs created by this TA in one hour; sends `Retry-After`. |
 | `urn:leetkob:problem:internal-error` | 500 | Unexpected failure. |
 
 ## 6. Data the contract assumes
@@ -183,6 +188,8 @@ The rules of [the intake contract](post-labs-submissions.md#7-changing-this-cont
 | `wrongRolesAreForbidden` | Section 1: 403 `forbidden-role` for a student creating or listing, and for an admin. |
 | `unauthenticatedRequestsAreRejected` | Section 1: 401 without a token and when the role changed. |
 | `listShowsLabsWithSubmissionCounts` | Section 3 fields and order. |
+| `LabCreationRateLimitTest` (own file) | Section 2: the eleventh lab in an hour is 429 with `Retry-After`; per TA, not per class; rejected requests do not count; the window slides. |
+| `ControlCharacterContractTest` (own file) | Section 2: control characters in lab text are 400 with the field path. |
 | `studentSeesStatementAndDeductionsButNoTests` | Section 4: student view without `tests`; 404 for a student of another class; 409 before `opensAt`. |
 
 ## 9. Scope

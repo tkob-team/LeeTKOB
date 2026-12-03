@@ -2,6 +2,7 @@ package com.leetkob.backend.review;
 
 import com.leetkob.backend.problem.ApiException;
 import com.leetkob.backend.problem.ProblemType;
+import com.leetkob.backend.problem.TextRules;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -159,6 +160,10 @@ class HumanGateController {
     throw new ApiException(ProblemType.INVALID_REQUEST, field + " must be a UUID.");
   }
 
+  static final int MAX_REASON = 2000;
+  static final int MAX_EVIDENCE_ITEMS = 20;
+  static final int MAX_EVIDENCE_TEXT = 2000;
+
   private static void validateReview(ReviewRequest request, String proposed) {
     if (request == null
         || request.decision() == null
@@ -168,6 +173,16 @@ class HumanGateController {
         || !List.of("accept", "reject", "change").contains(request.decision())
         || !List.of("pass", "violation").contains(request.finalVerdict())) {
       throw new ApiException(ProblemType.INVALID_REQUEST, "The review decision is invalid.");
+    }
+    if (request.reason().length() > MAX_REASON || TextRules.hasControlCharacter(request.reason())) {
+      throw new ApiException(
+          ProblemType.INVALID_REQUEST,
+          "The reason must be at most " + MAX_REASON + " characters of text.");
+    }
+    if (request.evidence() != null && request.evidence().size() > MAX_EVIDENCE_ITEMS) {
+      throw new ApiException(
+          ProblemType.INVALID_REQUEST,
+          "At most " + MAX_EVIDENCE_ITEMS + " evidence lines are allowed.");
     }
     if ("accept".equals(request.decision())
         && ("unsure".equals(proposed) || !proposed.equals(request.finalVerdict()))) {
@@ -186,6 +201,12 @@ class HumanGateController {
           throw new ApiException(
               ProblemType.INVALID_REQUEST,
               "Each evidence item must have line >= 1 and non-null text.");
+        }
+        if (item.text().length() > MAX_EVIDENCE_TEXT
+            || TextRules.hasControlCharacter(item.text())) {
+          throw new ApiException(
+              ProblemType.INVALID_REQUEST,
+              "Each evidence text must be at most " + MAX_EVIDENCE_TEXT + " characters of text.");
         }
       }
     }
