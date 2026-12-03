@@ -20,6 +20,7 @@
 	}
 	# Caddy replaces any X-Forwarded-For sent by the client with the client address
 	# (no trusted_proxies), so web can trust this header from Caddy only.
-	# No HSTS yet: keep the HTTP rollback possible while the certificate is new.
+	# HSTS (max-age=31536000) is sent by web (nginx) on every answer, /api included; Caddy adds
+	# none, so it appears once. Browsers ignore it over plain HTTP, so the HTTP rollback works.
 	reverse_proxy web:80
 }

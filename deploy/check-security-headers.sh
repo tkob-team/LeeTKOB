@@ -50,7 +50,8 @@ fail() {
 check_path() { # path
   seen=$(headers_of "$1")
   echo "== $1"
-  for want in "x-content-type-options: nosniff" \
+  for want in "strict-transport-security: max-age=31536000" \
+    "x-content-type-options: nosniff" \
     "referrer-policy: strict-origin-when-cross-origin"; do
     count=$(printf '%s\n' "$seen" | grep -c -i -x -F "$want" || true)
     [ "$count" = 1 ] || fail "$1 sends '$want' $count times, expected once"
@@ -76,6 +77,6 @@ check_path /.env           # 404
 check_path /api/auth/login # proxied; the API is not there, so nginx answers 502
 
 if [ "$status" -eq 0 ]; then
-  echo "PASS: every answer carries CSP, nosniff and Referrer-Policy exactly once"
+  echo "PASS: every answer carries CSP, HSTS, nosniff and Referrer-Policy exactly once"
 fi
 exit "$status"
