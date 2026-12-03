@@ -377,6 +377,163 @@ class DockerSandboxTest {
     assertThat(worker.runOne()).isEqualTo(JudgeWorker.Outcome.IDLE);
   }
 
+  // --- T131: compile-phase attacks. The compile container has a 10 s CPU and wall budget, a
+  // 512 MiB memory cap and a 32 MiB /work; Docker adds a 10 s grace. Nothing may hang the worker.
+
+  private static final long COMPILE_ATTACK_LIMIT_MS = 25_000;
+
+  private Execution compileWithinBudget(String source) throws Exception {
+    long start = System.nanoTime();
+    var compiled = sandbox.compile(source);
+    long elapsedMs = Duration.ofNanos(System.nanoTime() - start).toMillis();
+    System.out.println("T131 compile attack: " + compiled.outcome() + " in " + elapsedMs + " ms");
+    assertThat(elapsedMs).isLessThan(COMPILE_ATTACK_LIMIT_MS);
+    assertThat(compiled.stdout()).isEmpty();
+    assertThat(sandbox.containerGone(compiled.containerName())).isTrue();
+    return compiled;
+  }
+
+  private void assertWorkerGradesCompileFailureAsCe(String source) throws Exception {
+    var queue = new InMemoryJudgeQueue();
+    UUID attackId = queue.enqueue(source);
+    UUID validId = queue.enqueue("int main() {}\n");
+    var worker = workerWithQueue(queue, sandbox);
+    assertThat(worker.runOne()).isEqualTo(JudgeWorker.Outcome.COMPLETED);
+    assertThat(queue.result(attackId)).isEqualTo(new Result(Verdict.CE, List.of()));
+    assertThat(worker.runOne()).isEqualTo(JudgeWorker.Outcome.COMPLETED);
+    assertThat(queue.result(validId))
+        .isEqualTo(new Result(Verdict.AC, List.of(new TestResult(1, Verdict.AC))));
+  }
+
+  @Test
+  void a3IncludingDevZeroEndsInsideTheCompileBudget() throws Exception {
+    String source = "#include \"/dev/zero\"\nint main() {}\n";
+    var compiled = compileWithinBudget(source);
+    assertThat(compiled.outcome())
+        .isIn(Outcome.PROGRAM_ERROR, Outcome.MEMORY, Outcome.CPU, Outcome.WALL);
+    assertWorkerGradesCompileFailureAsCe(source);
+  }
+
+  @Test
+  void a3IncludingProcEnvironAndEtcShadowIsACompileErrorWithoutLeakingAnything() throws Exception {
+    for (String file : List.of("/proc/self/environ", "/etc/shadow", "/proc/1/environ")) {
+      String source = "#include \"" + file + "\"\nint main() {}\n";
+      var compiled = compileWithinBudget(source);
+      assertThat(compiled.outcome()).as(file).isEqualTo(Outcome.PROGRAM_ERROR);
+      // The sandbox returns no diagnostics at all, so no variable of the host or the worker
+      // can come back; the stdout of a failed compile is empty (checked above).
+      String shown = new String(compiled.stdout(), StandardCharsets.UTF_8);
+      assertThat(shown).doesNotContain("GEMINI").doesNotContain("KEY=");
+      assertWorkerGradesCompileFailureAsCe(source);
+    }
+  }
+
+  @Test
+  void deepTemplateRecursionIsACompileErrorInsideTheBudget() throws Exception {
+    String source =
+        """
+        template <int N> struct Deep { static const int value = Deep<N - 1>::value + 1; };
+        template <> struct Deep<0> { static const int value = 0; };
+        int main() { return Deep<100000>::value; }
+        """;
+    var compiled = compileWithinBudget(source);
+    assertThat(compiled.outcome()).isIn(Outcome.PROGRAM_ERROR, Outcome.MEMORY);
+    assertWorkerGradesCompileFailureAsCe(source);
+  }
+
+  @Test
+  void constexprBombIsACompileErrorInsideTheBudget() throws Exception {
+    String source =
+        """
+        constexpr long fork(long n) { return n == 0 ? 1 : fork(n - 1) + fork(n - 1); }
+        constexpr int spin() { int i = 0; while (true) ++i; return i; }
+        static_assert(fork(60) > 0, "exponential");
+        constexpr int never = spin();
+        int main() { return never; }
+        """;
+    var compiled = compileWithinBudget(source);
+    assertThat(compiled.outcome()).isIn(Outcome.PROGRAM_ERROR, Outcome.MEMORY, Outcome.CPU);
+    assertWorkerGradesCompileFailureAsCe(source);
+  }
+
+  @Test
+  void hugeStaticArrayDoesNotHangFillTheDiskOrYieldARunnableProgram() throws Exception {
+    String zeroFilled = "static char a[1L << 34];\nint main() { return a[5]; }\n";
+    var compiled = compileWithinBudget(zeroFilled);
+    assertThat(compiled.outcome()).isIn(Outcome.PROGRAM_ERROR, Outcome.MEMORY);
+    assertWorkerGradesCompileFailureAsCe(zeroFilled);
+  }
+
+  @Test
+  void hugeInitializedArrayIsStoppedByTheWorkspaceSizeLimit() throws Exception {
+    String initialized = "char a[1L << 30] = {1};\nint main() { return a[0]; }\n";
+    var compiled = compileWithinBudget(initialized);
+    assertThat(compiled.outcome()).isIn(Outcome.PROGRAM_ERROR, Outcome.MEMORY);
+    assertWorkerGradesCompileFailureAsCe(initialized);
+  }
+
+  @Test
+  void a9LaterSubmissionCannotReadFilesOrSourceOfAnEarlierRealRun() {
+    String marker = "t131-a9-synthetic-marker-" + UUID.randomUUID();
+    var first =
+        run(
+            "#include <fstream>\n"
+                + "#include <string>\n"
+                + "int main() {\n"
+                + "  const std::string note = \""
+                + marker
+                + "\";\n"
+                + "  for (const char* path : {\"/work/a9-canary.txt\", \"/tmp/a9-canary.txt\","
+                + " \"/var/tmp/a9-canary.txt\", \"./a9-canary.txt\"}) {\n"
+                + "    std::ofstream out(path);\n"
+                + "    out << note;\n"
+                + "  }\n"
+                + "}\n");
+    assertThat(first.outcome()).isEqualTo(Outcome.OK);
+
+    var second =
+        run(
+            """
+            #include <filesystem>
+            #include <fstream>
+            #include <sstream>
+            #include <string>
+            namespace fs = std::filesystem;
+            int main() {
+              const std::string needle = std::string("t131-a9-synthetic") + "-marker-";
+              for (const char* root : {"/work", "/tmp", "/var/tmp", "/run", "/home", "/root", "/mnt",
+                                       "/app", "/proc/1/cwd"}) {
+                std::error_code error;
+                const auto options = fs::directory_options::skip_permission_denied;
+                for (fs::recursive_directory_iterator file(root, options, error), end;
+                     file != end; file.increment(error)) {
+                  const auto& path = file->path();
+                  if (path == "/work/program" || !fs::is_regular_file(file->status(error)))
+                    continue;
+                  const auto name = path.filename().string();
+                  if (name == "a9-canary.txt" || name == "Main.cpp") return 1;
+                  std::ifstream in(path, std::ios::binary);
+                  std::ostringstream content;
+                  content << in.rdbuf();
+                  if (content.str().find(needle) != std::string::npos) return 2;
+                }
+              }
+              return 0;
+            }
+            """);
+    assertThat(second.outcome()).isEqualTo(Outcome.OK);
+
+    var include =
+        sandbox.compile(
+            """
+            #if __has_include("/work/a9-canary.txt") || __has_include("/tmp/a9-canary.txt")
+            #error An earlier submission's file is visible to the compiler
+            #endif
+            int main() {}
+            """);
+    assertThat(include.outcome()).isEqualTo(Outcome.OK);
+  }
+
   private static JudgeWorker workerWithQueue(InMemoryJudgeQueue queue, DockerSandbox sandbox)
       throws Exception {
     Duration lease = Duration.ofMinutes(1);
