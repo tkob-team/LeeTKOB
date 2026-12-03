@@ -20,7 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from checker.hard_rules import Evidence, RuleResult
 from checker.injection import injection_markers
-from checker.redact import sanitize
+from checker.redact import Redacted, redact
 from checker.semantic import Judgement, SemanticCase
 from checker.trace import log_event
 
@@ -298,7 +298,8 @@ class GeminiJudge:
         self._pacer = _Pacer(rpm, clock, sleep)
 
     def judge(self, case: SemanticCase) -> Judgement:
-        clean = sanitize(case.source)
+        redacted = redact(case.source)
+        clean = redacted.text
         prompt = build_prompt(case.statement, case.constraint_text, clean)
         call: dict[str, object] = {
             "called": True,
@@ -318,7 +319,7 @@ class GeminiJudge:
         answer = self._query(case, call, call, call_id, prompt, self._models)
         if isinstance(answer, Judgement):
             return answer
-        return self._decide(case, call, call_id, answer, clean)
+        return self._decide(case, call, call_id, answer, redacted)
 
     def _query(
         self,
@@ -494,33 +495,39 @@ class GeminiJudge:
         call: dict[str, object],
         call_id: str,
         answer: ModelReply,
-        clean: str,
+        redacted: Redacted,
     ) -> Judgement:
         source = case.source
+        clean = redacted.text
         output = parse_output(answer.text)
         if output is None:
             return self._unsure(call, "schema", "model output does not match the schema", "schema")
+        # The model saw placeholders for names holding a student ID; nothing it wrote may
+        # reach the TA or the evidence check with one.
+        reason = redacted.restore(output.reason)
         if output.verdict == "unsure":
-            return self._unsure(call, "ok", output.reason, "model")
+            return self._unsure(call, "ok", reason, "model")
         if output.verdict == "pass":
             markers = injection_markers(clean)
             if markers:
                 # A pass for code that addresses the reviewer may have been talked into.
                 found = ", ".join(f'"{m}"' for m in markers)
-                reason = f"possible prompt injection in a string or name ({found}); model said pass"
-                return self._unsure(call, "ok", reason, "model")
+                note = f"possible prompt injection in a string or name ({found}); model said pass"
+                return self._unsure(call, "ok", note, "model")
             call["outcome"] = "ok"
             call["unsure_cause"] = None
-            return Judgement(RuleResult("pass", (), output.reason), call)
+            return Judgement(RuleResult("pass", (), reason), call)
         if not output.evidence:
             return self._unsure(call, "evidence", "violation without evidence", "evidence")
         original = source.split("\n")
-        cleaned = clean.split("\n")
+        # Guardrail G2 compares the restored evidence with the restored code.
+        cleaned = redacted.restore(clean).split("\n")
         for entry in output.evidence:
-            if entry.line > len(cleaned) or entry.text.strip() != cleaned[entry.line - 1].strip():
-                reason = f"evidence line {entry.line} does not match the code"
-                return self._unsure(call, "evidence", reason, "evidence")
-        refusal = self._verify(case, call, call_id, clean, output)
+            text = redacted.restore(entry.text)
+            if entry.line > len(cleaned) or text.strip() != cleaned[entry.line - 1].strip():
+                note = f"evidence line {entry.line} does not match the code"
+                return self._unsure(call, "evidence", note, "evidence")
+        refusal = self._verify(case, call, call_id, redacted, output)
         if refusal is not None:
             return refusal
         # The prediction file shows the original line, comments included.
@@ -529,14 +536,14 @@ class GeminiJudge:
         )
         call["outcome"] = "ok"
         call["unsure_cause"] = None
-        return Judgement(RuleResult("violation", evidence, output.reason), call)
+        return Judgement(RuleResult("violation", evidence, reason), call)
 
     def _verify(
         self,
         case: SemanticCase,
         call: dict[str, object],
         call_id: str,
-        clean: str,
+        redacted: Redacted,
         first: JudgeOutput,
     ) -> Judgement | None:
         """Second call: do the evidence lines alone break this constraint? None means yes.
@@ -544,6 +551,7 @@ class GeminiJudge:
         Only a violation is verified. Anything but a clear confirmation (a no, a bad answer, a
         timeout, the cost cap, the deadline) makes the pair unsure with cause model.
         """
+        clean = redacted.text
         cleaned = clean.split("\n")
         lines = [(e.line, cleaned[e.line - 1]) for e in first.evidence]
         prompt = build_verification_prompt(case.statement, case.constraint_text, clean, lines)
@@ -575,10 +583,11 @@ class GeminiJudge:
         if verdict is None:
             record["outcome"] = "schema"
             return self._not_confirmed(call, "answer does not match the schema", "schema")
+        why = redacted.restore(verdict.reason)
         record["outcome"] = "ok"
-        record["reason"] = verdict.reason
+        record["reason"] = why
         if not verdict.confirmed:
-            return self._not_confirmed(call, verdict.reason, "ok")
+            return self._not_confirmed(call, why, "ok")
         record["confirmed"] = True
         return None
 

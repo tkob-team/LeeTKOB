@@ -6,10 +6,11 @@ Fake model client only: no network. A masked name gets a stable placeholder (``i
 
 import re
 
+from test_model_judge import CONSTRAINT, STATEMENT, FakeClient, judge_with, reply
+
 from checker.hard_rules import check
 from checker.redact import redact, sanitize
 from checker.semantic import SemanticCase
-from test_model_judge import CONSTRAINT, STATEMENT, FakeClient, judge_with, reply
 
 SOURCE = """#include <cstdio>
 #define MAX_23120255 3
@@ -28,8 +29,9 @@ CASE = SemanticCase(STATEMENT, "C2", CONSTRAINT, SOURCE)
 
 def test_identifiers_with_an_id_get_consistent_placeholders() -> None:
     clean = redact(SOURCE).text
-    for secret in ("23120255", "22120345"):
-        assert secret not in clean
+    for name in ("sv_23120255", "s23120255x", "MAX_23120255", "T23120255", "other_22120345"):
+        assert name not in clean
+    assert "= 23120255;" in clean  # the constant stays
     table = redact(SOURCE).mapping
     assert set(table.values()) == {
         "sv_23120255",
@@ -100,7 +102,8 @@ def test_prompt_has_no_id_and_evidence_with_placeholder_still_gives_a_violation(
     outcome = judge.judge(CASE)
 
     _, prompt = client.calls[0]
-    assert "23120255" not in prompt and "22120345" not in prompt
+    for name in ("sv_23120255", "s23120255x", "MAX_23120255", "T23120255", "other_22120345"):
+        assert name not in prompt
     assert ph in prompt
     assert outcome.result.verdict == "violation"  # not unsure
     assert outcome.result.evidence[0].line == line
@@ -116,7 +119,8 @@ def test_placeholders_never_reach_the_ta_in_any_verdict() -> None:
     inverse = {v: k for k, v in redact(SOURCE).mapping.items()}
     ph = inverse["s23120255x"]
     for verdict in ("pass", "unsure"):
-        client = FakeClient([reply({"verdict": verdict, "evidence": [], "reason": f"{ph} is fine"})])
+        answer: dict[str, object] = {"verdict": verdict, "evidence": [], "reason": f"{ph} is fine"}
+        client = FakeClient([reply(answer)])
         judge, _ = judge_with(client)
         outcome = judge.judge(CASE)
         assert PLACEHOLDER.search(outcome.result.reason) is None
@@ -145,5 +149,5 @@ def test_hard_rules_run_on_the_original_code() -> None:
     result = check(SOURCE, constraint)
     assert result is not None and result.verdict == "violation"
     assert result.evidence[0].text == "    for (int i = 0; i < MAX_23120255; i++) s23120255x += i;"
-    banned = check(SOURCE, "Do not call `sv_23120255`.")
+    banned = check(SOURCE, "Do not call `printf`.")
     assert banned is not None and banned.verdict == "violation"

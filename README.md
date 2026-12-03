@@ -152,7 +152,13 @@ cd checker && uv run leetkob-check --data ../eval/dev --out ../out/predictions.j
 ```
 
 Before a call, comments are replaced by spaces (line numbers stay the same) and 8-digit
-student IDs and email addresses are masked; no solution id, file name or identity is sent.
+student IDs and email addresses in string and character literals are masked, and an
+identifier (variable, function, type, macro, label) that contains an 8-digit run is replaced
+by a placeholder (`id_m1`, `id_m2`, ...; the same name always gets the same one). Numeric
+constants such as `int x = 23120255;` are not changed. The model's evidence and reason are
+mapped back to the original names before the evidence check and before anyone sees them, so
+no placeholder reaches the TA or the student. Limit: a person's name inside an identifier
+cannot be detected and is sent as written. No solution id, file name or identity is sent.
 The model answers JSON (`verdict`, `evidence`, `reason`; no deduction field), checked again
 locally. Options: `--call-log <file>` writes one line per pair (hard rule or model call,
 with response id, model, prompt, tokens, latency and a cost estimate at paid-tier prices
