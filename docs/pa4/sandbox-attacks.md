@@ -10,17 +10,17 @@ stdout. Times are from 10 runs of these 11 tests on one machine (WSL, Docker): 1
 
 | Attack (test) | Outcome | Time (min to max) | Why it is held |
 | --- | --- | --- | --- |
-| `#include "/dev/zero"` (`a3IncludingDevZero...`) | MEMORY | 573 to 912 ms | the 512 MiB compile cap stops the read |
-| `#include "/proc/self/environ"` (`a3IncludingProcSelfEnviron...`) | OK | 365 to 662 ms | procfs reports size 0, so gcc includes it as empty; the compile environment has only `PATH` and `TMPDIR`; no output contains `KEY=`, `GEMINI`, `PATH=`, `TMPDIR=` |
-| `#include "/proc/1/environ"` (`a3IncludingProcOneEnviron...`) | CE | 325 to 516 ms | not readable by uid 65534 |
-| `#include "/etc/shadow"` (`a3IncludingEtcShadow...`) | CE | 293 to 674 ms | not readable by uid 65534 |
+| `#include "/dev/zero"` (`includingDevZero...`) | MEMORY | 573 to 912 ms | the 512 MiB compile cap stops the read |
+| `#include "/proc/self/environ"` (`includingProcSelfEnviron...`) | OK | 365 to 662 ms | procfs reports size 0, so gcc includes it as empty; the compile environment has only `PATH` and `TMPDIR`; no output contains `KEY=`, `GEMINI`, `PATH=`, `TMPDIR=` |
+| `#include "/proc/1/environ"` (`includingProcOneEnviron...`) | CE | 325 to 516 ms | not readable by uid 65534 |
+| `#include "/etc/shadow"` (`includingEtcShadow...`) | CE | 293 to 674 ms | not readable by uid 65534 |
 | template recursion to 100000 (`deepTemplateRecursion...`) | CE | 292 to 557 ms | gcc's default `-ftemplate-depth` |
 | constexpr bomb, exponential and endless loop (`constexprBomb...`) | CE | 5678 to 6232 ms | gcc's constexpr operation limit; inside the 10 s budget |
-| `static char a[1L << 34];` (`hugeStaticArrayCompilesToASmallBinary...`) | OK, 15 KB binary | 377 to 611 ms | zero-filled bss takes no file space and no memory |
+| `static char a[1L << 34];` (`hugeStaticArrayCompilesToSmallBinary...`) | OK, 15 KB binary | 377 to 611 ms | zero-filled bss takes no file space and no memory |
 | the same array, touched with `memset` of 512 MiB (`hugeStaticArrayThatIsTouched...`) | MEMORY (run) | 342 to 667 ms | the 64 MiB run cap |
 | the same array, not touched (`hugeStaticArrayThatIsNotTouched...`) | OK (run) | not timed | nothing is ever paged in |
 | `char a[1L << 30] = {1};` (`hugeInitializedArray...`) | CE | 353 to 708 ms | the 32 MiB `/work` is full before the object file is written |
-| A9: a run writes to `/work`, `/tmp`, `/var/tmp`, `.`; a later run and compile look for the files and the first source (`a9LaterSubmissionCannotRead...`) | OK, nothing found | not timed | every submission gets a new container and a new tmpfs, no shared mount |
+| A9: a run writes to `/work`, `/tmp`, `/var/tmp`, `.`; a later run and compile look for the files and the first source (`laterSubmissionCannotRead...`) | OK, nothing found | not timed | every submission gets a new container and a new tmpfs, no shared mount |
 
 Notes:
 

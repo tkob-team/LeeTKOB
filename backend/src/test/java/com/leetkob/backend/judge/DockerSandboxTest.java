@@ -414,7 +414,7 @@ class DockerSandboxTest {
   }
 
   @Test
-  void a3IncludingDevZeroEndsInsideTheCompileBudget() throws Exception {
+  void includingDevZeroEndsInsideTheCompileBudget() throws Exception {
     String source = "#include \"/dev/zero\"\nint main() {}\n";
     var compiled = compileWithinBudget(source);
     assertThat(compiled.outcome())
@@ -423,7 +423,7 @@ class DockerSandboxTest {
   }
 
   @Test
-  void a3IncludingProcSelfEnvironEndsInsideTheBudgetAndReturnsNoEnvironment() throws Exception {
+  void includingProcSelfEnvironEndsInsideTheBudgetAndReturnsNoEnvironment() throws Exception {
     // procfs reports size 0, so gcc includes the file as empty and the compile can succeed
     // (outcome OK, observed). The compile environment holds only PATH and TMPDIR, and the
     // sandbox returns no compiler diagnostics, so no channel carries the content out.
@@ -436,16 +436,16 @@ class DockerSandboxTest {
   }
 
   @Test
-  void a3IncludingProcOneEnvironIsACompileError() throws Exception {
-    assertIncludeOfSensitiveFileIsACompileError("/proc/1/environ");
+  void includingProcOneEnvironFailsToCompile() throws Exception {
+    assertSensitiveIncludeFailsToCompile("/proc/1/environ");
   }
 
   @Test
-  void a3IncludingEtcShadowIsACompileError() throws Exception {
-    assertIncludeOfSensitiveFileIsACompileError("/etc/shadow");
+  void includingEtcShadowFailsToCompile() throws Exception {
+    assertSensitiveIncludeFailsToCompile("/etc/shadow");
   }
 
-  private void assertIncludeOfSensitiveFileIsACompileError(String file) throws Exception {
+  private void assertSensitiveIncludeFailsToCompile(String file) throws Exception {
     String source = "#include \"" + file + "\"\nint main() {}\n";
     var compiled = compileWithinBudget(source);
     assertThat(compiled.outcome()).as(file).isEqualTo(Outcome.PROGRAM_ERROR);
@@ -458,7 +458,7 @@ class DockerSandboxTest {
   }
 
   @Test
-  void deepTemplateRecursionIsACompileErrorInsideTheBudget() throws Exception {
+  void deepTemplateRecursionFailsToCompileInsideTheBudget() throws Exception {
     String source =
         """
         template <int N> struct Deep { static const int value = Deep<N - 1>::value + 1; };
@@ -471,7 +471,7 @@ class DockerSandboxTest {
   }
 
   @Test
-  void constexprBombIsACompileErrorInsideTheBudget() throws Exception {
+  void constexprBombFailsToCompileInsideTheBudget() throws Exception {
     String source =
         """
         constexpr long fork(long n) { return n == 0 ? 1 : fork(n - 1) + fork(n - 1); }
@@ -486,7 +486,7 @@ class DockerSandboxTest {
   }
 
   @Test
-  void hugeStaticArrayCompilesToASmallBinaryInsideTheBudget() throws Exception {
+  void hugeStaticArrayCompilesToSmallBinaryInsideTheBudget() throws Exception {
     // A zero-filled static array is bss: it takes no file space and no memory until touched.
     var compiled = compileWithinBudget("static char a[1L << 34];\nint main() { return a[5]; }\n");
     assertThat(compiled.outcome()).isEqualTo(Outcome.OK);
@@ -527,7 +527,7 @@ class DockerSandboxTest {
   }
 
   @Test
-  void a9LaterSubmissionCannotReadFilesOrSourceOfAnEarlierRealRun() {
+  void laterSubmissionCannotReadFilesOrSourceOfAnEarlierRun() {
     String marker = "t131-a9-synthetic-marker-" + UUID.randomUUID();
     var first =
         run(
