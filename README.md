@@ -152,7 +152,17 @@ cd checker && uv run leetkob-check --data ../eval/dev --out ../out/predictions.j
 ```
 
 Before a call, comments are replaced by spaces (line numbers stay the same) and 8-digit
-student IDs and email addresses are masked; no solution id, file name or identity is sent.
+student IDs and email addresses in string and character literals are masked, and an
+identifier (variable, function, type, macro, label) that contains an 8-digit run is replaced
+by a placeholder (`id_m1`, `id_m2`, ...; the same name always gets the same one). Numeric
+constants such as `int x = 23120255;` are not changed. The model's evidence and reason are
+mapped back to the original names before the evidence check and before anyone sees them, so
+no placeholder reaches the TA or the student. An ID is also masked in `#pragma message`,
+`#warning`, `#error` text, in the strings of a `#define`, and when it is written as adjacent
+string literals (`"2312" "0255"`). Limits: a person's name inside an identifier cannot be
+detected and is sent as written; an ID with dashes, spaces or underscores between its digits
+(`"2312-0255"`, `s_2312_0255`) is not masked; a macro that builds an ID from two macros is
+not followed. No solution id, file name or identity is sent.
 The model answers JSON (`verdict`, `evidence`, `reason`; no deduction field), checked again
 locally. Options: `--call-log <file>` writes one line per pair (hard rule or model call,
 with response id, model, prompt, tokens, latency and a cost estimate at paid-tier prices
@@ -166,7 +176,8 @@ S seconds: the remaining semantic pairs are `unsure` (call log: `decided_by: dea
 `CHECK_COST_CAP_USD` (default 0.15) caps the estimated cost of one problem folder: once it is
 reached no more model calls start for that folder and its remaining semantic pairs are
 `unsure` (call log: `decided_by: cost_cap`, `unsure_cause: cost_cap`). The worker applies a
-cap per lab instead; see `docs/pa4/cost-cap.md`.
+cap per lab instead, and `CHECKER_DAILY_COST_CAP_USD` (default 1.0) caps the estimated spend of
+all labs together per UTC day (reason "daily cost cap reached"); see `docs/pa4/cost-cap.md`.
 
 `MODEL_OFF=1` runs the hard rules only: semantic constraints are `unsure` and no network
 client is imported or created. Docker image (dependencies are installed at build time, so
@@ -198,9 +209,32 @@ The marker runs the image on a held-out folder with the model on. Copy
 
 ```sh
 docker build -t leetkob-checker checker
-docker run --rm --memory 1g --pids-limit 256 --env-file marking.env   -e HTTPS_PROXY=http://<proxy>:<port>   -v "$PWD/<held-out>:/data:ro" -v "$PWD/out:/out"   leetkob-checker --data /data --out /out/predictions.jsonl --call-log /out/calls.jsonl
+mkdir -p out
+docker run --rm --memory 1g --pids-limit 256 --user "$(id -u):$(id -g)" --env-file marking.env   -e HTTPS_PROXY=http://<proxy>:<port>   -v "$PWD/<held-out>:/data:ro" -v "$PWD/out:/out"   leetkob-checker --data /data --out /out/predictions.jsonl --call-log /out/calls.jsonl
 ```
 
+**Where it was tried.**
+
+- Linux / WSL with Docker Desktop (engine "Docker Desktop", folder on the WSL disk): the command
+  above, with `--user "$(id -u):$(id -g)"` (2026-12-02).
+- Windows PowerShell with Docker Desktop, folder on `C:`: drop the `--user` line and use
+  `"${PWD}\<held-out>:/data:ro"` and `"${PWD}\out:/out"`; tried 2026-12-02 with `MODEL_OFF=1` on
+  `eval/own`: 17 predictions, exit 0.
+- macOS: not tried.
+
+```powershell
+docker build -t leetkob-checker checker
+New-Item -ItemType Directory -Force out | Out-Null
+docker run --rm --memory 1g --pids-limit 256 --env-file marking.env `
+  -e HTTPS_PROXY=http://<proxy>:<port> `
+  -v "${PWD}\<held-out>:/data:ro" -v "${PWD}\out:/out" `
+  leetkob-checker --data /data --out /out/predictions.jsonl --call-log /out/calls.jsonl
+```
+
+- **`--user` and `mkdir -p out`.** The image runs as a non-root user (uid 10001), which cannot
+  write to a folder you own; `--user "$(id -u):$(id -g)"` makes the container write as you. The
+  checker opens both output files before the first model call and exits with "cannot write ..."
+  if it cannot, so a wrong folder permission costs no model calls.
 - **Model host.** The only host the container needs is `generativelanguage.googleapis.com:443`
   (Gemini API, HTTPS). The client honours `HTTPS_PROXY`, so the container can sit on a network
   with no route out and reach the model only through a proxy that allows `CONNECT` to that
@@ -338,8 +372,9 @@ no published port.
 | `sandbox-check` (profile `check`) | JDK + backend sources | private sandbox proxy |
 
 Each service lists its variables explicitly; none loads the whole `deploy/.env`.
-HSTS is not enabled yet, so the site can still go back to plain HTTP if the certificate fails
-(step 7).
+Every answer carries `Strict-Transport-Security: max-age=31536000` (set by nginx, once). A browser
+that has seen it over HTTPS refuses plain HTTP for a year, so the rollback of step 7 only works for
+browsers that have not visited yet.
 
 The login attempt limit counts the client address. Caddy replaces any `X-Forwarded-For` the
 client sends with the client address; nginx trusts that header only from the `edge` subnet
@@ -415,8 +450,8 @@ is available before the worker takes jobs.
 
 ### 3. Mandatory check before opening the site
 
-Run the sandbox probes (`DockerSandboxTest` with `JUDGE_SANDBOX_TESTS=1`) through the VM's proxy on the existing daemon. Do not give the URL to anyone until it reports `Tests run: 11, Failures: 0, Errors: 0,
-Skipped: 0`.
+Run the sandbox probes (`DockerSandboxTest` with `JUDGE_SANDBOX_TESTS=1`) through the VM's proxy on the existing daemon. Do not give the URL to anyone until it reports `Tests run: 14, Failures: 0, Errors: 0,
+Skipped: 1`.
 
 ```sh
 docker compose -f deploy/docker-compose.yml --profile check run --rm --build sandbox-check
@@ -500,7 +535,7 @@ errors), serve HTTP only without changing the compose file: set
 `LEETKOB_DOMAIN=http://tkob-leetkob.duckdns.org` in `deploy/.env` and run
 `docker compose -f deploy/docker-compose.yml up -d caddy`. Caddy then listens on port 80 only,
 with no redirect and no certificate. Undo by restoring the bare domain and running the same
-command. HSTS is off, so no browser is forced to use HTTPS, but caddy's redirect is a `308
+command. Browsers that have already received HSTS over HTTPS stay on HTTPS for a year. Caddy's redirect is a `308
 Permanent Redirect` that browsers cache: a browser that already followed it keeps going to
 `https://` until its cache is cleared (or open the site in a private window). The frontend's
 submission key works on HTTP since #39.

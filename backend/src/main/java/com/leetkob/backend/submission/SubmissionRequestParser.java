@@ -3,6 +3,7 @@ package com.leetkob.backend.submission;
 import com.leetkob.backend.problem.ApiException;
 import com.leetkob.backend.problem.ApiException.FieldError;
 import com.leetkob.backend.problem.ProblemType;
+import com.leetkob.backend.problem.TextRules;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -118,6 +119,9 @@ class SubmissionRequestParser {
       throw invalid("code", "Required, must be a string.");
     }
     String value = code.stringValue();
+    if (TextRules.hasControlCharacter(value)) {
+      throw invalid("code", "Must not contain control characters.");
+    }
     if (BLANK.matcher(value).matches()) {
       throw invalid("code", "Must not be blank.");
     }

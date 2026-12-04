@@ -511,6 +511,159 @@ describe('ReviewQueuePage gate & publish', () => {
     expect(await screen.findByText('2 mục chưa duyệt')).toBeInTheDocument();
   });
 
+  it('allows changing an unqueued finding from the All filter', async () => {
+    setupApi(makeQueue(), (url) => {
+      if (url === `/labs/${labId}/findings/${sub2}/C2/review`) {
+        return Promise.resolve({
+          id: 'rev-unqueued',
+          submissionId: sub2,
+          constraintCode: 'C2',
+          reviewerId: 'ta-1',
+          decision: 'change',
+          proposedVerdict: 'pass',
+          finalVerdict: 'violation',
+          evidence: [{ line: 7, text: 'std::sort(values.begin(), values.end());' }],
+          reason: 'Missed library sort',
+          reviewedAt: '2026-11-10T04:02:00.000Z',
+        });
+      }
+      return Promise.reject(new Error(`Unexpected ${url}`));
+    });
+    renderPage();
+
+    const filterGroup = await screen.findByRole('group', { name: /bộ lọc/i });
+    fireEvent.click(within(filterGroup).getByRole('button', { name: 'Tất cả' }));
+    const block = screen.getByLabelText(`Bài nộp ${sub2.slice(0, 8)}`);
+    const unqueuedRow = within(block).getAllByRole('row')[2];
+    if (!unqueuedRow) throw new Error('Expected ordinary pass row');
+    fireEvent.click(unqueuedRow);
+
+    const panel = await screen.findByRole('complementary', {
+      name: new RegExp(`${sub2.slice(0, 8)}.*C2`),
+    });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Đổi verdict' }));
+    fireEvent.click(within(panel).getByRole('radio', { name: 'violation' }));
+    fireEvent.change(within(panel).getByLabelText(/dòng mã/i), { target: { value: '7' } });
+    fireEvent.change(within(panel).getByLabelText(/nội dung dòng/i), {
+      target: { value: 'std::sort(values.begin(), values.end());' },
+    });
+    fireEvent.change(within(panel).getByLabelText(/lý do duyệt/i), {
+      target: { value: 'Missed library sort' },
+    });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Lưu quyết định' }));
+
+    await waitFor(() => {
+      expect(request).toHaveBeenCalledWith(
+        `/labs/${labId}/findings/${sub2}/C2/review`,
+        expect.objectContaining({
+          method: 'PUT',
+          body: JSON.stringify({
+            decision: 'change',
+            finalVerdict: 'violation',
+            evidence: [{ line: 7, text: 'std::sort(values.begin(), values.end());' }],
+            reason: 'Missed library sort',
+          }),
+        }),
+      );
+    });
+  });
+
+  it('reopens a previously rejected finding to confirm the current verdict and allows rejecting back', async () => {
+    const items = makeItems();
+    const firstItem = items[0];
+    const c1 = firstItem?.constraints[0];
+    if (!firstItem || !c1) throw new Error('Expected first finding fixture');
+    const reviewedItems: ReviewItem[] = [
+      {
+        ...firstItem,
+        constraints: [
+          {
+            ...c1,
+            review: {
+              id: 'rev-prev',
+              decision: 'reject',
+              finalVerdict: 'pass',
+              evidence: [],
+              reason: 'False positive',
+              reviewedAt: '2026-11-10T04:00:00.000Z',
+            },
+          },
+          ...firstItem.constraints.slice(1),
+        ],
+      },
+      ...items.slice(1),
+    ];
+
+    setupApi(makeQueue({ items: reviewedItems, pendingReviews: 2 }), (url) => {
+      if (url === `/labs/${labId}/findings/${sub1}/C1/review`) {
+        return Promise.resolve({
+          id: 'rev-reopen',
+          submissionId: sub1,
+          constraintCode: 'C1',
+          reviewerId: 'ta-1',
+          decision: 'reject',
+          proposedVerdict: 'pass',
+          finalVerdict: 'violation',
+          evidence: [{ line: 12, text: 'std::sort(a, a + n);' }],
+          reason: 'Still uses banned sort',
+          reviewedAt: '2026-11-10T04:03:00.000Z',
+        });
+      }
+      return Promise.reject(new Error(`Unexpected ${url}`));
+    });
+    renderPage();
+
+    const filterGroup = await screen.findByRole('group', { name: /bộ lọc/i });
+    fireEvent.click(within(filterGroup).getByRole('button', { name: 'Tất cả' }));
+    const block = screen.getByLabelText(`Bài nộp ${sub1.slice(0, 8)}`);
+    const row = within(block).getAllByRole('row')[1];
+    if (!row) throw new Error('Expected reviewed row');
+    fireEvent.click(row);
+
+    const panel = await screen.findByRole('complementary', {
+      name: new RegExp(`${sub1.slice(0, 8)}.*C1`),
+    });
+    expect(within(panel).getByRole('button', { name: 'Chấp nhận' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(within(panel).getByRole('button', { name: 'Bác' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+
+    fireEvent.click(within(panel).getByRole('button', { name: 'Bác' }));
+    const evidenceLineInput = within(panel).getByLabelText(/dòng mã/i);
+    fireEvent.change(evidenceLineInput, { target: { value: '' } });
+    fireEvent.change(within(panel).getByLabelText(/lý do duyệt/i), {
+      target: { value: 'Still uses banned sort' },
+    });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Lưu quyết định' }));
+
+    expect(evidenceLineInput).toHaveAttribute('aria-invalid', 'true');
+
+    fireEvent.change(evidenceLineInput, { target: { value: '12' } });
+    fireEvent.change(within(panel).getByLabelText(/nội dung dòng/i), {
+      target: { value: 'std::sort(a, a + n);' },
+    });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Lưu quyết định' }));
+
+    await waitFor(() => {
+      expect(request).toHaveBeenCalledWith(
+        `/labs/${labId}/findings/${sub1}/C1/review`,
+        expect.objectContaining({
+          method: 'PUT',
+          body: JSON.stringify({
+            decision: 'reject',
+            finalVerdict: 'violation',
+            evidence: [{ line: 12, text: 'std::sort(a, a + n);' }],
+            reason: 'Still uses banned sort',
+          }),
+        }),
+      );
+    });
+  });
+
   it('shows lock reasons and requires ConfirmDialog before publishing without double-submit', async () => {
     // 1. Locked because provisional
     setupApi(makeQueue({ provisional: true, reviewSampled: false, pendingReviews: 0 }));

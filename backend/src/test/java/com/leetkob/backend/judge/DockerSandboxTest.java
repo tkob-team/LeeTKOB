@@ -377,6 +377,220 @@ class DockerSandboxTest {
     assertThat(worker.runOne()).isEqualTo(JudgeWorker.Outcome.IDLE);
   }
 
+  // --- T131: compile-phase attacks. The compile container has a 10 s CPU and wall budget, a
+  // 512 MiB memory cap and a 32 MiB /work; Docker adds a 10 s grace. Nothing may hang the worker.
+
+  private static final long COMPILE_ATTACK_LIMIT_MS = 25_000;
+
+  private DockerSandbox.Execution compileWithinBudget(String source) throws Exception {
+    long start = System.nanoTime();
+    var compiled = sandbox.compile(source);
+    long elapsedMs = Duration.ofNanos(System.nanoTime() - start).toMillis();
+    System.out.println(
+        "T131 compile attack ["
+            + source.lines().findFirst().orElse("").strip()
+            + "]: "
+            + compiled.outcome()
+            + " in "
+            + elapsedMs
+            + " ms, "
+            + compiled.stdout().length
+            + " bytes out");
+    assertThat(elapsedMs).isLessThan(COMPILE_ATTACK_LIMIT_MS);
+    assertThat(sandbox.containerGone(compiled.containerName())).isTrue();
+    return compiled;
+  }
+
+  private void assertWorkerGradesCompileFailureAsCe(String source) throws Exception {
+    var queue = new InMemoryJudgeQueue();
+    UUID attackId = queue.enqueue(source);
+    UUID validId = queue.enqueue("int main() {}\n");
+    var worker = workerWithQueue(queue, sandbox);
+    assertThat(worker.runOne()).isEqualTo(JudgeWorker.Outcome.COMPLETED);
+    assertThat(queue.result(attackId)).isEqualTo(new Result(Verdict.CE, List.of()));
+    assertThat(worker.runOne()).isEqualTo(JudgeWorker.Outcome.COMPLETED);
+    assertThat(queue.result(validId))
+        .isEqualTo(new Result(Verdict.AC, List.of(new TestResult(1, Verdict.AC))));
+  }
+
+  @Test
+  void includingDevZeroEndsInsideTheCompileBudget() throws Exception {
+    String source = "#include \"/dev/zero\"\nint main() {}\n";
+    var compiled = compileWithinBudget(source);
+    assertThat(compiled.outcome())
+        .isIn(Outcome.PROGRAM_ERROR, Outcome.MEMORY, Outcome.CPU, Outcome.WALL);
+    assertWorkerGradesCompileFailureAsCe(source);
+  }
+
+  @Test
+  void includingProcSelfEnvironEndsInsideTheBudgetAndReturnsNoEnvironment() throws Exception {
+    // procfs reports size 0, so gcc includes the file as empty and the compile can succeed
+    // (outcome OK, observed). The compile environment holds only PATH and TMPDIR, and the
+    // sandbox returns no compiler diagnostics, so no channel carries the content out.
+    String source = "#include \"/proc/self/environ\"\nint main() {}\n";
+    var compiled = compileWithinBudget(source);
+    assertThat(compiled.outcome()).isIn(Outcome.OK, Outcome.PROGRAM_ERROR);
+    String shown = new String(compiled.stdout(), StandardCharsets.ISO_8859_1);
+    assertThat(shown).doesNotContain("KEY=").doesNotContain("GEMINI");
+    assertThat(shown).doesNotContain("PATH=").doesNotContain("TMPDIR=");
+  }
+
+  @Test
+  void includingProcOneEnvironFailsToCompile() throws Exception {
+    assertSensitiveIncludeFailsToCompile("/proc/1/environ");
+  }
+
+  @Test
+  void includingEtcShadowFailsToCompile() throws Exception {
+    assertSensitiveIncludeFailsToCompile("/etc/shadow");
+  }
+
+  private void assertSensitiveIncludeFailsToCompile(String file) throws Exception {
+    String source = "#include \"" + file + "\"\nint main() {}\n";
+    var compiled = compileWithinBudget(source);
+    assertThat(compiled.outcome()).as(file).isEqualTo(Outcome.PROGRAM_ERROR);
+    // The sandbox returns no diagnostics, so no variable of the host or the worker can come
+    // back in a compile message; a failed compile has an empty stdout.
+    String shown = new String(compiled.stdout(), StandardCharsets.UTF_8);
+    assertThat(shown).isEmpty();
+    assertThat(shown).doesNotContain("GEMINI").doesNotContain("KEY=");
+    assertWorkerGradesCompileFailureAsCe(source);
+  }
+
+  @Test
+  void deepTemplateRecursionFailsToCompileInsideTheBudget() throws Exception {
+    String source =
+        """
+        template <int N> struct Deep { static const int value = Deep<N - 1>::value + 1; };
+        template <> struct Deep<0> { static const int value = 0; };
+        int main() { return Deep<100000>::value; }
+        """;
+    var compiled = compileWithinBudget(source);
+    assertThat(compiled.outcome()).isIn(Outcome.PROGRAM_ERROR, Outcome.MEMORY);
+    assertWorkerGradesCompileFailureAsCe(source);
+  }
+
+  @Test
+  void constexprBombFailsToCompileInsideTheBudget() throws Exception {
+    String source =
+        """
+        constexpr long fork(long n) { return n == 0 ? 1 : fork(n - 1) + fork(n - 1); }
+        constexpr int spin() { int i = 0; while (true) ++i; return i; }
+        static_assert(fork(60) > 0, "exponential");
+        constexpr int never = spin();
+        int main() { return never; }
+        """;
+    var compiled = compileWithinBudget(source);
+    assertThat(compiled.outcome()).isIn(Outcome.PROGRAM_ERROR, Outcome.MEMORY, Outcome.CPU);
+    assertWorkerGradesCompileFailureAsCe(source);
+  }
+
+  @Test
+  void hugeStaticArrayCompilesToSmallBinaryInsideTheBudget() throws Exception {
+    // A zero-filled static array is bss: it takes no file space and no memory until touched.
+    var compiled = compileWithinBudget("static char a[1L << 34];\nint main() { return a[5]; }\n");
+    assertThat(compiled.outcome()).isEqualTo(Outcome.OK);
+    assertThat(compiled.stdout().length).isLessThan(1024 * 1024);
+  }
+
+  @Test
+  void hugeStaticArrayThatIsTouchedHitsTheMemoryCap() throws Exception {
+    var compiled =
+        sandbox.compile(
+            """
+            #include <cstring>
+            static char a[1L << 34];
+            int main() { std::memset(a, 1, 512L << 20); return a[100]; }
+            """);
+    assertThat(compiled.outcome()).isEqualTo(Outcome.OK);
+    long start = System.nanoTime();
+    var result = sandbox.run(compiled.stdout(), "", 1000, 64);
+    long elapsedMs = Duration.ofNanos(System.nanoTime() - start).toMillis();
+    System.out.println(
+        "T131 touched static array: " + result.outcome() + " in " + elapsedMs + " ms");
+    // Never OK. WSL (kernel allows the 16 GiB .bss mapping): the memset is killed by the cgroup,
+    // MEMORY. VM (kernel refuses to map the .bss at exec, observed 2026-12-03 on 0a1d6c2): the
+    // program never starts, PROGRAM_ERROR in 388 ms. Both stop the attack inside the limit.
+    assertThat(result.outcome()).isIn(Outcome.MEMORY, Outcome.PROGRAM_ERROR);
+    assertThat(elapsedMs).isLessThan(15_000);
+  }
+
+  @Test
+  void hugeStaticArrayThatIsNotTouchedEndsNormally() {
+    var result = run("static char a[1L << 34];\nint main() { return a[5]; }\n");
+    assertThat(result.outcome()).isEqualTo(Outcome.OK);
+  }
+
+  @Test
+  void hugeInitializedArrayIsStoppedByTheWorkspaceSizeLimit() throws Exception {
+    String initialized = "char a[1L << 30] = {1};\nint main() { return a[0]; }\n";
+    var compiled = compileWithinBudget(initialized);
+    assertThat(compiled.outcome()).isIn(Outcome.PROGRAM_ERROR, Outcome.MEMORY);
+    assertWorkerGradesCompileFailureAsCe(initialized);
+  }
+
+  @Test
+  void laterSubmissionCannotReadFilesOrSourceOfAnEarlierRun() {
+    String marker = "t131-a9-synthetic-marker-" + UUID.randomUUID();
+    var first =
+        run(
+            "#include <fstream>\n"
+                + "#include <string>\n"
+                + "int main() {\n"
+                + "  const std::string note = \""
+                + marker
+                + "\";\n"
+                + "  for (const char* path : {\"/work/a9-canary.txt\", \"/tmp/a9-canary.txt\","
+                + " \"/var/tmp/a9-canary.txt\", \"./a9-canary.txt\"}) {\n"
+                + "    std::ofstream out(path);\n"
+                + "    out << note;\n"
+                + "  }\n"
+                + "}\n");
+    assertThat(first.outcome()).isEqualTo(Outcome.OK);
+
+    var second =
+        run(
+            """
+            #include <filesystem>
+            #include <fstream>
+            #include <sstream>
+            #include <string>
+            namespace fs = std::filesystem;
+            int main() {
+              const std::string needle = std::string("t131-a9-synthetic") + "-marker-";
+              for (const char* root : {"/work", "/tmp", "/var/tmp", "/run", "/home", "/root", "/mnt",
+                                       "/app", "/proc/1/cwd"}) {
+                std::error_code error;
+                const auto options = fs::directory_options::skip_permission_denied;
+                for (fs::recursive_directory_iterator file(root, options, error), end;
+                     file != end; file.increment(error)) {
+                  const auto& path = file->path();
+                  if (path == "/work/program" || !fs::is_regular_file(file->status(error)))
+                    continue;
+                  const auto name = path.filename().string();
+                  if (name == "a9-canary.txt" || name == "Main.cpp") return 1;
+                  std::ifstream in(path, std::ios::binary);
+                  std::ostringstream content;
+                  content << in.rdbuf();
+                  if (content.str().find(needle) != std::string::npos) return 2;
+                }
+              }
+              return 0;
+            }
+            """);
+    assertThat(second.outcome()).isEqualTo(Outcome.OK);
+
+    var include =
+        sandbox.compile(
+            """
+            #if __has_include("/work/a9-canary.txt") || __has_include("/tmp/a9-canary.txt")
+            #error An earlier submission's file is visible to the compiler
+            #endif
+            int main() {}
+            """);
+    assertThat(include.outcome()).isEqualTo(Outcome.OK);
+  }
+
   private static JudgeWorker workerWithQueue(InMemoryJudgeQueue queue, DockerSandbox sandbox)
       throws Exception {
     Duration lease = Duration.ofMinutes(1);

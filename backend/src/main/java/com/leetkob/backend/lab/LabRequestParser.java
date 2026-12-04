@@ -3,6 +3,7 @@ package com.leetkob.backend.lab;
 import com.leetkob.backend.problem.ApiException;
 import com.leetkob.backend.problem.ApiException.FieldError;
 import com.leetkob.backend.problem.ProblemType;
+import com.leetkob.backend.problem.TextRules;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -203,6 +204,9 @@ class LabRequestParser {
       throw invalid(path, "Required, must be a non-blank string.");
     }
     String value = strip ? node.stringValue().strip() : node.stringValue();
+    if (TextRules.hasControlCharacter(value)) {
+      throw invalid(path, "Must not contain control characters.");
+    }
     if (value.length() > max) {
       throw invalid(path, "Must be at most " + max + " characters.");
     }
@@ -216,6 +220,9 @@ class LabRequestParser {
     }
     if (node.stringValue().getBytes(StandardCharsets.UTF_8).length > MAX_TEST_BYTES) {
       throw invalid(path + "." + name, "Must be at most " + MAX_TEST_BYTES + " bytes.");
+    }
+    if (TextRules.hasControlCharacter(node.stringValue())) {
+      throw invalid(path + "." + name, "Must not contain control characters.");
     }
     return node.stringValue();
   }

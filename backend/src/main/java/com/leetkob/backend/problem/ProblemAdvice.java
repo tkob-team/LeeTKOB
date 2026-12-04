@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -39,6 +40,13 @@ class ProblemAdvice {
         .headers(response.getHeaders())
         .header(HttpHeaders.ALLOW, String.join(", ", exception.getSupportedMethods()))
         .body(response.getBody());
+  }
+
+  @ExceptionHandler(HttpMessageNotReadableException.class)
+  ResponseEntity<byte[]> unreadableBody(HttpServletRequest request) {
+    return problems.response(
+        new ApiException(ProblemType.INVALID_REQUEST, "The request body is missing or invalid."),
+        request.getRequestURI());
   }
 
   @ExceptionHandler(Exception.class)

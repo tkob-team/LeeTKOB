@@ -4,6 +4,7 @@ import com.leetkob.backend.problem.ApiException;
 import com.leetkob.backend.problem.ApiException.FieldError;
 import com.leetkob.backend.problem.ProblemType;
 import com.leetkob.backend.problem.Problems;
+import com.leetkob.backend.problem.TextRules;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -161,6 +162,9 @@ class AuthController {
     JsonNode email = root.get("email");
     if (email == null || !email.isString() || email.stringValue().isBlank()) {
       throw invalid("email", "Required, must be a non-blank string.");
+    }
+    if (TextRules.hasControlCharacter(email.stringValue())) {
+      throw invalid("email", "Must not contain control characters.");
     }
     String trimmed = email.stringValue().strip();
     if (trimmed.length() > MAX_EMAIL_CHARS) {
