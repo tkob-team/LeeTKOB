@@ -14,6 +14,15 @@ users affected were not recorded.
 | 25 Nov 2026 | A smoke call from the checker container returned 400 `FAILED_PRECONDITION` for the VM location. Azure metadata confirmed East Asia (Hong Kong). |
 | 25 Nov 2026 | The team deployed to AWS EC2 Singapore, attached a fixed IP and updated DuckDNS. The model smoke call succeeded. Sandbox checks passed 11/11 and the walkthrough passed for all three samples. |
 
+## Evidence boundaries
+
+| Question | Recorded evidence |
+| --- | --- |
+| What failed? | Three model-call rows ended with `outcome=error`; the checker returned `unsure` for the affected semantic finding. Submission intake and C++ judging still worked. |
+| When did it start and end? | The walkthrough exposed the failure on 24 Nov and recovery was verified on 25 Nov. No start or recovery timestamps were recorded, so an incident duration cannot be calculated. |
+| How many users were affected? | The walkthrough submissions are the only recorded impact. User-level impact was not measured, so no affected-user count is available. |
+| What proves recovery? | The replacement VM passed the provider smoke call, all 11 sandbox checks and the three-sample walkthrough. |
+
 ## Cause and follow-up
 
 The provider declined requests from the original VM region. The deployment checklist
@@ -28,7 +37,6 @@ returned `unsure` when it could not get a semantic verdict.
 Evidence: [incident record and walkthrough](../../AI-LOG.md#2026-11-25--t84-follow-up-move-the-deployment-to-aws-singapore-c-hoang)
 and [PR #37](https://github.com/tkob-team/LeeTKOB/pull/37).
 
-
 ## Detection and recovery
 
 The deployment operator runs the provider smoke probe from the target checker service
@@ -39,3 +47,9 @@ sandbox checks and the submission-to-review walkthrough. Record the DNS change, 
 results and recovery evidence in the deployment log.
 
 Owner assignment for a separate provider error alert is pending team confirmation.
+
+## Review status
+
+This report is ready for review using the linked incident record and pull request. It does
+not reconstruct the missing duration or user count from the two calendar dates. The separate
+provider error alert remains an open follow-up and is not presented as completed by this report.

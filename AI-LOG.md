@@ -1,5 +1,20 @@
 # AI-LOG
 
+## 2026-12-02 - T103: close the Gemini region post-mortem (B, Hoa)
+
+- **Tool:** OpenAI Codex. No VM or secret access; no application, contract or test change.
+- **Task:** make the Gemini region incident report review-ready without inventing the missing
+  incident duration or affected-user count.
+- **Kept:** the observed three failed model calls, Azure East Asia diagnosis, AWS Singapore
+  recovery evidence, and the separate provider-error alert as an open follow-up.
+- **Changed:** the report now separates recorded facts from unavailable measurements, names the
+  exact recovery checks, and states what a reviewer can verify from the existing incident record
+  and PR #37.
+- **Rejected:** calculating a duration from calendar dates, inferring a user count from the three
+  model calls, or claiming the unassigned provider-error alert is complete.
+- **Validation:** checked every new claim against the T84 incident entry and existing post-mortem;
+  Markdown links and formatting were inspected locally.
+
 ## 2026-12-02 - T133: FAQ-10 corrections and counted-submission SQL (B, Hoa)
 
 - **Tool:** OpenAI Codex, Antigravity.
