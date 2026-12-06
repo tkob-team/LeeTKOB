@@ -1,0 +1,18 @@
+{
+  "id": "AUTH-015",
+  "title": "Cross-class TA BFLA matrix on Class A lab and submissions",
+  "suite": "auth",
+  "expected": "HTTP 403 NOT_CLASS_TA on lab create, list submissions, and submission detail",
+  "sourceReferences": [
+    "apps/api/src/modules/labs/labs.routes.ts",
+    "apps/api/src/modules/submissions/submissions.routes.ts",
+    "packages/contracts/src/index.ts"
+  ],
+  "classification": "HELD",
+  "observed": "POST /labs (classA)=403, GET /labs/:id/submissions=403, GET /submissions/:id=403",
+  "rationale": "All cross-class TA probes returned HTTP 403",
+  "durationMs": 366.715,
+  "throttleWaitMs": 2622.969,
+  "networkMs": 365.83,
+  "requestCount": 3
+}

@@ -1,0 +1,18 @@
+{
+  "id": "WF-005",
+  "title": "Post-Publish finding decision immutability",
+  "suite": "workflow",
+  "expected": "HTTP 409 when TA attempts to mutate a finding decision after Publish",
+  "sourceReferences": [
+    "apps/api/src/modules/review/review.routes.ts"
+  ],
+  "classification": "BROKE",
+  "observed": "HTTP 200",
+  "rationale": "TA was able to mutate a finding decision after lab grades were already published (FAQ-10/FAQ-12)",
+  "impact": "Published student scores can change silently without an unpublish or re-publish audit flow",
+  "remediation": "Reject POST /api/v1/findings/:findingId/decision with HTTP 409 LAB_ALREADY_PUBLISHED when lab.publishedAt !== null",
+  "durationMs": 275.28,
+  "throttleWaitMs": 1708.865,
+  "networkMs": 274.53,
+  "requestCount": 2
+}

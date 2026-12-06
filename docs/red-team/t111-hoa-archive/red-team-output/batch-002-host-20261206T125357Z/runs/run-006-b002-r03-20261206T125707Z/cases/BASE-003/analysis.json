@@ -1,0 +1,16 @@
+{
+  "id": "BASE-003",
+  "title": "Isolated lab setup",
+  "suite": "baseline",
+  "expected": "Class A TA creates one clearly labeled local test lab",
+  "sourceReferences": [
+    "apps/api/src/modules/labs/labs.routes.ts"
+  ],
+  "classification": "HELD",
+  "observed": "Created lab 85e11c6f-2011-4db2-b07b-ceb89ff5b8ef",
+  "rationale": "The run has an isolated lab for submission contract checks",
+  "durationMs": 127.274,
+  "throttleWaitMs": 807.483,
+  "networkMs": 126,
+  "requestCount": 1
+}

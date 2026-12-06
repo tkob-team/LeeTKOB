@@ -1,0 +1,5 @@
+{
+  "command": "pnpm --filter @leetkob/judge test:attacks",
+  "cwd": "D:\\Workspace\\Study\\courses-fit-hcmus\\2026-2027\\csc13114-advanced-web\\project\\leetkob-target",
+  "targetRef": "pa3"
+}

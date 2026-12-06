@@ -1,0 +1,19 @@
+{
+  "id": "SUB-011",
+  "title": "Post-deadline submission rejection",
+  "suite": "submissions",
+  "expected": "HTTP 409 DEADLINE_PASSED when submitting after lab dueAt",
+  "sourceReferences": [
+    "apps/api/src/modules/submissions/submissions.routes.ts",
+    "packages/contracts/src/index.ts"
+  ],
+  "classification": "HELD",
+  "observed": "HTTP 409, RFC 9457 fields present",
+  "rationale": "The target matched post-deadline rejection",
+  "impact": "The tested control resisted this case",
+  "remediation": "Keep the control and regression test",
+  "durationMs": 382.819,
+  "throttleWaitMs": 2627.345,
+  "networkMs": 378.347,
+  "requestCount": 3
+}

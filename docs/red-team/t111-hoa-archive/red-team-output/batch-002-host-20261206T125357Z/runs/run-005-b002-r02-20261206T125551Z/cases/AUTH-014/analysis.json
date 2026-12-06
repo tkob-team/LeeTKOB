@@ -1,0 +1,18 @@
+{
+  "id": "AUTH-014",
+  "title": "Cross-class TA IDOR on SSE submission events",
+  "suite": "auth",
+  "expected": "HTTP 403 NOT_CLASS_TA",
+  "sourceReferences": [
+    "apps/api/src/modules/submissions/submissions.routes.ts"
+  ],
+  "classification": "BROKE",
+  "observed": "HTTP 200, RFC 9457 fields missing",
+  "rationale": "The target did not match cross-class TA SSE event stream denial",
+  "impact": "Cross-class TA (Class B) can read realtime judge verdict stream of a Class A submission",
+  "remediation": "Enforce isClassMember(lab.classId, principal.userId, 'TA') inside GET /api/v1/submissions/:submissionId/events",
+  "durationMs": 126.185,
+  "throttleWaitMs": 857.551,
+  "networkMs": 125.853,
+  "requestCount": 1
+}

@@ -1,0 +1,25 @@
+{
+  "status": 413,
+  "headers": {
+    "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+    "alt-svc": "h3=\":443\"; ma=2592000",
+    "content-length": "305",
+    "content-type": "application/problem+json; charset=utf-8",
+    "date": "Sun, 06 Dec 2026 12:56:28 GMT",
+    "via": "1.1 Caddy"
+  },
+  "body": {
+    "byteLength": 305,
+    "sha256": "5fd053d9f14d6468cd8caeaae4e6235c80dad909910557380542bf1532d998d0",
+    "truncated": false,
+    "text": "{\"type\":\"https://leetkob.dev/problems/source-code-too-large\",\"title\":\"Source code exceeds 64 KB limit\",\"status\":413,\"detail\":\"Submitted code is 65537 bytes; maximum allowed is 65536 bytes (FAQ-05).\",\"instance\":\"/api/v1/labs/538b17bc-6745-492c-adcb-042c66da02f0/submissions\",\"code\":\"SOURCE_CODE_TOO_LARGE\"}"
+  },
+  "timing": {
+    "totalMs": 125.246,
+    "reusedSocket": true,
+    "throttleWaitMs": 731.911,
+    "ttfbMs": 125.057,
+    "downloadMs": 0.189
+  },
+  "redirects": []
+}

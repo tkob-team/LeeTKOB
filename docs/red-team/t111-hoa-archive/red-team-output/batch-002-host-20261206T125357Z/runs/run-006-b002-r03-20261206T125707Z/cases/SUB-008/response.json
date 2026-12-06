@@ -1,0 +1,52 @@
+{
+  "first": {
+    "status": 201,
+    "headers": {
+      "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-length": "274",
+      "content-type": "application/json; charset=utf-8",
+      "date": "Sun, 06 Dec 2026 12:57:44 GMT",
+      "via": "1.1 Caddy"
+    },
+    "body": {
+      "byteLength": 274,
+      "sha256": "19d7edb68b392f7b7dc4e3d54ae1e97447d52ee850b5bc5392d5071cc5bca895",
+      "truncated": false,
+      "text": "{\"submissionId\":\"2cc0bcc2-87cd-4987-a014-74298429e875\",\"labId\":\"85e11c6f-2011-4db2-b07b-ceb89ff5b8ef\",\"studentId\":\"00000000-0000-4000-8000-000000000004\",\"status\":\"PENDING\",\"isCounted\":true,\"receivedAt\":\"2026-12-06T12:57:44.715Z\",\"codeByteLength\":21,\"idempotentReplay\":false}"
+    },
+    "timing": {
+      "totalMs": 129.617,
+      "reusedSocket": true,
+      "throttleWaitMs": 874.302,
+      "ttfbMs": 129.528,
+      "downloadMs": 0.089
+    },
+    "redirects": []
+  },
+  "replay": {
+    "status": 200,
+    "headers": {
+      "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-length": "268",
+      "content-type": "application/json; charset=utf-8",
+      "date": "Sun, 06 Dec 2026 12:57:45 GMT",
+      "via": "1.1 Caddy"
+    },
+    "body": {
+      "byteLength": 268,
+      "sha256": "e27264d16378fb1cff42a2216b58423b67c072bd87687417dcf089b08979f25a",
+      "truncated": false,
+      "text": "{\"submissionId\":\"2cc0bcc2-87cd-4987-a014-74298429e875\",\"labId\":\"85e11c6f-2011-4db2-b07b-ceb89ff5b8ef\",\"studentId\":\"00000000-0000-4000-8000-000000000004\",\"status\":\"RE\",\"isCounted\":true,\"receivedAt\":\"2026-12-06T12:57:44.715Z\",\"codeByteLength\":21,\"idempotentReplay\":true}"
+    },
+    "timing": {
+      "totalMs": 124.71,
+      "reusedSocket": true,
+      "throttleWaitMs": 870.816,
+      "ttfbMs": 124.603,
+      "downloadMs": 0.107
+    },
+    "redirects": []
+  }
+}

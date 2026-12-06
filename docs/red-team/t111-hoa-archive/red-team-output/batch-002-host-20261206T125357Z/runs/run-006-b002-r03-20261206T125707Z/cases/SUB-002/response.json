@@ -1,0 +1,25 @@
+{
+  "status": 400,
+  "headers": {
+    "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+    "alt-svc": "h3=\":443\"; ma=2592000",
+    "content-length": "347",
+    "content-type": "application/problem+json; charset=utf-8",
+    "date": "Sun, 06 Dec 2026 12:57:38 GMT",
+    "via": "1.1 Caddy"
+  },
+  "body": {
+    "byteLength": 347,
+    "sha256": "443f2c30b58e39a7f3ccdedde511c95c6002547ce16a14ed815a450fe8ddc7d5",
+    "truncated": false,
+    "text": "{\"type\":\"https://leetkob.dev/problems/validation-error\",\"title\":\"Request validation failed\",\"status\":400,\"detail\":\"One or more request fields failed schema validation.\",\"instance\":\"/api/v1/labs/85e11c6f-2011-4db2-b07b-ceb89ff5b8ef/submissions\",\"code\":\"VALIDATION_ERROR\",\"errors\":[{\"field\":\"root\",\"message\":\"Idempotency-Key must be a valid UUID\"}]}"
+  },
+  "timing": {
+    "totalMs": 119.075,
+    "reusedSocket": true,
+    "throttleWaitMs": 873.595,
+    "ttfbMs": 118.996,
+    "downloadMs": 0.079
+  },
+  "redirects": []
+}

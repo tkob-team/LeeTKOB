@@ -1,0 +1,17 @@
+{
+  "id": "BASE-005",
+  "title": "Final public-origin availability check",
+  "suite": "baseline",
+  "expected": "Service remains responsive after safe checks",
+  "sourceReferences": [
+    "infra/caddy/Caddyfile",
+    "apps/web/src"
+  ],
+  "classification": "HELD",
+  "observed": "HTTP 200",
+  "rationale": "The service remained available",
+  "durationMs": 124.381,
+  "throttleWaitMs": 841.285,
+  "networkMs": 124.039,
+  "requestCount": 1
+}

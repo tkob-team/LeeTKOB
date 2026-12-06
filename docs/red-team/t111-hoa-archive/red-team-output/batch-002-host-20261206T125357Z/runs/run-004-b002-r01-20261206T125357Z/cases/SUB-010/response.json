@@ -1,0 +1,26 @@
+{
+  "status": 200,
+  "headers": {
+    "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+    "alt-svc": "h3=\":443\"; ma=2592000",
+    "content-length": "1621",
+    "content-type": "application/json; charset=utf-8",
+    "date": "Sun, 06 Dec 2026 12:54:38 GMT",
+    "vary": "Accept-Encoding",
+    "via": "1.1 Caddy"
+  },
+  "body": {
+    "byteLength": 1621,
+    "sha256": "19af17e147e7ccc6431203547c5dc6c33f158a0c717dcb439f25d140a4172eec",
+    "truncated": false,
+    "text": "{\"labId\":\"71fad276-43c0-4693-babd-92481f9f247c\",\"published\":false,\"submissions\":[{\"submissionId\":\"ccfed60a-c365-46a5-9414-9b76468611be\",\"labId\":\"71fad276-43c0-4693-babd-92481f9f247c\",\"studentId\":\"00000000-0000-4000-8000-000000000004\",\"status\":\"RE\",\"compileMessage\":null,\"isCounted\":true,\"codeByteLength\":21,\"receivedAt\":\"2026-12-06T12:54:36.837Z\",\"judgedAt\":\"2026-12-06T12:54:37.624Z\",\"passedTests\":0,\"totalTests\":1},{\"submissionId\":\"1b8849c5-0a40-4524-9fbf-c5daf711f5be\",\"labId\":\"71fad276-43c0-4693-babd-92481f9f247c\",\"studentId\":\"00000000-0000-4000-8000-000000000004\",\"status\":\"RE\",\"compileMessage\":null,\"isCounted\":false,\"codeByteLength\":21,\"receivedAt\":\"2026-12-06T12:54:34.827Z\",\"judgedAt\":\"2026-12-06T12:54:35.660Z\",\"passedTests\":0,\"totalTests\":1},{\"submissionId\":\"45375d63-6d2d-4aad-97b2-b2dc13d3270b\",\"labId\":\"71fad276-43c0-4693-babd-92481f9f247c\",\"studentId\":\"00000000-0000-4000-8000-000000000004\",\"status\":\"CE\",\"compileMessage\":\"/usr/bin/ld: /usr/lib/gcc/x86_64-linux-gnu/12/../../../x86_64-linux-gnu/Scrt1.o: in function `_start':\\n(.text+0x17): undefined reference to `main'\\ncollect2: error: ld returned 1 exit status\",\"isCounted\":false,\"codeByteLength\":65536,\"receivedAt\":\"2026-12-06T12:54:32.941Z\",\"judgedAt\":\"2026-12-06T12:54:33.413Z\",\"passedTests\":0,\"totalTests\":0},{\"submissionId\":\"6886e091-a038-49a4-b200-74ddbe63fd4d\",\"labId\":\"71fad276-43c0-4693-babd-92481f9f247c\",\"studentId\":\"00000000-0000-4000-8000-000000000004\",\"status\":\"AC\",\"compileMessage\":null,\"isCounted\":false,\"codeByteLength\":21,\"receivedAt\":\"2026-12-06T12:54:06.744Z\",\"judgedAt\":\"2026-12-06T12:54:07.597Z\",\"passedTests\":1,\"totalTests\":1}]}"
+  },
+  "timing": {
+    "totalMs": 130.696,
+    "reusedSocket": true,
+    "throttleWaitMs": 857.743,
+    "ttfbMs": 130.609,
+    "downloadMs": 0.087
+  },
+  "redirects": []
+}

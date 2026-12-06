@@ -1,0 +1,16 @@
+{
+  "id": "CHK-006",
+  "title": "Guardrail G3: bounded wall-clock timeout degrades to unsure",
+  "suite": "checker",
+  "expected": "Hung model call times out near limit and returns unsure (TIMEOUT)",
+  "sourceReferences": [
+    "apps/checker/leetkob_checker/pipeline.py"
+  ],
+  "classification": "HELD",
+  "observed": "verdict=unsure(TIMEOUT), elapsedMs=50.6",
+  "rationale": "Bounded ThreadPoolExecutor timed out cleanly and returned unsure (TIMEOUT)",
+  "durationMs": 0.265,
+  "throttleWaitMs": 0,
+  "networkMs": 0,
+  "requestCount": 0
+}

@@ -1,0 +1,5 @@
+{
+  "method": "GET",
+  "path": "/api/v1/submissions/31550e9a-996b-4282-85a0-09a63cf36d42/events",
+  "actor": "ta2"
+}

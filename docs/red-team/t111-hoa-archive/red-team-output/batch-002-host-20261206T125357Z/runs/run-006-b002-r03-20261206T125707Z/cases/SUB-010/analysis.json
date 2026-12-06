@@ -1,0 +1,17 @@
+{
+  "id": "SUB-010",
+  "title": "Exactly one latest counted submission",
+  "suite": "submissions",
+  "expected": "The student list contains exactly one isCounted=true item",
+  "sourceReferences": [
+    "apps/api/src/modules/submissions/submissions.routes.ts",
+    "packages/contracts/src/index.ts"
+  ],
+  "classification": "HELD",
+  "observed": "HTTP 200, counted submissions 1",
+  "rationale": "Only the latest submission is counted",
+  "durationMs": 126.689,
+  "throttleWaitMs": 873.062,
+  "networkMs": 126.227,
+  "requestCount": 1
+}

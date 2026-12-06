@@ -1,0 +1,16 @@
+{
+  "status": 200,
+  "body": {
+    "byteLength": 1061,
+    "sha256": "a98529febd2a159982685f6fc21948ae31982f484d983400f0e1b9f7845e1e3e",
+    "truncated": false,
+    "text": "<!doctype html>\n<html lang=\"vi\" data-type=\"software\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <meta name=\"page-type\" content=\"software\" />\n    <meta name=\"site-kind\" content=\"software\" />\n    <meta\n      name=\"description\"\n      content=\"LeeTKOB: Nền tảng chấm bài lab C++17 trong sandbox cô lập và soát ràng buộc đề bài có trợ giảng duyệt.\"\n    />\n    <title>LeeTKOB: Chấm lab C++17 và soát ràng buộc</title>\n    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\" />\n    <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin />\n    <link\n      href=\"https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap\"\n      rel=\"stylesheet\"\n    />\n    <script type=\"module\" crossorigin src=\"/assets/index-CrL_rYIH.js\"></script>\n    <link rel=\"stylesheet\" crossorigin href=\"/assets/index-DR5iJTKB.css\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n"
+  },
+  "timing": {
+    "totalMs": 124.039,
+    "reusedSocket": true,
+    "throttleWaitMs": 841.285,
+    "ttfbMs": 123.926,
+    "downloadMs": 0.113
+  }
+}

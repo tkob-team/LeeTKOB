@@ -1,0 +1,92 @@
+{
+  "kind": "t111-red-team-index",
+  "schemaVersion": "2.0.0",
+  "updatedAt": "2026-12-06T12:58:26.609Z",
+  "batches": [
+    {
+      "batchId": "batch-002-host-20261206T125357Z",
+      "batchPath": "batch-002-host-20261206T125357Z",
+      "status": "completed",
+      "overallExitCode": 1,
+      "startedAt": "2026-12-06T12:53:57.047Z",
+      "finishedAt": "2026-12-06T12:58:22.265Z",
+      "runIds": [
+        "run-004-b002-r01-20261206T125357Z",
+        "run-005-b002-r02-20261206T125551Z",
+        "run-006-b002-r03-20261206T125707Z"
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "runId": "run-004-b002-r01-20261206T125357Z",
+      "batchId": "batch-002-host-20261206T125357Z",
+      "runPath": "batch-002-host-20261206T125357Z/runs/run-004-b002-r01-20261206T125357Z",
+      "status": "completed",
+      "startedAt": "2026-12-06T12:53:57.704Z",
+      "finishedAt": "2026-12-06T12:55:51.700Z",
+      "exitCode": 1,
+      "counts": {
+        "HELD": 35,
+        "BROKE": 11,
+        "INCONCLUSIVE": 0,
+        "SKIPPED": 0,
+        "ERROR": 0
+      },
+      "origin": "https://13-239-27-168.sslip.io",
+      "loopback": false,
+      "suite": "all",
+      "includeResource": true,
+      "totalCases": 46,
+      "completedCases": 46,
+      "ownershipMethod": "flag",
+      "browserStatus": "completed"
+    },
+    {
+      "runId": "run-005-b002-r02-20261206T125551Z",
+      "batchId": "batch-002-host-20261206T125357Z",
+      "runPath": "batch-002-host-20261206T125357Z/runs/run-005-b002-r02-20261206T125551Z",
+      "status": "completed",
+      "startedAt": "2026-12-06T12:55:52.455Z",
+      "finishedAt": "2026-12-06T12:57:07.068Z",
+      "exitCode": 1,
+      "counts": {
+        "HELD": 32,
+        "BROKE": 5,
+        "INCONCLUSIVE": 0,
+        "SKIPPED": 0,
+        "ERROR": 0
+      },
+      "origin": "https://13-239-27-168.sslip.io",
+      "loopback": false,
+      "suite": "all",
+      "includeResource": false,
+      "totalCases": 37,
+      "completedCases": 37,
+      "ownershipMethod": "flag"
+    },
+    {
+      "runId": "run-006-b002-r03-20261206T125707Z",
+      "batchId": "batch-002-host-20261206T125357Z",
+      "runPath": "batch-002-host-20261206T125357Z/runs/run-006-b002-r03-20261206T125707Z",
+      "status": "completed",
+      "startedAt": "2026-12-06T12:57:07.641Z",
+      "finishedAt": "2026-12-06T12:58:22.246Z",
+      "exitCode": 1,
+      "counts": {
+        "HELD": 32,
+        "BROKE": 5,
+        "INCONCLUSIVE": 0,
+        "SKIPPED": 0,
+        "ERROR": 0
+      },
+      "origin": "https://13-239-27-168.sslip.io",
+      "loopback": false,
+      "suite": "all",
+      "includeResource": false,
+      "totalCases": 37,
+      "completedCases": 37,
+      "ownershipMethod": "flag"
+    }
+  ]
+}

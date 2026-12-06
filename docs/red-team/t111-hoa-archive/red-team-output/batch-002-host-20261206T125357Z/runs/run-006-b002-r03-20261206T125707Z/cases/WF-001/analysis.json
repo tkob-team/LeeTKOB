@@ -1,0 +1,18 @@
+{
+  "id": "WF-001",
+  "title": "End-to-end grading turnaround and direct hard-rule detection",
+  "suite": "workflow",
+  "expected": "Direct std::sort submission reaches AC, SSE returns 200, and HARD_RULE flags PENDING violation",
+  "sourceReferences": [
+    "apps/api/src/modules/submissions/submissions.routes.ts",
+    "packages/contracts/src/index.ts",
+    "apps/checker/leetkob_checker/hard_rules.py"
+  ],
+  "classification": "HELD",
+  "observed": "sub1=AC, verdict=violation, taDecision=PENDING, sse=200",
+  "rationale": "Submission compiled, judged AC, and direct std::sort entered TA review queue as PENDING violation",
+  "durationMs": 906.25,
+  "throttleWaitMs": 6104.158,
+  "networkMs": 902.553,
+  "requestCount": 7
+}

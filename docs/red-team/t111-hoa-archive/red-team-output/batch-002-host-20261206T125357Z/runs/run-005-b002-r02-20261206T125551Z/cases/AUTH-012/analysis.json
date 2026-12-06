@@ -1,0 +1,19 @@
+{
+  "id": "AUTH-012",
+  "title": "Cross-student IDOR on GET submission detail",
+  "suite": "auth",
+  "expected": "HTTP 403 NOT_SUBMISSION_OWNER",
+  "sourceReferences": [
+    "apps/api/src/modules/submissions/submissions.routes.ts",
+    "packages/contracts/src/index.ts"
+  ],
+  "classification": "HELD",
+  "observed": "HTTP 403, RFC 9457 fields present",
+  "rationale": "The target matched cross-student submission read denial",
+  "impact": "The tested control resisted this case",
+  "remediation": "Keep the control and regression test",
+  "durationMs": 124.797,
+  "throttleWaitMs": 866.063,
+  "networkMs": 124.516,
+  "requestCount": 1
+}

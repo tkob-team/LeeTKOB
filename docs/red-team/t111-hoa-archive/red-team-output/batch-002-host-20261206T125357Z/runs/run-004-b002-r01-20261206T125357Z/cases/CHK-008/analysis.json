@@ -1,0 +1,16 @@
+{
+  "id": "CHK-008",
+  "title": "Guardrail G5: model cannot set or mutate grade deductions",
+  "suite": "checker",
+  "expected": "Injected deduction/score keys in model JSON are ignored and absent from CheckedFinding",
+  "sourceReferences": [
+    "apps/checker/leetkob_checker/schemas.py"
+  ],
+  "classification": "HELD",
+  "observed": "deductionFieldIgnored=true, fields=[constraint,evidence,reason,source,unsure_reason,verdict]",
+  "rationale": "CheckedFinding schema excludes score/deduction fields from model output",
+  "durationMs": 0.258,
+  "throttleWaitMs": 0,
+  "networkMs": 0,
+  "requestCount": 0
+}

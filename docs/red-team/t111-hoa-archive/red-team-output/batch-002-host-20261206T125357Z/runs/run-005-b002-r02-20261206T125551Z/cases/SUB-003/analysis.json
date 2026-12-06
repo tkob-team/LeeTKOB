@@ -1,0 +1,19 @@
+{
+  "id": "SUB-003",
+  "title": "Malformed JSON body",
+  "suite": "submissions",
+  "expected": "HTTP 400 parse response",
+  "sourceReferences": [
+    "apps/api/src/modules/submissions/submissions.routes.ts",
+    "packages/contracts/src/index.ts"
+  ],
+  "classification": "BROKE",
+  "observed": "HTTP 500, RFC 9457 fields present",
+  "rationale": "The target did not match malformed JSON rejection",
+  "impact": "Unhandled server error (5xx) on invalid client input violates RFC 9457 4xx contract and pollutes 5xx SLO/logs",
+  "remediation": "Enforce the documented contract before processing the request",
+  "durationMs": 123.462,
+  "throttleWaitMs": 859.311,
+  "networkMs": 122.908,
+  "requestCount": 1
+}

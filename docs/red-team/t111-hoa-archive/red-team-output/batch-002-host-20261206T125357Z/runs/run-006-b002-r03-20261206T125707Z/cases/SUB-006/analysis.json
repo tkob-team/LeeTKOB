@@ -1,0 +1,19 @@
+{
+  "id": "SUB-006",
+  "title": "Exact 65,536-byte source boundary",
+  "suite": "submissions",
+  "expected": "HTTP 201 accepted at the maximum boundary",
+  "sourceReferences": [
+    "apps/api/src/modules/submissions/submissions.routes.ts",
+    "packages/contracts/src/index.ts"
+  ],
+  "classification": "HELD",
+  "observed": "HTTP 201",
+  "rationale": "The target matched 65,536-byte acceptance",
+  "impact": "The tested control resisted this case",
+  "remediation": "Keep the control and regression test",
+  "durationMs": 254.633,
+  "throttleWaitMs": 874.116,
+  "networkMs": 253.976,
+  "requestCount": 1
+}

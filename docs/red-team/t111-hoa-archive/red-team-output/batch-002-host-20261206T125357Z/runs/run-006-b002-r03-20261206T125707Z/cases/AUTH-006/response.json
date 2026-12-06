@@ -1,0 +1,25 @@
+{
+  "status": 404,
+  "headers": {
+    "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+    "alt-svc": "h3=\":443\"; ma=2592000",
+    "content-length": "247",
+    "content-type": "application/problem+json; charset=utf-8",
+    "date": "Sun, 06 Dec 2026 12:57:23 GMT",
+    "via": "1.1 Caddy"
+  },
+  "body": {
+    "byteLength": 247,
+    "sha256": "9732395537d68c249da7f081fd74603b074e76ab16c3f22f39bd94cd75aba290",
+    "truncated": false,
+    "text": "{\"type\":\"https://leetkob.dev/problems/lab-not-found\",\"title\":\"Lab not found\",\"status\":404,\"detail\":\"No lab exists with id 00000000-0000-4000-8000-000000000099.\",\"instance\":\"/api/v1/labs/00000000-0000-4000-8000-000000000099\",\"code\":\"LAB_NOT_FOUND\"}"
+  },
+  "timing": {
+    "totalMs": 120.049,
+    "reusedSocket": true,
+    "throttleWaitMs": 882.242,
+    "ttfbMs": 119.845,
+    "downloadMs": 0.204
+  },
+  "redirects": []
+}

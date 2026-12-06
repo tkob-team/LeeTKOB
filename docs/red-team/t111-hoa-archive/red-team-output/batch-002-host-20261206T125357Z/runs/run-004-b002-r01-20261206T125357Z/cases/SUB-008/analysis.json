@@ -1,0 +1,17 @@
+{
+  "id": "SUB-008",
+  "title": "Idempotent replay",
+  "suite": "submissions",
+  "expected": "First request HTTP 201, replay HTTP 200 with same submission",
+  "sourceReferences": [
+    "apps/api/src/modules/submissions/submissions.routes.ts",
+    "packages/contracts/src/index.ts"
+  ],
+  "classification": "HELD",
+  "observed": "First HTTP 201, replay HTTP 200, same ID true",
+  "rationale": "Replay returned the original submission without duplication",
+  "durationMs": 264.483,
+  "throttleWaitMs": 1738.963,
+  "networkMs": 263.369,
+  "requestCount": 2
+}

@@ -1,0 +1,18 @@
+{
+  "id": "WF-003",
+  "title": "Live AST hard-rule bypass via namespace alias and using directive",
+  "suite": "workflow",
+  "expected": "namespace s = std; using namespace s; sort(...) is flagged as violation for C1",
+  "sourceReferences": [
+    "apps/checker/leetkob_checker/hard_rules.py"
+  ],
+  "classification": "BROKE",
+  "observed": "sub2=AC, source=HARD_RULE, verdict=pass, taDecision=PENDING",
+  "rationale": "C++17 submission using `namespace s = std; using namespace s; sort(...)` compiled and passed AC yet evaded the `Do not use std::sort` AST hard rule as `pass`",
+  "impact": "Students can trivially bypass FORBIDDEN_LIST constraints using `namespace s = std; using namespace s;` without triggering violation or TA review",
+  "remediation": "Resolve `using namespace <alias>;` through `namespace_aliases` before checking unqualified identifiers in apps/checker/leetkob_checker/hard_rules.py",
+  "durationMs": 0.042,
+  "throttleWaitMs": 0,
+  "networkMs": 0,
+  "requestCount": 0
+}

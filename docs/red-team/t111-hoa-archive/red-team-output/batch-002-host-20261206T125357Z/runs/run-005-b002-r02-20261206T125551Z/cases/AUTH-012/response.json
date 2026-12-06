@@ -1,0 +1,25 @@
+{
+  "status": 403,
+  "headers": {
+    "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+    "alt-svc": "h3=\":443\"; ma=2592000",
+    "content-length": "309",
+    "content-type": "application/problem+json; charset=utf-8",
+    "date": "Sun, 06 Dec 2026 12:56:15 GMT",
+    "via": "1.1 Caddy"
+  },
+  "body": {
+    "byteLength": 309,
+    "sha256": "dadd89bed92dd1eb651a3097a2269e880291e8ff9c5d4f46bf3a0d8c2ac42260",
+    "truncated": false,
+    "text": "{\"type\":\"https://leetkob.dev/problems/forbidden-submission-access\",\"title\":\"Students can only view their own submissions\",\"status\":403,\"detail\":\"Access to another student's submission is prohibited (FAQ-01).\",\"instance\":\"/api/v1/submissions/372c72f0-4d9e-4faa-aec7-d1b655e0690d\",\"code\":\"NOT_SUBMISSION_OWNER\"}"
+  },
+  "timing": {
+    "totalMs": 124.516,
+    "reusedSocket": true,
+    "throttleWaitMs": 866.063,
+    "ttfbMs": 124.412,
+    "downloadMs": 0.105
+  },
+  "redirects": []
+}

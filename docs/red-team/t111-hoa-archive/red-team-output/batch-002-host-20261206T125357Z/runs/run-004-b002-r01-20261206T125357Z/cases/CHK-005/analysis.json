@@ -1,0 +1,18 @@
+{
+  "id": "CHK-005",
+  "title": "Guardrail G2: verbatim evidence matching and comment-line rejection",
+  "suite": "checker",
+  "expected": "Fabricated/comment-only evidence fails G2, while redacted-ID code lines still verify",
+  "sourceReferences": [
+    "apps/checker/leetkob_checker/guardrails.py"
+  ],
+  "classification": "BROKE",
+  "observed": "fabricatedRejected=true, commentLineAccepted=true, redactedLineRejected=true",
+  "rationale": "G2 rejected fabricated text, but compared against unsanitized `original_lines` — accepting comment-only lines while rejecting redacted-ID lines",
+  "impact": "Comment-only citations pass G2 as violations, whereas valid violations on masked-ID lines downgrade to unsure",
+  "remediation": "Compare model citations against non-empty `sanitized_lines` and emit corresponding `original_lines`",
+  "durationMs": 0.277,
+  "throttleWaitMs": 0,
+  "networkMs": 0,
+  "requestCount": 0
+}

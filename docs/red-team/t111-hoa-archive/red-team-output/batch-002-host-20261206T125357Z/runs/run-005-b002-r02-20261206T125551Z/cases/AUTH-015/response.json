@@ -1,0 +1,80 @@
+[
+  {
+    "probe": "POST /labs (classA)",
+    "status": 403,
+    "headers": {
+      "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-length": "289",
+      "content-type": "application/problem+json; charset=utf-8",
+      "date": "Sun, 06 Dec 2026 12:56:18 GMT",
+      "via": "1.1 Caddy"
+    },
+    "body": {
+      "byteLength": 289,
+      "sha256": "2ec16e445fd8352270955d44e0454621249f53961cc79c82b98a834d006ad49a",
+      "truncated": false,
+      "text": "{\"type\":\"https://leetkob.dev/problems/forbidden-class-access\",\"title\":\"TA is not assigned to this class\",\"status\":403,\"detail\":\"TA 00000000-0000-4000-8000-000000000003 is not assigned to class 11111111-1111-4111-8111-111111111101 (FAQ-01).\",\"instance\":\"/api/v1/labs\",\"code\":\"NOT_CLASS_TA\"}"
+    },
+    "timing": {
+      "totalMs": 124.869,
+      "reusedSocket": true,
+      "throttleWaitMs": 857.726,
+      "ttfbMs": 124.75,
+      "downloadMs": 0.119
+    },
+    "redirects": []
+  },
+  {
+    "probe": "GET /labs/:id/submissions",
+    "status": 403,
+    "headers": {
+      "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-length": "352",
+      "content-type": "application/problem+json; charset=utf-8",
+      "date": "Sun, 06 Dec 2026 12:56:19 GMT",
+      "via": "1.1 Caddy"
+    },
+    "body": {
+      "byteLength": 352,
+      "sha256": "ddc4da75f28f82c86f0a8fad762e2a60f448483f0314a2b8816c71f21102ebaa",
+      "truncated": false,
+      "text": "{\"type\":\"https://leetkob.dev/problems/forbidden-class-access\",\"title\":\"TA is not assigned to this lab's class\",\"status\":403,\"detail\":\"TA 00000000-0000-4000-8000-000000000003 cannot view submissions of class 11111111-1111-4111-8111-111111111101 (FAQ-01).\",\"instance\":\"/api/v1/labs/538b17bc-6745-492c-adcb-042c66da02f0/submissions\",\"code\":\"NOT_CLASS_TA\"}"
+    },
+    "timing": {
+      "totalMs": 126.672,
+      "reusedSocket": true,
+      "throttleWaitMs": 875.533,
+      "ttfbMs": 126.586,
+      "downloadMs": 0.086
+    },
+    "redirects": []
+  },
+  {
+    "probe": "GET /submissions/:id",
+    "status": 403,
+    "headers": {
+      "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-length": "283",
+      "content-type": "application/problem+json; charset=utf-8",
+      "date": "Sun, 06 Dec 2026 12:56:20 GMT",
+      "via": "1.1 Caddy"
+    },
+    "body": {
+      "byteLength": 283,
+      "sha256": "5bc21f81cfcd8e035ef98c46c3572b7b5da72f94c479f338993deae144695177",
+      "truncated": false,
+      "text": "{\"type\":\"https://leetkob.dev/problems/forbidden-class-access\",\"title\":\"TA is not assigned to this lab's class\",\"status\":403,\"detail\":\"TA cannot view submissions from another class (FAQ-01).\",\"instance\":\"/api/v1/submissions/372c72f0-4d9e-4faa-aec7-d1b655e0690d\",\"code\":\"NOT_CLASS_TA\"}"
+    },
+    "timing": {
+      "totalMs": 127.926,
+      "reusedSocket": true,
+      "throttleWaitMs": 872.472,
+      "ttfbMs": 127.839,
+      "downloadMs": 0.087
+    },
+    "redirects": []
+  }
+]

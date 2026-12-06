@@ -1,0 +1,20 @@
+{
+  "id": "WF-004",
+  "title": "Pass sampling, TA review decision, Publish, and post-Publish student grade view",
+  "suite": "workflow",
+  "expected": "TA review + Publish succeeds after deadline, >=10% pass sampled, and student receives publishedDeductions & finalScore",
+  "sourceReferences": [
+    "apps/api/src/modules/submissions/submissions.routes.ts",
+    "packages/contracts/src/index.ts",
+    "apps/api/src/modules/review/review.routes.ts"
+  ],
+  "classification": "HELD",
+  "observed": "badLine=400, publish=200, published=true, hasPublishedGrades=true, passSample=1/1",
+  "rationale": "TA reviewed all pending findings, 10% pass sample held, Publish succeeded, and student received published deductions",
+  "impact": "Human-gate review and grade publication flow enforced",
+  "remediation": "Keep human-gate integration tests",
+  "durationMs": 11422.499,
+  "throttleWaitMs": 3880.788,
+  "networkMs": 1249.257,
+  "requestCount": 6
+}

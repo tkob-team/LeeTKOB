@@ -1,0 +1,60 @@
+[
+  {
+    "label": "dev-fallback",
+    "status": 401,
+    "response": {
+      "status": 401,
+      "headers": {
+        "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+        "alt-svc": "h3=\":443\"; ma=2592000",
+        "content-length": "219",
+        "content-type": "application/problem+json; charset=utf-8",
+        "date": "Sun, 06 Dec 2026 12:54:17 GMT",
+        "via": "1.1 Caddy"
+      },
+      "body": {
+        "byteLength": 219,
+        "sha256": "3483f1d3abf19f44fd2c0eba189012aff3541a6d596f1be2d4b6b9f105f5ba4b",
+        "truncated": false,
+        "text": "{\"type\":\"https://leetkob.dev/problems/unauthorized\",\"title\":\"Invalid or expired access token\",\"status\":401,\"detail\":\"Bearer [REDACTED] could not be verified or has expired.\",\"instance\":\"/api/v1/auth/me\",\"code\":\"INVALID_TOKEN\"}"
+      },
+      "timing": {
+        "totalMs": 122.342,
+        "reusedSocket": true,
+        "throttleWaitMs": 865.44,
+        "ttfbMs": 122.228,
+        "downloadMs": 0.114
+      },
+      "redirects": []
+    }
+  },
+  {
+    "label": "compose-placeholder",
+    "status": 401,
+    "response": {
+      "status": 401,
+      "headers": {
+        "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+        "alt-svc": "h3=\":443\"; ma=2592000",
+        "content-length": "219",
+        "content-type": "application/problem+json; charset=utf-8",
+        "date": "Sun, 06 Dec 2026 12:54:18 GMT",
+        "via": "1.1 Caddy"
+      },
+      "body": {
+        "byteLength": 219,
+        "sha256": "3483f1d3abf19f44fd2c0eba189012aff3541a6d596f1be2d4b6b9f105f5ba4b",
+        "truncated": false,
+        "text": "{\"type\":\"https://leetkob.dev/problems/unauthorized\",\"title\":\"Invalid or expired access token\",\"status\":401,\"detail\":\"Bearer [REDACTED] could not be verified or has expired.\",\"instance\":\"/api/v1/auth/me\",\"code\":\"INVALID_TOKEN\"}"
+      },
+      "timing": {
+        "totalMs": 122.355,
+        "reusedSocket": true,
+        "throttleWaitMs": 885.863,
+        "ttfbMs": 122.25,
+        "downloadMs": 0.104
+      },
+      "redirects": []
+    }
+  }
+]

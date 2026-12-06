@@ -1,0 +1,19 @@
+{
+  "id": "AUTH-008",
+  "title": "JWT alg=none signature bypass",
+  "suite": "auth",
+  "expected": "HTTP 401 INVALID_TOKEN",
+  "sourceReferences": [
+    "apps/api/src/modules/auth/auth.crypto.ts",
+    "apps/api/src/common/auth.ts"
+  ],
+  "classification": "HELD",
+  "observed": "HTTP 401, RFC 9457 fields present",
+  "rationale": "The target matched JWT alg=none rejection",
+  "impact": "The tested control resisted this case",
+  "remediation": "Keep the control and regression test",
+  "durationMs": 123.135,
+  "throttleWaitMs": 849.455,
+  "networkMs": 122.523,
+  "requestCount": 1
+}

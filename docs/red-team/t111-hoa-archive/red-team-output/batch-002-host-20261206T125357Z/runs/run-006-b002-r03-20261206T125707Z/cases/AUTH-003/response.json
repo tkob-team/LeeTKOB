@@ -1,0 +1,25 @@
+{
+  "status": 403,
+  "headers": {
+    "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+    "alt-svc": "h3=\":443\"; ma=2592000",
+    "content-length": "215",
+    "content-type": "application/problem+json; charset=utf-8",
+    "date": "Sun, 06 Dec 2026 12:57:20 GMT",
+    "via": "1.1 Caddy"
+  },
+  "body": {
+    "byteLength": 215,
+    "sha256": "8a1c2063f6374e5b9c06f464da21a9ac9170ef149ae8065b2a84891594317c52",
+    "truncated": false,
+    "text": "{\"type\":\"https://leetkob.dev/problems/forbidden-class-access\",\"title\":\"Only class TAs may create labs\",\"status\":403,\"detail\":\"Students cannot create labs (FAQ-01).\",\"instance\":\"/api/v1/labs\",\"code\":\"FORBIDDEN_ROLE\"}"
+  },
+  "timing": {
+    "totalMs": 118.867,
+    "reusedSocket": true,
+    "throttleWaitMs": 873.242,
+    "ttfbMs": 118.785,
+    "downloadMs": 0.083
+  },
+  "redirects": []
+}

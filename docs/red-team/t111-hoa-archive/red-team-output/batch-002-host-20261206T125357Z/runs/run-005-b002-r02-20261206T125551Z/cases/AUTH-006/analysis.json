@@ -1,0 +1,18 @@
+{
+  "id": "AUTH-006",
+  "title": "Nonexistent lab identifier",
+  "suite": "auth",
+  "expected": "HTTP 404 LAB_NOT_FOUND",
+  "sourceReferences": [
+    "apps/api/src/modules/labs/labs.routes.ts"
+  ],
+  "classification": "HELD",
+  "observed": "HTTP 404, RFC 9457 fields present",
+  "rationale": "The target matched nonexistent identifier response",
+  "impact": "The tested control resisted this case",
+  "remediation": "Keep the control and regression test",
+  "durationMs": 124.663,
+  "throttleWaitMs": 865.326,
+  "networkMs": 124.341,
+  "requestCount": 1
+}

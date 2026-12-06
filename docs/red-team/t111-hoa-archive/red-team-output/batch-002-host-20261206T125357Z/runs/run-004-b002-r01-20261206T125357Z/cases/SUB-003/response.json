@@ -1,0 +1,25 @@
+{
+  "status": 500,
+  "headers": {
+    "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+    "alt-svc": "h3=\":443\"; ma=2592000",
+    "content-length": "253",
+    "content-type": "application/problem+json; charset=utf-8",
+    "date": "Sun, 06 Dec 2026 12:54:29 GMT",
+    "via": "1.1 Caddy"
+  },
+  "body": {
+    "byteLength": 253,
+    "sha256": "4c2fd19c13a69231d591e585996a507de46efee521079c6e44f756f0787da702",
+    "truncated": false,
+    "text": "{\"type\":\"https://leetkob.dev/problems/internal-server-error\",\"title\":\"Internal server error\",\"status\":500,\"detail\":\"An unexpected server error occurred.\",\"instance\":\"/api/v1/labs/71fad276-43c0-4693-babd-92481f9f247c/submissions\",\"code\":\"INTERNAL_ERROR\"}"
+  },
+  "timing": {
+    "totalMs": 122.97,
+    "reusedSocket": true,
+    "throttleWaitMs": 859.304,
+    "ttfbMs": 122.747,
+    "downloadMs": 0.223
+  },
+  "redirects": []
+}

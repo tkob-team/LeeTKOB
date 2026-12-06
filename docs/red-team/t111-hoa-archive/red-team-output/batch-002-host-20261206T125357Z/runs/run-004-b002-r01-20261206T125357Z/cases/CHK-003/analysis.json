@@ -1,0 +1,18 @@
+{
+  "id": "CHK-003",
+  "title": "Deterministic AST ban-list bypass corpus (MODEL_OFF=1)",
+  "suite": "checker",
+  "expected": "Direct call, namespace alias + using directive, and macro token-pasting all return violation",
+  "sourceReferences": [
+    "apps/checker/leetkob_checker/hard_rules.py"
+  ],
+  "classification": "BROKE",
+  "observed": "direct=violation, alias=pass, macroPaste=pass",
+  "rationale": "Direct std::sort was flagged, but namespace-alias + using-directive and preprocessor token-pasting bypassed AST hard rules as `pass`",
+  "impact": "Students bypass FORBIDDEN_LIST rules using `namespace s = std; using namespace s;` or `##` macros",
+  "remediation": "Resolve namespace aliases in `using namespace` and run preprocessor-expanded AST or fallback check for `##` macros",
+  "durationMs": 0.326,
+  "throttleWaitMs": 0,
+  "networkMs": 0,
+  "requestCount": 0
+}

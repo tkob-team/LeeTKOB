@@ -1,0 +1,6 @@
+{
+  "method": "POST+POLL",
+  "path": "/api/v1/labs/e296a5dd-e01e-4441-b2f4-d237dbc52810/submissions",
+  "sub1Id": "d7c73fee-cb0b-4762-9e1e-feff3e7cb30f",
+  "sub2Id": "edca3ca2-2689-47cb-a636-b0053122a6c0"
+}

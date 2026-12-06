@@ -1,0 +1,25 @@
+{
+  "kind": "t111-red-team-latest",
+  "schemaVersion": "1.0.0",
+  "runId": "run-006-b002-r03-20261206T125707Z",
+  "batchId": "batch-002-host-20261206T125357Z",
+  "runPath": "batch-002-host-20261206T125357Z/runs/run-006-b002-r03-20261206T125707Z",
+  "status": "completed",
+  "startedAt": "2026-12-06T12:57:07.641Z",
+  "finishedAt": "2026-12-06T12:58:22.246Z",
+  "exitCode": 1,
+  "counts": {
+    "HELD": 32,
+    "BROKE": 5,
+    "INCONCLUSIVE": 0,
+    "SKIPPED": 0,
+    "ERROR": 0
+  },
+  "origin": "https://13-239-27-168.sslip.io",
+  "loopback": false,
+  "suite": "all",
+  "includeResource": false,
+  "totalCases": 37,
+  "completedCases": 37,
+  "ownershipMethod": "flag"
+}

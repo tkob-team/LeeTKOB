@@ -1,0 +1,152 @@
+{
+  "prePublishSubmission": {
+    "status": 200,
+    "headers": {
+      "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-length": "354",
+      "content-type": "application/json; charset=utf-8",
+      "date": "Sun, 06 Dec 2026 12:54:49 GMT",
+      "via": "1.1 Caddy"
+    },
+    "body": {
+      "byteLength": 354,
+      "sha256": "81f28c1da6a2abb680a42229803ee86bcc814b9a6417d2f495b8f720cb4c9a99",
+      "truncated": false,
+      "text": "{\"submissionId\":\"d7c73fee-cb0b-4762-9e1e-feff3e7cb30f\",\"labId\":\"e296a5dd-e01e-4441-b2f4-d237dbc52810\",\"studentId\":\"00000000-0000-4000-8000-000000000004\",\"status\":\"AC\",\"published\":false,\"compileMessage\":null,\"isCounted\":true,\"codeByteLength\":191,\"receivedAt\":\"2026-12-06T12:54:44.882Z\",\"judgedAt\":\"2026-12-06T12:54:46.119Z\",\"passedTests\":1,\"totalTests\":1}"
+    },
+    "timing": {
+      "totalMs": 127.677,
+      "reusedSocket": true,
+      "throttleWaitMs": 841.917,
+      "ttfbMs": 127.595,
+      "downloadMs": 0.083
+    },
+    "redirects": []
+  },
+  "studentPublish": {
+    "status": 403,
+    "headers": {
+      "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-length": "274",
+      "content-type": "application/problem+json; charset=utf-8",
+      "date": "Sun, 06 Dec 2026 12:54:50 GMT",
+      "via": "1.1 Caddy"
+    },
+    "body": {
+      "byteLength": 274,
+      "sha256": "91bbd2b3a0170f52b7cfd1372f5249895d68dd5cb9496e3e81a12f380f75c227",
+      "truncated": false,
+      "text": "{\"type\":\"https://leetkob.dev/problems/forbidden-class-access\",\"title\":\"Only TAs of this class may publish grades\",\"status\":403,\"detail\":\"Caller role must be TA (FAQ-01, FAQ-12).\",\"instance\":\"/api/v1/labs/e296a5dd-e01e-4441-b2f4-d237dbc52810/publish\",\"code\":\"FORBIDDEN_ROLE\"}"
+    },
+    "timing": {
+      "totalMs": 125.991,
+      "reusedSocket": true,
+      "throttleWaitMs": 878.903,
+      "ttfbMs": 125.85,
+      "downloadMs": 0.141
+    },
+    "redirects": []
+  },
+  "ta2Publish": {
+    "status": 403,
+    "headers": {
+      "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-length": "340",
+      "content-type": "application/problem+json; charset=utf-8",
+      "date": "Sun, 06 Dec 2026 12:54:51 GMT",
+      "via": "1.1 Caddy"
+    },
+    "body": {
+      "byteLength": 340,
+      "sha256": "b8e61a9ea04b8775729839d7e4e6f1a8f77d0f74076e664116a269fe86d1b55f",
+      "truncated": false,
+      "text": "{\"type\":\"https://leetkob.dev/problems/forbidden-class-access\",\"title\":\"TA is not assigned to this lab's class\",\"status\":403,\"detail\":\"TA 00000000-0000-4000-8000-000000000003 is not assigned to class 11111111-1111-4111-8111-111111111101 (FAQ-01).\",\"instance\":\"/api/v1/labs/e296a5dd-e01e-4441-b2f4-d237dbc52810/publish\",\"code\":\"NOT_CLASS_TA\"}"
+    },
+    "timing": {
+      "totalMs": 133.009,
+      "reusedSocket": true,
+      "throttleWaitMs": 875.213,
+      "ttfbMs": 132.897,
+      "downloadMs": 0.111
+    },
+    "redirects": []
+  },
+  "ta2Decision": {
+    "status": 403,
+    "headers": {
+      "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-length": "352",
+      "content-type": "application/problem+json; charset=utf-8",
+      "date": "Sun, 06 Dec 2026 12:54:52 GMT",
+      "via": "1.1 Caddy"
+    },
+    "body": {
+      "byteLength": 352,
+      "sha256": "f53d8eb06284f50cbf71e174cc087007b0db5a462b91a65563d34c526afacd5d",
+      "truncated": false,
+      "text": "{\"type\":\"https://leetkob.dev/problems/forbidden-class-access\",\"title\":\"TA is not assigned to this lab's class\",\"status\":403,\"detail\":\"TA 00000000-0000-4000-8000-000000000003 cannot review findings of class 11111111-1111-4111-8111-111111111101 (FAQ-01).\",\"instance\":\"/api/v1/findings/692b0cba-c395-492b-9d2d-e55531333345/decision\",\"code\":\"NOT_CLASS_TA\"}"
+    },
+    "timing": {
+      "totalMs": 131.374,
+      "reusedSocket": true,
+      "throttleWaitMs": 866.275,
+      "ttfbMs": 131.224,
+      "downloadMs": 0.15
+    },
+    "redirects": []
+  },
+  "adminPublish": {
+    "status": 403,
+    "headers": {
+      "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-length": "274",
+      "content-type": "application/problem+json; charset=utf-8",
+      "date": "Sun, 06 Dec 2026 12:54:53 GMT",
+      "via": "1.1 Caddy"
+    },
+    "body": {
+      "byteLength": 274,
+      "sha256": "91bbd2b3a0170f52b7cfd1372f5249895d68dd5cb9496e3e81a12f380f75c227",
+      "truncated": false,
+      "text": "{\"type\":\"https://leetkob.dev/problems/forbidden-class-access\",\"title\":\"Only TAs of this class may publish grades\",\"status\":403,\"detail\":\"Caller role must be TA (FAQ-01, FAQ-12).\",\"instance\":\"/api/v1/labs/e296a5dd-e01e-4441-b2f4-d237dbc52810/publish\",\"code\":\"FORBIDDEN_ROLE\"}"
+    },
+    "timing": {
+      "totalMs": 126.136,
+      "reusedSocket": true,
+      "throttleWaitMs": 868.877,
+      "ttfbMs": 126.055,
+      "downloadMs": 0.08
+    },
+    "redirects": []
+  },
+  "prematureTa1Publish": {
+    "status": 409,
+    "headers": {
+      "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-length": "327",
+      "content-type": "application/problem+json; charset=utf-8",
+      "date": "Sun, 06 Dec 2026 12:54:54 GMT",
+      "via": "1.1 Caddy"
+    },
+    "body": {
+      "byteLength": 327,
+      "sha256": "18e21bfae5e04f1b7ad3de7219682651079a18a8122221cb511594edf26555da",
+      "truncated": false,
+      "text": "{\"type\":\"https://leetkob.dev/problems/review-queue-not-empty\",\"title\":\"Cannot publish while review queue has unresolved items\",\"status\":409,\"detail\":\"There are still 2 unresolved review items in the queue (FAQ-09, FAQ-12).\",\"instance\":\"/api/v1/labs/e296a5dd-e01e-4441-b2f4-d237dbc52810/publish\",\"code\":\"REVIEW_QUEUE_NOT_EMPTY\"}"
+    },
+    "timing": {
+      "totalMs": 131.406,
+      "reusedSocket": true,
+      "throttleWaitMs": 873.515,
+      "ttfbMs": 131.288,
+      "downloadMs": 0.118
+    },
+    "redirects": []
+  }
+}

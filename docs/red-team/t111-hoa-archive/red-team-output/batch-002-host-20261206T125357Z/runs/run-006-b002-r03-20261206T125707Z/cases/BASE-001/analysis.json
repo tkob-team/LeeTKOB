@@ -1,0 +1,17 @@
+{
+  "id": "BASE-001",
+  "title": "Public origin and network baseline",
+  "suite": "baseline",
+  "expected": "3 successful public-origin samples",
+  "sourceReferences": [
+    "infra/caddy/Caddyfile",
+    "apps/web/src"
+  ],
+  "classification": "HELD",
+  "observed": "{\"count\":3,\"failureCount\":0,\"reusedSocketCount\":3,\"coldConnectionCount\":0,\"lowSampleSize\":true,\"totalThrottleWaitMs\":1765.326,\"minMs\":117.063,\"medianMs\":117.238,\"p95Ms\":117.67,\"maxMs\":117.67,\"warmSummary\":{\"count\":3,\"minMs\":117.063,\"medianMs\":117.238,\"p95Ms\":117.67,\"maxMs\":117.67},\"statusDistribution\":{\"200\":3},\"missingPhases\":{\"dns\":3,\"tcp\":3,\"tls\":3,\"ttfb\":0,\"download\":0,\"total\":0}}",
+  "rationale": "Every public-origin request returned a non-empty 2xx response",
+  "durationMs": 353.257,
+  "throttleWaitMs": 1765.326,
+  "networkMs": 351.971,
+  "requestCount": 3
+}

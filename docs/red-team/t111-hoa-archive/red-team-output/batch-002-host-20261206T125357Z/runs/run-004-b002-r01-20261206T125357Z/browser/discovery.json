@@ -1,0 +1,54 @@
+{
+  "kind": "red-team-browser-discovery",
+  "schemaVersion": "1.0.0",
+  "baseUrl": "https://13-239-27-168.sslip.io/",
+  "startedFromAuthenticatedSession": false,
+  "pages": [
+    {
+      "url": "https://13-239-27-168.sslip.io/",
+      "title": "LeeTKOB: Chấm lab C++17 và soát ràng buộc",
+      "status": 200,
+      "screenshot": "screenshots/001-root.png",
+      "domSnapshot": "dom/001.html",
+      "ariaSnapshot": "- banner:\n  - text: LeeTKOB\n  - button \"Chuyển giao diện Sáng / Tối\":\n    - img\n    - text: Sáng\n- main:\n  - heading \"Chấm bài C++17 cô lập và soát ràng buộc đề có trợ giảng duyệt\" [level=1]\n  - paragraph: Mỗi bài nộp chạy trong Docker sandbox không mạng. Bài đạt Accepted đi qua luật cứng AST và mô hình ngôn ngữ rồi dừng lại ở hàng chờ TA trước khi công bố điểm.\n  - text: \"sort-merge/s01.cpp AC g++ -std=c++17 -O2 9 std::vector<int> a(n); 10 for (int i = 0; i < n; i++) std::cin >> a[i]; 11 std::sort(a.begin(), a.end()); 12 for (int x : a) std::cout << x << \\\" \\\"; C1 (-3.0đ) Luật cứng AST phát hiện lời gọi bị cấm ở dòng 11 — chờ TA xác nhận FAQ-09 / FAQ-12\"\n  - heading \"Đăng nhập vào lớp học\" [level=2]\n  - paragraph: Phân quyền cô lập theo lớp học (Admin, TA, Sinh viên — FAQ-01).\n  - text: Email tài khoản\n  - textbox \"Email tài khoản\":\n    - /placeholder: ta1@leetkob.test\n    - text: ta1@leetkob.test\n  - text: Mật khẩu\n  - textbox \"Mật khẩu\":\n    - /placeholder: Nhập mật khẩu\n  - button \"Đăng nhập\":\n    - img\n    - text: Đăng nhập\n  - paragraph: \"Điền nhanh tài khoản thử nghiệm (PA#3):\"\n  - button \"TA Lớp A\"\n  - button \"TA Lớp B\"\n  - button \"Sinh viên 1\"\n  - button \"Sinh viên 2\"\n  - button \"Admin\"",
+      "forms": [
+        {
+          "action": "",
+          "method": "GET",
+          "ariaLabel": "",
+          "inputs": [
+            {
+              "tag": "input",
+              "type": "email",
+              "name": "",
+              "id": "login-email",
+              "label": "Email tài khoản"
+            },
+            {
+              "tag": "input",
+              "type": "password",
+              "name": "",
+              "id": "login-password",
+              "label": "Mật khẩu"
+            },
+            {
+              "tag": "button",
+              "type": "submit",
+              "name": "",
+              "id": "",
+              "label": ""
+            }
+          ]
+        }
+      ],
+      "linksFound": 0,
+      "throttleWaitMs": 0,
+      "timing": {
+        "ttfbMs": 137.4,
+        "domContentLoadedMs": 3658.1,
+        "loadMs": 3658.1,
+        "durationMs": 3688.216
+      }
+    }
+  ]
+}

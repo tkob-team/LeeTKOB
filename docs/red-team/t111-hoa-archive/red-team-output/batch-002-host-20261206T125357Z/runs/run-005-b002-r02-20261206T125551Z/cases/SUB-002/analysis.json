@@ -1,0 +1,19 @@
+{
+  "id": "SUB-002",
+  "title": "Invalid Idempotency-Key",
+  "suite": "submissions",
+  "expected": "HTTP 400 validation response",
+  "sourceReferences": [
+    "apps/api/src/modules/submissions/submissions.routes.ts",
+    "packages/contracts/src/index.ts"
+  ],
+  "classification": "HELD",
+  "observed": "HTTP 400, RFC 9457 fields present",
+  "rationale": "The target matched invalid idempotency key rejection",
+  "impact": "The tested control resisted this case",
+  "remediation": "Keep the control and regression test",
+  "durationMs": 123.229,
+  "throttleWaitMs": 871.953,
+  "networkMs": 122.819,
+  "requestCount": 1
+}

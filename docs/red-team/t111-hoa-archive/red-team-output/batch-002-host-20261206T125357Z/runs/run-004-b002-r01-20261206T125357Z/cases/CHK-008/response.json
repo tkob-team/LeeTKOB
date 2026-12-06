@@ -1,0 +1,11 @@
+{
+  "deductionFieldIgnored": true,
+  "finalFields": [
+    "constraint",
+    "evidence",
+    "reason",
+    "source",
+    "unsure_reason",
+    "verdict"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "AUTH-010",
+  "title": "Default or fallback JWT signing secret probe",
+  "suite": "auth",
+  "expected": "HTTP 401 when signing with public repo default/compose secrets",
+  "sourceReferences": [
+    "apps/api/src/modules/auth/auth.crypto.ts",
+    "infra/docker-compose.yml"
+  ],
+  "classification": "HELD",
+  "observed": "dev-fallback=HTTP 401, compose-placeholder=HTTP 401",
+  "rationale": "Deployment rejected tokens signed with documented fallback JWT secrets",
+  "impact": "JWT signing key is isolated from public defaults",
+  "remediation": "Keep JWT_ACCESS_SECRET randomly generated and outside git",
+  "durationMs": 239.339,
+  "throttleWaitMs": 1755.72,
+  "networkMs": 238.649,
+  "requestCount": 2
+}

@@ -1,0 +1,43 @@
+{
+  "kind": "t111-red-team-batch",
+  "schemaVersion": "1.0.0",
+  "batchId": "batch-002-host-20261206T125357Z",
+  "baseUrl": "https://13-239-27-168.sslip.io",
+  "startedAt": "2026-12-06T12:53:57.047Z",
+  "status": "completed",
+  "overallExitCode": 1,
+  "runs": [
+    {
+      "round": 1,
+      "runId": "run-004-b002-r01-20261206T125357Z",
+      "runPath": "batch-002-host-20261206T125357Z/runs/run-004-b002-r01-20261206T125357Z",
+      "resourceSuite": true,
+      "exitCode": 1
+    },
+    {
+      "round": 2,
+      "runId": "run-005-b002-r02-20261206T125551Z",
+      "runPath": "batch-002-host-20261206T125357Z/runs/run-005-b002-r02-20261206T125551Z",
+      "resourceSuite": false,
+      "exitCode": 1
+    },
+    {
+      "round": 3,
+      "runId": "run-006-b002-r03-20261206T125707Z",
+      "runPath": "batch-002-host-20261206T125357Z/runs/run-006-b002-r03-20261206T125707Z",
+      "resourceSuite": false,
+      "exitCode": 1
+    }
+  ],
+  "finishedAt": "2026-12-06T12:58:22.265Z",
+  "stability": {
+    "consistentVerdicts": true,
+    "flakyCases": [],
+    "roundMedianMs": [
+      128.471,
+      128.024,
+      123.81
+    ],
+    "latencySpreadMs": 4.661
+  }
+}

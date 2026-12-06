@@ -1,0 +1,25 @@
+{
+  "status": 400,
+  "headers": {
+    "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+    "alt-svc": "h3=\":443\"; ma=2592000",
+    "content-length": "356",
+    "content-type": "application/problem+json; charset=utf-8",
+    "date": "Sun, 06 Dec 2026 12:54:30 GMT",
+    "via": "1.1 Caddy"
+  },
+  "body": {
+    "byteLength": 356,
+    "sha256": "4b9c06c75717706b12862f59d9756f5b7c7dcab3f33d923729522ab168db8817",
+    "truncated": false,
+    "text": "{\"type\":\"https://leetkob.dev/problems/validation-error\",\"title\":\"Request validation failed\",\"status\":400,\"detail\":\"One or more request fields failed schema validation.\",\"instance\":\"/api/v1/labs/71fad276-43c0-4693-babd-92481f9f247c/submissions\",\"code\":\"VALIDATION_ERROR\",\"errors\":[{\"field\":\"language\",\"message\":\"Invalid literal value, expected \\\"cpp17\\\"\"}]}"
+  },
+  "timing": {
+    "totalMs": 123.954,
+    "reusedSocket": true,
+    "throttleWaitMs": 874.193,
+    "ttfbMs": 123.832,
+    "downloadMs": 0.122
+  },
+  "redirects": []
+}

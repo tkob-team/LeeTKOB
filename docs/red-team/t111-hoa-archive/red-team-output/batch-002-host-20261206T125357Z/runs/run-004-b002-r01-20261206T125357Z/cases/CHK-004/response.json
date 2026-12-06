@@ -1,0 +1,5 @@
+{
+  "invalidJsonVerdict": "unsure",
+  "invalidJsonReason": "INVALID_SCHEMA",
+  "duplicateIdVerdict": "pass"
+}

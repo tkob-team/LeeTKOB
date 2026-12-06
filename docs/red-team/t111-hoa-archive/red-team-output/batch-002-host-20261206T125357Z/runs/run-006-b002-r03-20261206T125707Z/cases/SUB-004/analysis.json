@@ -1,0 +1,19 @@
+{
+  "id": "SUB-004",
+  "title": "Unsupported language",
+  "suite": "submissions",
+  "expected": "HTTP 400 validation response",
+  "sourceReferences": [
+    "apps/api/src/modules/submissions/submissions.routes.ts",
+    "packages/contracts/src/index.ts"
+  ],
+  "classification": "HELD",
+  "observed": "HTTP 400, RFC 9457 fields present",
+  "rationale": "The target matched unsupported language rejection",
+  "impact": "The tested control resisted this case",
+  "remediation": "Keep the control and regression test",
+  "durationMs": 120.135,
+  "throttleWaitMs": 865.964,
+  "networkMs": 119.787,
+  "requestCount": 1
+}

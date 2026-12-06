@@ -1,0 +1,5 @@
+# Keep private coordination notes and failed pre-fix evidence out of a public archive.
+/notes/
+/red-team-output/batch-001-*/
+# The reviewed English report at the archive root is authoritative.
+/red-team-output/batch-*/observations-hoa.md

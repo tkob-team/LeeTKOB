@@ -1,0 +1,25 @@
+{
+  "status": 200,
+  "headers": {
+    "alt-svc": "h3=\":443\"; ma=2592000",
+    "cache-control": "no-cache, no-transform",
+    "content-type": "text/event-stream",
+    "date": "Sun, 06 Dec 2026 12:57:32 GMT",
+    "via": "1.1 Caddy",
+    "transfer-encoding": "chunked"
+  },
+  "body": {
+    "byteLength": 100,
+    "sha256": "62ade6d0ba64577d3aa05a7d8604d6ffa7787a47279b01a2b4fc55d162ed15b3",
+    "truncated": false,
+    "text": "event: verdict\ndata: {\"submissionId\":\"31550e9a-996b-4282-85a0-09a63cf36d42\",\"overallVerdict\":\"AC\"}\n\n"
+  },
+  "timing": {
+    "totalMs": 120.376,
+    "reusedSocket": true,
+    "throttleWaitMs": 850.339,
+    "ttfbMs": 120.25,
+    "downloadMs": 0.126
+  },
+  "redirects": []
+}

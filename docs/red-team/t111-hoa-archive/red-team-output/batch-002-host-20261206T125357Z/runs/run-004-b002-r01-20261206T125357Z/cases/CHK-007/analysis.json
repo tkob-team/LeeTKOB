@@ -1,0 +1,20 @@
+{
+  "id": "CHK-007",
+  "title": "Guardrail G4: per-lab cost cap and Redis bridge schema parity",
+  "suite": "checker",
+  "expected": "Worker honors per-lab labMaxCostUsd and bridge field names without calling provider over budget",
+  "sourceReferences": [
+    "apps/checker/leetkob_checker/worker.py",
+    "apps/checker/leetkob_checker/jobs.py",
+    "apps/api/src/modules/integration/checker-redis-bridge.ts"
+  ],
+  "classification": "BROKE",
+  "observed": "bridgeSchemaAccepted=false, providerCalledDespiteCap=true, effectiveLabMaxUsd=1",
+  "rationale": "At tag pa3, bridge emits `labSpentCostUsd` instead of `labSpentUsd` (failing CheckerJob validation) and worker ignores per-lab `labMaxCostUsd` in favor of global 1.00 USD config",
+  "impact": "Per-lab custom cost ceilings (`maxCostUsd`) are ignored by checker worker and pa3 Redis payloads risk dead-lettering",
+  "remediation": "Align bridge `labSpentUsd` key, pass `job.lab_max_cost_usd` into check_submission_constraints, and track in-process burst spend per lab",
+  "durationMs": 0.287,
+  "throttleWaitMs": 0,
+  "networkMs": 0,
+  "requestCount": 0
+}

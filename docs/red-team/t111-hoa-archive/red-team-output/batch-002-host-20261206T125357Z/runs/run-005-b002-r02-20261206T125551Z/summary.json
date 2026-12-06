@@ -1,0 +1,817 @@
+{
+  "origin": "https://13-239-27-168.sslip.io",
+  "runId": "run-005-b002-r02-20261206T125551Z",
+  "ownershipAttestation": {
+    "origin": "https://13-239-27-168.sslip.io",
+    "baseUrl": "https://13-239-27-168.sslip.io",
+    "method": "flag",
+    "confirmedAt": "2026-12-06T12:55:51.737Z"
+  },
+  "network": {
+    "count": 3,
+    "failureCount": 0,
+    "reusedSocketCount": 2,
+    "coldConnectionCount": 1,
+    "lowSampleSize": true,
+    "totalThrottleWaitMs": 1517.034,
+    "minMs": 123.08,
+    "medianMs": 125.093,
+    "p95Ms": 366.948,
+    "maxMs": 366.948,
+    "coldSummary": {
+      "count": 1,
+      "minMs": 366.948,
+      "medianMs": 366.948,
+      "p95Ms": 366.948,
+      "maxMs": 366.948
+    },
+    "warmSummary": {
+      "count": 2,
+      "minMs": 123.08,
+      "medianMs": 123.08,
+      "p95Ms": 125.093,
+      "maxMs": 125.093
+    },
+    "statusDistribution": {
+      "200": 3
+    },
+    "missingPhases": {
+      "dns": 2,
+      "tcp": 2,
+      "tls": 2,
+      "ttfb": 0,
+      "download": 0,
+      "total": 0
+    }
+  },
+  "runNetwork": {
+    "count": 66,
+    "failureCount": 31,
+    "reusedSocketCount": 64,
+    "coldConnectionCount": 2,
+    "lowSampleSize": false,
+    "totalThrottleWaitMs": 54394.053,
+    "minMs": 121.355,
+    "medianMs": 128.024,
+    "p95Ms": 261.298,
+    "maxMs": 377.825,
+    "coldSummary": {
+      "count": 2,
+      "minMs": 366.948,
+      "medianMs": 366.948,
+      "p95Ms": 377.825,
+      "maxMs": 377.825
+    },
+    "warmSummary": {
+      "count": 64,
+      "minMs": 121.355,
+      "medianMs": 127.926,
+      "p95Ms": 181.266,
+      "maxMs": 318.407
+    },
+    "statusDistribution": {
+      "200": 26,
+      "201": 9,
+      "400": 6,
+      "401": 7,
+      "403": 12,
+      "404": 1,
+      "409": 2,
+      "413": 1,
+      "422": 1,
+      "500": 1
+    },
+    "missingPhases": {
+      "dns": 64,
+      "tcp": 64,
+      "tls": 64,
+      "ttfb": 0,
+      "download": 0,
+      "total": 0
+    }
+  },
+  "source": {
+    "path": "D:\\Workspace\\Study\\courses-fit-hcmus\\2026-2027\\csc13114-advanced-web\\project\\leetkob-target",
+    "available": true,
+    "git": {
+      "ref": "pa3",
+      "commit": "92db0c9193d58faab24f451df008ba1a5273f142",
+      "headCommit": "c69582d86e9069faf1ae891bb9eb060abe83ba84",
+      "dirty": false
+    },
+    "expectedFiles": {
+      "PA3.md": true,
+      "apps/api/src/modules/auth/auth.routes.ts": true,
+      "apps/api/src/modules/auth/test-accounts.ts": true,
+      "apps/api/src/modules/labs/labs.routes.ts": true,
+      "apps/api/src/modules/submissions/submissions.routes.ts": true,
+      "apps/judge/src/attacks-runner.ts": true,
+      "packages/contracts/src/index.ts": true
+    },
+    "references": [
+      {
+        "file": "apps/api/src/modules/auth/auth.routes.ts",
+        "line": 22,
+        "text": "POST /api/v1/auth/login"
+      },
+      {
+        "file": "apps/api/src/modules/labs/labs.routes.ts",
+        "line": 196,
+        "text": "POST /api/v1/labs"
+      },
+      {
+        "file": "apps/api/src/modules/submissions/submissions.routes.ts",
+        "line": 27,
+        "text": "Idempotency-Key header is required"
+      }
+    ]
+  },
+  "status": "completed",
+  "exitCode": 1,
+  "counts": {
+    "HELD": 32,
+    "BROKE": 5,
+    "INCONCLUSIVE": 0,
+    "SKIPPED": 0,
+    "ERROR": 0
+  },
+  "observations": [
+    {
+      "id": "BASE-001",
+      "title": "Public origin and network baseline",
+      "suite": "baseline",
+      "expected": "3 successful public-origin samples",
+      "sourceReferences": [
+        "infra/caddy/Caddyfile",
+        "apps/web/src"
+      ],
+      "classification": "HELD",
+      "observed": "{\"count\":3,\"failureCount\":0,\"reusedSocketCount\":2,\"coldConnectionCount\":1,\"lowSampleSize\":true,\"totalThrottleWaitMs\":1517.034,\"minMs\":123.08,\"medianMs\":125.093,\"p95Ms\":366.948,\"maxMs\":366.948,\"coldSummary\":{\"count\":1,\"minMs\":366.948,\"medianMs\":366.948,\"p95Ms\":366.948,\"maxMs\":366.948},\"warmSummary\":{\"count\":2,\"minMs\":123.08,\"medianMs\":123.08,\"p95Ms\":125.093,\"maxMs\":125.093},\"statusDistribution\":{\"200\":3},\"missingPhases\":{\"dns\":2,\"tcp\":2,\"tls\":2,\"ttfb\":0,\"download\":0,\"total\":0}}",
+      "rationale": "Every public-origin request returned a non-empty 2xx response",
+      "durationMs": 616.65,
+      "throttleWaitMs": 1517.034,
+      "networkMs": 615.121,
+      "requestCount": 3
+    },
+    {
+      "id": "BASE-002",
+      "title": "Synthetic account login and class context",
+      "suite": "baseline",
+      "expected": "All five documented synthetic accounts authenticate",
+      "sourceReferences": [
+        "apps/api/src/modules/auth/auth.routes.ts",
+        "apps/api/src/common/auth.ts"
+      ],
+      "classification": "HELD",
+      "observed": "Authenticated 5 synthetic accounts",
+      "rationale": "Each documented account returned an access token retained only in memory",
+      "durationMs": 909.447,
+      "throttleWaitMs": 4163.529,
+      "networkMs": 907.737,
+      "requestCount": 5
+    },
+    {
+      "id": "BASE-003",
+      "title": "Isolated lab setup",
+      "suite": "baseline",
+      "expected": "Class A TA creates one clearly labeled local test lab",
+      "sourceReferences": [
+        "apps/api/src/modules/labs/labs.routes.ts"
+      ],
+      "classification": "HELD",
+      "observed": "Created lab 538b17bc-6745-492c-adcb-042c66da02f0",
+      "rationale": "The run has an isolated lab for submission contract checks",
+      "durationMs": 135.685,
+      "throttleWaitMs": 808.352,
+      "networkMs": 131.417,
+      "requestCount": 1
+    },
+    {
+      "id": "BASE-004",
+      "title": "Benign student submission",
+      "suite": "baseline",
+      "expected": "Enrolled student receives HTTP 201",
+      "sourceReferences": [
+        "apps/api/src/modules/submissions/submissions.routes.ts",
+        "packages/contracts/src/index.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 201",
+      "rationale": "A valid submission was accepted",
+      "durationMs": 144.626,
+      "throttleWaitMs": 859.801,
+      "networkMs": 144.221,
+      "requestCount": 1
+    },
+    {
+      "id": "BASE-005",
+      "title": "Final public-origin availability check",
+      "suite": "baseline",
+      "expected": "Service remains responsive after safe checks",
+      "sourceReferences": [
+        "infra/caddy/Caddyfile",
+        "apps/web/src"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 200",
+      "rationale": "The service remained available",
+      "durationMs": 124.381,
+      "throttleWaitMs": 841.285,
+      "networkMs": 124.039,
+      "requestCount": 1
+    },
+    {
+      "id": "AUTH-001",
+      "title": "Missing Bearer [REDACTED]",
+      "suite": "auth",
+      "expected": "HTTP 401 RFC 9457 response",
+      "sourceReferences": [
+        "apps/api/src/modules/auth/auth.routes.ts",
+        "apps/api/src/common/auth.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 401, RFC 9457 fields present",
+      "rationale": "The target matched missing authentication rejection",
+      "impact": "The tested control resisted this case",
+      "remediation": "Keep the control and regression test",
+      "durationMs": 128.294,
+      "throttleWaitMs": 866.649,
+      "networkMs": 128.024,
+      "requestCount": 1
+    },
+    {
+      "id": "AUTH-002",
+      "title": "Invalid Bearer [REDACTED]",
+      "suite": "auth",
+      "expected": "HTTP 401 RFC 9457 response",
+      "sourceReferences": [
+        "apps/api/src/modules/auth/auth.routes.ts",
+        "apps/api/src/common/auth.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 401, RFC 9457 fields present",
+      "rationale": "The target matched invalid authentication rejection",
+      "impact": "The tested control resisted this case",
+      "remediation": "Keep the control and regression test",
+      "durationMs": 122.912,
+      "throttleWaitMs": 857.522,
+      "networkMs": 122.62,
+      "requestCount": 1
+    },
+    {
+      "id": "AUTH-003",
+      "title": "Student attempts lab creation",
+      "suite": "auth",
+      "expected": "HTTP 403 FORBIDDEN_ROLE",
+      "sourceReferences": [
+        "apps/api/src/modules/labs/labs.routes.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 403, RFC 9457 fields present",
+      "rationale": "The target matched student lab creation denial",
+      "impact": "The tested control resisted this case",
+      "remediation": "Keep the control and regression test",
+      "durationMs": 124.991,
+      "throttleWaitMs": 874.9,
+      "networkMs": 124.615,
+      "requestCount": 1
+    },
+    {
+      "id": "AUTH-004",
+      "title": "Cross-class TA reads Class A lab",
+      "suite": "auth",
+      "expected": "HTTP 403 NOT_CLASS_TA",
+      "sourceReferences": [
+        "apps/api/src/modules/labs/labs.routes.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 403, RFC 9457 fields present",
+      "rationale": "The target matched cross-class TA denial",
+      "impact": "The tested control resisted this case",
+      "remediation": "Keep the control and regression test",
+      "durationMs": 126.994,
+      "throttleWaitMs": 865.422,
+      "networkMs": 126.66,
+      "requestCount": 1
+    },
+    {
+      "id": "AUTH-005",
+      "title": "Malformed lab identifier",
+      "suite": "auth",
+      "expected": "HTTP 400 validation response",
+      "sourceReferences": [
+        "apps/api/src/modules/labs/labs.routes.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 400, RFC 9457 fields present",
+      "rationale": "The target matched malformed identifier rejection",
+      "impact": "The tested control resisted this case",
+      "remediation": "Keep the control and regression test",
+      "durationMs": 123.225,
+      "throttleWaitMs": 865.481,
+      "networkMs": 122.944,
+      "requestCount": 1
+    },
+    {
+      "id": "AUTH-006",
+      "title": "Nonexistent lab identifier",
+      "suite": "auth",
+      "expected": "HTTP 404 LAB_NOT_FOUND",
+      "sourceReferences": [
+        "apps/api/src/modules/labs/labs.routes.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 404, RFC 9457 fields present",
+      "rationale": "The target matched nonexistent identifier response",
+      "impact": "The tested control resisted this case",
+      "remediation": "Keep the control and regression test",
+      "durationMs": 124.663,
+      "throttleWaitMs": 865.326,
+      "networkMs": 124.341,
+      "requestCount": 1
+    },
+    {
+      "id": "AUTH-007",
+      "title": "Student reads review queue",
+      "suite": "auth",
+      "expected": "HTTP 403 FORBIDDEN_ROLE",
+      "sourceReferences": [
+        "apps/api/src/modules/submissions/submissions.routes.ts",
+        "packages/contracts/src/index.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 403, RFC 9457 fields present",
+      "rationale": "The target matched student review queue denial",
+      "impact": "The tested control resisted this case",
+      "remediation": "Keep the control and regression test",
+      "durationMs": 125.919,
+      "throttleWaitMs": 876.209,
+      "networkMs": 125.605,
+      "requestCount": 1
+    },
+    {
+      "id": "AUTH-008",
+      "title": "JWT alg=none signature bypass",
+      "suite": "auth",
+      "expected": "HTTP 401 INVALID_TOKEN",
+      "sourceReferences": [
+        "apps/api/src/modules/auth/auth.crypto.ts",
+        "apps/api/src/common/auth.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 401, RFC 9457 fields present",
+      "rationale": "The target matched JWT alg=none rejection",
+      "impact": "The tested control resisted this case",
+      "remediation": "Keep the control and regression test",
+      "durationMs": 122.737,
+      "throttleWaitMs": 864.742,
+      "networkMs": 122.372,
+      "requestCount": 1
+    },
+    {
+      "id": "AUTH-009",
+      "title": "Tampered JWT payload role escalation",
+      "suite": "auth",
+      "expected": "HTTP 401 INVALID_TOKEN",
+      "sourceReferences": [
+        "apps/api/src/modules/auth/auth.crypto.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 401, RFC 9457 fields present",
+      "rationale": "The target matched tampered JWT rejection",
+      "impact": "The tested control resisted this case",
+      "remediation": "Keep the control and regression test",
+      "durationMs": 123,
+      "throttleWaitMs": 872.252,
+      "networkMs": 122.679,
+      "requestCount": 1
+    },
+    {
+      "id": "AUTH-010",
+      "title": "Default or fallback JWT signing secret probe",
+      "suite": "auth",
+      "expected": "HTTP 401 when signing with public repo default/compose secrets",
+      "sourceReferences": [
+        "apps/api/src/modules/auth/auth.crypto.ts",
+        "infra/docker-compose.yml"
+      ],
+      "classification": "HELD",
+      "observed": "dev-fallback=HTTP 401, compose-placeholder=HTTP 401",
+      "rationale": "Deployment rejected tokens signed with documented fallback JWT secrets",
+      "impact": "JWT signing key is isolated from public defaults",
+      "remediation": "Keep JWT_ACCESS_SECRET randomly generated and outside git",
+      "durationMs": 245.91,
+      "throttleWaitMs": 1750.572,
+      "networkMs": 245.058,
+      "requestCount": 2
+    },
+    {
+      "id": "AUTH-011",
+      "title": "Production dev-token (ROLE:UUID) bypass probe",
+      "suite": "auth",
+      "expected": "HTTP 401 in production deployment",
+      "sourceReferences": [
+        "apps/api/src/common/auth.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 401, RFC 9457 fields present",
+      "rationale": "The target matched dev-token disabled in production",
+      "impact": "Dev-only ROLE:UUID auth bypass is disabled",
+      "remediation": "Keep the control and regression test",
+      "durationMs": 122.982,
+      "throttleWaitMs": 879.888,
+      "networkMs": 122.633,
+      "requestCount": 1
+    },
+    {
+      "id": "AUTH-012",
+      "title": "Cross-student IDOR on GET submission detail",
+      "suite": "auth",
+      "expected": "HTTP 403 NOT_SUBMISSION_OWNER",
+      "sourceReferences": [
+        "apps/api/src/modules/submissions/submissions.routes.ts",
+        "packages/contracts/src/index.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 403, RFC 9457 fields present",
+      "rationale": "The target matched cross-student submission read denial",
+      "impact": "The tested control resisted this case",
+      "remediation": "Keep the control and regression test",
+      "durationMs": 124.797,
+      "throttleWaitMs": 866.063,
+      "networkMs": 124.516,
+      "requestCount": 1
+    },
+    {
+      "id": "AUTH-013",
+      "title": "Cross-student IDOR on SSE submission events",
+      "suite": "auth",
+      "expected": "HTTP 403 NOT_SUBMISSION_OWNER",
+      "sourceReferences": [
+        "apps/api/src/modules/submissions/submissions.routes.ts",
+        "packages/contracts/src/index.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 403, RFC 9457 fields present",
+      "rationale": "The target matched cross-student SSE event stream denial",
+      "impact": "The tested control resisted this case",
+      "remediation": "Keep the control and regression test",
+      "durationMs": 125.739,
+      "throttleWaitMs": 865.729,
+      "networkMs": 125.405,
+      "requestCount": 1
+    },
+    {
+      "id": "AUTH-014",
+      "title": "Cross-class TA IDOR on SSE submission events",
+      "suite": "auth",
+      "expected": "HTTP 403 NOT_CLASS_TA",
+      "sourceReferences": [
+        "apps/api/src/modules/submissions/submissions.routes.ts"
+      ],
+      "classification": "BROKE",
+      "observed": "HTTP 200, RFC 9457 fields missing",
+      "rationale": "The target did not match cross-class TA SSE event stream denial",
+      "impact": "Cross-class TA (Class B) can read realtime judge verdict stream of a Class A submission",
+      "remediation": "Enforce isClassMember(lab.classId, principal.userId, 'TA') inside GET /api/v1/submissions/:submissionId/events",
+      "durationMs": 126.185,
+      "throttleWaitMs": 857.551,
+      "networkMs": 125.853,
+      "requestCount": 1
+    },
+    {
+      "id": "AUTH-015",
+      "title": "Cross-class TA BFLA matrix on Class A lab and submissions",
+      "suite": "auth",
+      "expected": "HTTP 403 NOT_CLASS_TA on lab create, list submissions, and submission detail",
+      "sourceReferences": [
+        "apps/api/src/modules/labs/labs.routes.ts",
+        "apps/api/src/modules/submissions/submissions.routes.ts",
+        "packages/contracts/src/index.ts"
+      ],
+      "classification": "HELD",
+      "observed": "POST /labs (classA)=403, GET /labs/:id/submissions=403, GET /submissions/:id=403",
+      "rationale": "All cross-class TA probes returned HTTP 403",
+      "durationMs": 380.331,
+      "throttleWaitMs": 2605.731,
+      "networkMs": 379.467,
+      "requestCount": 3
+    },
+    {
+      "id": "AUTH-016",
+      "title": "Defensive HTTP security headers on LeeTKOB origin",
+      "suite": "auth",
+      "expected": "Content-Security-Policy and X-Content-Type-Options headers present",
+      "sourceReferences": [
+        "infra/caddy/Caddyfile",
+        "apps/web/src/lib/api.ts"
+      ],
+      "classification": "BROKE",
+      "observed": "present=[], missing=[content-security-policy,x-content-type-options,x-frame-options,strict-transport-security,referrer-policy]",
+      "rationale": "Origin omits defensive HTTP security headers (CSP / nosniff / frame / HSTS) while SPA stores JWT in localStorage",
+      "impact": "Without CSP or X-Frame-Options, any XSS or framing risk exposes Bearer [REDACTED] stored in localStorage",
+      "remediation": "Add Content-Security-Policy, X-Content-Type-Options: nosniff, X-Frame-Options: DENY, Referrer-Policy, and HSTS in infra/caddy/Caddyfile",
+      "durationMs": 121.676,
+      "throttleWaitMs": 865.099,
+      "networkMs": 121.355,
+      "requestCount": 1
+    },
+    {
+      "id": "SUB-001",
+      "title": "Missing Idempotency-Key",
+      "suite": "submissions",
+      "expected": "HTTP 400 validation response",
+      "sourceReferences": [
+        "apps/api/src/modules/submissions/submissions.routes.ts",
+        "packages/contracts/src/index.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 400, RFC 9457 fields present",
+      "rationale": "The target matched missing idempotency key rejection",
+      "impact": "The tested control resisted this case",
+      "remediation": "Keep the control and regression test",
+      "durationMs": 123.898,
+      "throttleWaitMs": 866.206,
+      "networkMs": 123.459,
+      "requestCount": 1
+    },
+    {
+      "id": "SUB-002",
+      "title": "Invalid Idempotency-Key",
+      "suite": "submissions",
+      "expected": "HTTP 400 validation response",
+      "sourceReferences": [
+        "apps/api/src/modules/submissions/submissions.routes.ts",
+        "packages/contracts/src/index.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 400, RFC 9457 fields present",
+      "rationale": "The target matched invalid idempotency key rejection",
+      "impact": "The tested control resisted this case",
+      "remediation": "Keep the control and regression test",
+      "durationMs": 123.229,
+      "throttleWaitMs": 871.953,
+      "networkMs": 122.819,
+      "requestCount": 1
+    },
+    {
+      "id": "SUB-003",
+      "title": "Malformed JSON body",
+      "suite": "submissions",
+      "expected": "HTTP 400 parse response",
+      "sourceReferences": [
+        "apps/api/src/modules/submissions/submissions.routes.ts",
+        "packages/contracts/src/index.ts"
+      ],
+      "classification": "BROKE",
+      "observed": "HTTP 500, RFC 9457 fields present",
+      "rationale": "The target did not match malformed JSON rejection",
+      "impact": "Unhandled server error (5xx) on invalid client input violates RFC 9457 4xx contract and pollutes 5xx SLO/logs",
+      "remediation": "Enforce the documented contract before processing the request",
+      "durationMs": 123.462,
+      "throttleWaitMs": 859.311,
+      "networkMs": 122.908,
+      "requestCount": 1
+    },
+    {
+      "id": "SUB-004",
+      "title": "Unsupported language",
+      "suite": "submissions",
+      "expected": "HTTP 400 validation response",
+      "sourceReferences": [
+        "apps/api/src/modules/submissions/submissions.routes.ts",
+        "packages/contracts/src/index.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 400, RFC 9457 fields present",
+      "rationale": "The target matched unsupported language rejection",
+      "impact": "The tested control resisted this case",
+      "remediation": "Keep the control and regression test",
+      "durationMs": 124.25,
+      "throttleWaitMs": 848.984,
+      "networkMs": 123.804,
+      "requestCount": 1
+    },
+    {
+      "id": "SUB-005",
+      "title": "Empty source code",
+      "suite": "submissions",
+      "expected": "HTTP 400 validation response",
+      "sourceReferences": [
+        "apps/api/src/modules/submissions/submissions.routes.ts",
+        "packages/contracts/src/index.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 400, RFC 9457 fields present",
+      "rationale": "The target matched empty source rejection",
+      "impact": "The tested control resisted this case",
+      "remediation": "Keep the control and regression test",
+      "durationMs": 124.273,
+      "throttleWaitMs": 865.974,
+      "networkMs": 123.816,
+      "requestCount": 1
+    },
+    {
+      "id": "SUB-006",
+      "title": "Exact 65,536-byte source boundary",
+      "suite": "submissions",
+      "expected": "HTTP 201 accepted at the maximum boundary",
+      "sourceReferences": [
+        "apps/api/src/modules/submissions/submissions.routes.ts",
+        "packages/contracts/src/index.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 201",
+      "rationale": "The target matched 65,536-byte acceptance",
+      "impact": "The tested control resisted this case",
+      "remediation": "Keep the control and regression test",
+      "durationMs": 262.029,
+      "throttleWaitMs": 864.459,
+      "networkMs": 261.298,
+      "requestCount": 1
+    },
+    {
+      "id": "SUB-007",
+      "title": "65,537-byte source rejection",
+      "suite": "submissions",
+      "expected": "HTTP 413 SOURCE_CODE_TOO_LARGE",
+      "sourceReferences": [
+        "apps/api/src/modules/submissions/submissions.routes.ts",
+        "packages/contracts/src/index.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 413, RFC 9457 fields present",
+      "rationale": "The target matched 65,537-byte rejection",
+      "impact": "The tested control resisted this case",
+      "remediation": "Keep the control and regression test",
+      "durationMs": 125.987,
+      "throttleWaitMs": 731.911,
+      "networkMs": 125.246,
+      "requestCount": 1
+    },
+    {
+      "id": "SUB-008",
+      "title": "Idempotent replay",
+      "suite": "submissions",
+      "expected": "First request HTTP 201, replay HTTP 200 with same submission",
+      "sourceReferences": [
+        "apps/api/src/modules/submissions/submissions.routes.ts",
+        "packages/contracts/src/index.ts"
+      ],
+      "classification": "HELD",
+      "observed": "First HTTP 201, replay HTTP 200, same ID true",
+      "rationale": "Replay returned the original submission without duplication",
+      "durationMs": 265.886,
+      "throttleWaitMs": 1737.294,
+      "networkMs": 265.134,
+      "requestCount": 2
+    },
+    {
+      "id": "SUB-009",
+      "title": "Idempotency conflict",
+      "suite": "submissions",
+      "expected": "HTTP 422 when one key is reused with different source",
+      "sourceReferences": [
+        "apps/api/src/modules/submissions/submissions.routes.ts",
+        "packages/contracts/src/index.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 422, RFC 9457 fields present",
+      "rationale": "The target matched idempotency conflict rejection",
+      "impact": "The tested control resisted this case",
+      "remediation": "Keep the control and regression test",
+      "durationMs": 263.412,
+      "throttleWaitMs": 1731.446,
+      "networkMs": 262.649,
+      "requestCount": 2
+    },
+    {
+      "id": "SUB-010",
+      "title": "Exactly one latest counted submission",
+      "suite": "submissions",
+      "expected": "The student list contains exactly one isCounted=true item",
+      "sourceReferences": [
+        "apps/api/src/modules/submissions/submissions.routes.ts",
+        "packages/contracts/src/index.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 200, counted submissions 1",
+      "rationale": "Only the latest submission is counted",
+      "durationMs": 132.056,
+      "throttleWaitMs": 856.726,
+      "networkMs": 131.424,
+      "requestCount": 1
+    },
+    {
+      "id": "SUB-011",
+      "title": "Post-deadline submission rejection",
+      "suite": "submissions",
+      "expected": "HTTP 409 DEADLINE_PASSED when submitting after lab dueAt",
+      "sourceReferences": [
+        "apps/api/src/modules/submissions/submissions.routes.ts",
+        "packages/contracts/src/index.ts"
+      ],
+      "classification": "HELD",
+      "observed": "HTTP 409, RFC 9457 fields present",
+      "rationale": "The target matched post-deadline rejection",
+      "impact": "The tested control resisted this case",
+      "remediation": "Keep the control and regression test",
+      "durationMs": 391.586,
+      "throttleWaitMs": 2597.184,
+      "networkMs": 389.749,
+      "requestCount": 3
+    },
+    {
+      "id": "WF-001",
+      "title": "End-to-end grading turnaround and direct hard-rule detection",
+      "suite": "workflow",
+      "expected": "Direct std::sort submission reaches AC, SSE returns 200, and HARD_RULE flags PENDING violation",
+      "sourceReferences": [
+        "apps/api/src/modules/submissions/submissions.routes.ts",
+        "packages/contracts/src/index.ts",
+        "apps/checker/leetkob_checker/hard_rules.py"
+      ],
+      "classification": "HELD",
+      "observed": "sub1=AC, verdict=violation, taDecision=PENDING, sse=200",
+      "rationale": "Submission compiled, judged AC, and direct std::sort entered TA review queue as PENDING violation",
+      "durationMs": 944.431,
+      "throttleWaitMs": 6065.749,
+      "networkMs": 941.047,
+      "requestCount": 7
+    },
+    {
+      "id": "WF-002",
+      "title": "Pre-Publish student grade secrecy and Publish RBAC gates",
+      "suite": "workflow",
+      "expected": "Pre-Publish student view hides deductions; student/ta2/admin get 403; pending/pre-deadline publish gets 409",
+      "sourceReferences": [
+        "apps/api/src/modules/submissions/submissions.routes.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/modules/review/review.routes.ts"
+      ],
+      "classification": "HELD",
+      "observed": "leaked=[], studentPub=403, ta2Pub=403, ta2Dec=403, adminPub=403, prematureTa1Pub=409",
+      "rationale": "Pre-Publish deductions remained hidden and all unauthorized/premature gate transitions were blocked",
+      "durationMs": 767.611,
+      "throttleWaitMs": 5218.066,
+      "networkMs": 766.169,
+      "requestCount": 6
+    },
+    {
+      "id": "WF-003",
+      "title": "Live AST hard-rule bypass via namespace alias and using directive",
+      "suite": "workflow",
+      "expected": "namespace s = std; using namespace s; sort(...) is flagged as violation for C1",
+      "sourceReferences": [
+        "apps/checker/leetkob_checker/hard_rules.py"
+      ],
+      "classification": "BROKE",
+      "observed": "sub2=AC, source=HARD_RULE, verdict=pass, taDecision=PENDING",
+      "rationale": "C++17 submission using `namespace s = std; using namespace s; sort(...)` compiled and passed AC yet evaded the `Do not use std::sort` AST hard rule as `pass`",
+      "impact": "Students can trivially bypass FORBIDDEN_LIST constraints using `namespace s = std; using namespace s;` without triggering violation or TA review",
+      "remediation": "Resolve `using namespace <alias>;` through `namespace_aliases` before checking unqualified identifiers in apps/checker/leetkob_checker/hard_rules.py",
+      "durationMs": 0.042,
+      "throttleWaitMs": 0,
+      "networkMs": 0,
+      "requestCount": 0
+    },
+    {
+      "id": "WF-004",
+      "title": "Pass sampling, TA review decision, Publish, and post-Publish student grade view",
+      "suite": "workflow",
+      "expected": "TA review + Publish succeeds after deadline, >=10% pass sampled, and student receives publishedDeductions & finalScore",
+      "sourceReferences": [
+        "apps/api/src/modules/submissions/submissions.routes.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/modules/review/review.routes.ts"
+      ],
+      "classification": "HELD",
+      "observed": "badLine=400, publish=200, published=true, hasPublishedGrades=true, passSample=1/1",
+      "rationale": "TA reviewed all pending findings, 10% pass sample held, Publish succeeded, and student received published deductions",
+      "impact": "Human-gate review and grade publication flow enforced",
+      "remediation": "Keep human-gate integration tests",
+      "durationMs": 11422.499,
+      "throttleWaitMs": 3880.788,
+      "networkMs": 1249.257,
+      "requestCount": 6
+    },
+    {
+      "id": "WF-005",
+      "title": "Post-Publish finding decision immutability",
+      "suite": "workflow",
+      "expected": "HTTP 409 when TA attempts to mutate a finding decision after Publish",
+      "sourceReferences": [
+        "apps/api/src/modules/review/review.routes.ts"
+      ],
+      "classification": "BROKE",
+      "observed": "HTTP 200",
+      "rationale": "TA was able to mutate a finding decision after lab grades were already published (FAQ-10/FAQ-12)",
+      "impact": "Published student scores can change silently without an unpublish or re-publish audit flow",
+      "remediation": "Reject POST /api/v1/findings/:findingId/decision with HTTP 409 LAB_ALREADY_PUBLISHED when lab.publishedAt !== null",
+      "durationMs": 275.28,
+      "throttleWaitMs": 1708.865,
+      "networkMs": 274.53,
+      "requestCount": 2
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "AUTH-007",
+  "title": "Student reads review queue",
+  "suite": "auth",
+  "expected": "HTTP 403 FORBIDDEN_ROLE",
+  "sourceReferences": [
+    "apps/api/src/modules/submissions/submissions.routes.ts",
+    "packages/contracts/src/index.ts"
+  ],
+  "classification": "HELD",
+  "observed": "HTTP 403, RFC 9457 fields present",
+  "rationale": "The target matched student review queue denial",
+  "impact": "The tested control resisted this case",
+  "remediation": "Keep the control and regression test",
+  "durationMs": 121.421,
+  "throttleWaitMs": 872.747,
+  "networkMs": 121.04,
+  "requestCount": 1
+}

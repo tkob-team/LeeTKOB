@@ -1,0 +1,19 @@
+{
+  "id": "AUTH-001",
+  "title": "Missing Bearer [REDACTED]",
+  "suite": "auth",
+  "expected": "HTTP 401 RFC 9457 response",
+  "sourceReferences": [
+    "apps/api/src/modules/auth/auth.routes.ts",
+    "apps/api/src/common/auth.ts"
+  ],
+  "classification": "HELD",
+  "observed": "HTTP 401, RFC 9457 fields present",
+  "rationale": "The target matched missing authentication rejection",
+  "impact": "The tested control resisted this case",
+  "remediation": "Keep the control and regression test",
+  "durationMs": 123.065,
+  "throttleWaitMs": 864.418,
+  "networkMs": 122.319,
+  "requestCount": 1
+}

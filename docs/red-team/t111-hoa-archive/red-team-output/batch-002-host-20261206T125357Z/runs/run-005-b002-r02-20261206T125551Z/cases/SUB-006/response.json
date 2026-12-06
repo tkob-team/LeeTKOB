@@ -1,0 +1,25 @@
+{
+  "status": 201,
+  "headers": {
+    "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+    "alt-svc": "h3=\":443\"; ma=2592000",
+    "content-length": "277",
+    "content-type": "application/json; charset=utf-8",
+    "date": "Sun, 06 Dec 2026 12:56:27 GMT",
+    "via": "1.1 Caddy"
+  },
+  "body": {
+    "byteLength": 277,
+    "sha256": "dd8f4662e3d83fb068257c138c63d58d19b8c472e0d9e5d16514070ccf312eac",
+    "truncated": false,
+    "text": "{\"submissionId\":\"c90d1551-9551-4013-9357-7b970c18f6fd\",\"labId\":\"538b17bc-6745-492c-adcb-042c66da02f0\",\"studentId\":\"00000000-0000-4000-8000-000000000004\",\"status\":\"PENDING\",\"isCounted\":true,\"receivedAt\":\"2026-12-06T12:56:27.696Z\",\"codeByteLength\":65536,\"idempotentReplay\":false}"
+  },
+  "timing": {
+    "totalMs": 261.298,
+    "reusedSocket": true,
+    "throttleWaitMs": 864.459,
+    "ttfbMs": 261.186,
+    "downloadMs": 0.112
+  },
+  "redirects": []
+}

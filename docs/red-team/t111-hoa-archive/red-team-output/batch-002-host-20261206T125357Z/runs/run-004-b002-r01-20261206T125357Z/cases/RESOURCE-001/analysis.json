@@ -1,0 +1,19 @@
+{
+  "id": "RESOURCE-001",
+  "title": "Docker sandbox attack corpus",
+  "suite": "sandbox",
+  "expected": "All documented attacks are blocked and the safe control passes",
+  "sourceReferences": [
+    "apps/judge/src/attacks-runner.ts",
+    "apps/judge/attacks"
+  ],
+  "classification": "HELD",
+  "observed": "Process exit code 0",
+  "rationale": "The target attack runner completed successfully",
+  "impact": "The documented resource isolation checks held",
+  "remediation": "Keep the live attack suite in regression testing",
+  "durationMs": 29923.942,
+  "throttleWaitMs": 0,
+  "networkMs": 0,
+  "requestCount": 0
+}

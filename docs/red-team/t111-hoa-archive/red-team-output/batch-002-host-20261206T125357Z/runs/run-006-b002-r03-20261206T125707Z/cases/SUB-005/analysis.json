@@ -1,0 +1,19 @@
+{
+  "id": "SUB-005",
+  "title": "Empty source code",
+  "suite": "submissions",
+  "expected": "HTTP 400 validation response",
+  "sourceReferences": [
+    "apps/api/src/modules/submissions/submissions.routes.ts",
+    "packages/contracts/src/index.ts"
+  ],
+  "classification": "HELD",
+  "observed": "HTTP 400, RFC 9457 fields present",
+  "rationale": "The target matched empty source rejection",
+  "impact": "The tested control resisted this case",
+  "remediation": "Keep the control and regression test",
+  "durationMs": 119.301,
+  "throttleWaitMs": 873.382,
+  "networkMs": 118.932,
+  "requestCount": 1
+}

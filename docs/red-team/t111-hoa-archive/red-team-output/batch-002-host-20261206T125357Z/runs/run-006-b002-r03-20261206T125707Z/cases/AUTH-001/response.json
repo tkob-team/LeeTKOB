@@ -1,0 +1,25 @@
+{
+  "status": 401,
+  "headers": {
+    "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+    "alt-svc": "h3=\":443\"; ma=2592000",
+    "content-length": "208",
+    "content-type": "application/problem+json; charset=utf-8",
+    "date": "Sun, 06 Dec 2026 12:57:18 GMT",
+    "via": "1.1 Caddy"
+  },
+  "body": {
+    "byteLength": 208,
+    "sha256": "401f429e31782324d22c7c945458ec505bb63b037173c65ef83f234c37810ed2",
+    "truncated": false,
+    "text": "{\"type\":\"https://leetkob.dev/problems/unauthorized\",\"title\":\"Authentication required\",\"status\":401,\"detail\":\"Missing or malformed Authorization Bearer [REDACTED]\",\"instance\":\"/api/v1/labs\",\"code\":\"UNAUTHORIZED\"}"
+  },
+  "timing": {
+    "totalMs": 118.038,
+    "reusedSocket": true,
+    "throttleWaitMs": 873.296,
+    "ttfbMs": 117.955,
+    "downloadMs": 0.082
+  },
+  "redirects": []
+}

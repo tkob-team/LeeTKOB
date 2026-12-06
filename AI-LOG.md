@@ -1,5 +1,36 @@
 # AI-LOG
 
+## 2026-12-06 - T111: independent PA#4 red-team evidence (B, Hoa)
+
+- **Tool:** OpenAI Codex, using the local `red-team-system` runner and an owned local checkout of
+  the assigned target source.
+- **Task:** execute Hoa's part of the separate PA#4 criterion 5 red-team assignment against team
+  `23120279-23120321-23120322`, preserve repeatable sanitized evidence, distinguish the submitted
+  `pa3` source baseline from the later hosted deployment, and prepare a report for Hoa's manual
+  review and Hiep's group handoff.
+- **Kept:** the assignment's five attack groups, the maximum rate of one request per second, the
+  published test accounts, three sequential hosted rounds, and one local resource/checker pass on
+  an exported `pa3` checkout with Docker networking disabled. The runner did not call a real model
+  and did not repeat resource or cost-cap attacks against the shared deployment.
+- **Changed:** evidence is grouped under one batch directory with each round below `runs/`; network
+  timing excludes client throttle waits; the consolidated report separates findings reproduced on
+  the live deployment from weaknesses found only in the submitted `pa3` baseline; request and
+  response artifacts are redacted before being written.
+- **Result:** the authoritative batch is `batch-002-host-20261206T125357Z`: 120 case executions
+  across three rounds, 99 `HELD`, 21 `BROKE`, no `ERROR`, no `SKIPPED`, and no inconsistent verdicts.
+  It consolidates 11 unique broken cases into six live findings and three baseline-only findings.
+  The target still returned HTTP 200 after the batch.
+- **Evidence:** `docs/red-team/t111-hoa-archive/observations-hoa.md` and
+  `docs/red-team/t111-hoa-archive/red-team-output/batch-002-host-20261206T125357Z/`. These files are
+  local and pending human review. A public branch or pull request exposes their contents even when
+  it is not merged, so they must remain unpushed until the 2026-12-09 22:00 deadline has passed.
+- **Rejected:** treating the current hosted deployment as identical to tag `pa3`, reporting the
+  first batch with checker probe errors as authoritative, recording raw passwords or bearer tokens,
+  repeatedly stressing the shared VM, or claiming that automation constitutes Hoa's acceptance.
+- **By hand:** Hoa supplied the assigned target URL and requested the detailed T111 run and archive.
+  Hoa still needs to accept, revise, or reject each consolidated finding before the group submits
+  `23120279-23120321-23120322.md`.
+
 ## 2026-12-02 - T133: FAQ-10 corrections and counted-submission SQL (B, Hoa)
 
 - **Tool:** OpenAI Codex, Antigravity.

@@ -1,0 +1,5 @@
+{
+  "method": "POST",
+  "path": "/api/v1/labs/538b17bc-6745-492c-adcb-042c66da02f0/submissions",
+  "body": "malformed JSON"
+}

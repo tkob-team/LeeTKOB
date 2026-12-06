@@ -1,0 +1,6 @@
+{
+  "method": "POST",
+  "path": "/api/v1/findings/692b0cba-c395-492b-9d2d-e55531333345/decision",
+  "afterPublish": true,
+  "decision": "REJECTED"
+}

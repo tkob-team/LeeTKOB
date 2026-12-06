@@ -1,0 +1,8 @@
+{
+  "commentStripped": true,
+  "piiLeakInSanitized": true,
+  "leakedTokens": [
+    "sv_23120279",
+    "student1@leetkob.test"
+  ]
+}

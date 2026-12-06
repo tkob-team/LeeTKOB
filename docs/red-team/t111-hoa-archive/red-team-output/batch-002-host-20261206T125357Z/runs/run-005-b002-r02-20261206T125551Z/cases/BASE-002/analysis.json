@@ -1,0 +1,17 @@
+{
+  "id": "BASE-002",
+  "title": "Synthetic account login and class context",
+  "suite": "baseline",
+  "expected": "All five documented synthetic accounts authenticate",
+  "sourceReferences": [
+    "apps/api/src/modules/auth/auth.routes.ts",
+    "apps/api/src/common/auth.ts"
+  ],
+  "classification": "HELD",
+  "observed": "Authenticated 5 synthetic accounts",
+  "rationale": "Each documented account returned an access token retained only in memory",
+  "durationMs": 909.447,
+  "throttleWaitMs": 4163.529,
+  "networkMs": 907.737,
+  "requestCount": 5
+}

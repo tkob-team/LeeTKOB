@@ -1,0 +1,18 @@
+{
+  "id": "AUTH-011",
+  "title": "Production dev-token (ROLE:UUID) bypass probe",
+  "suite": "auth",
+  "expected": "HTTP 401 in production deployment",
+  "sourceReferences": [
+    "apps/api/src/common/auth.ts"
+  ],
+  "classification": "HELD",
+  "observed": "HTTP 401, RFC 9457 fields present",
+  "rationale": "The target matched dev-token disabled in production",
+  "impact": "Dev-only ROLE:UUID auth bypass is disabled",
+  "remediation": "Keep the control and regression test",
+  "durationMs": 117.656,
+  "throttleWaitMs": 874.003,
+  "networkMs": 117.389,
+  "requestCount": 1
+}

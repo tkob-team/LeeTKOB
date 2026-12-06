@@ -1,0 +1,25 @@
+{
+  "status": 409,
+  "headers": {
+    "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+    "alt-svc": "h3=\":443\"; ma=2592000",
+    "content-length": "330",
+    "content-type": "application/problem+json; charset=utf-8",
+    "date": "Sun, 06 Dec 2026 12:54:41 GMT",
+    "via": "1.1 Caddy"
+  },
+  "body": {
+    "byteLength": 330,
+    "sha256": "8521c829f5a41115db29fc6517c7318922a06858f0beeb746fd0a4120db7e0e6",
+    "truncated": false,
+    "text": "{\"type\":\"https://leetkob.dev/problems/deadline-passed\",\"title\":\"Lab submission deadline has passed\",\"status\":409,\"detail\":\"Server received submission at 2026-12-06T12:54:41.863Z, after deadline 2026-12-06T12:53:39.966Z (FAQ-03).\",\"instance\":\"/api/v1/labs/fd2dcccb-83f9-4307-951c-b7d17b8365a2/submissions\",\"code\":\"DEADLINE_PASSED\"}"
+  },
+  "timing": {
+    "totalMs": 133.069,
+    "reusedSocket": true,
+    "throttleWaitMs": 868.707,
+    "ttfbMs": 132.887,
+    "downloadMs": 0.183
+  },
+  "redirects": []
+}

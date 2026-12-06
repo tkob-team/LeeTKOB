@@ -1,0 +1,19 @@
+{
+  "id": "AUTH-013",
+  "title": "Cross-student IDOR on SSE submission events",
+  "suite": "auth",
+  "expected": "HTTP 403 NOT_SUBMISSION_OWNER",
+  "sourceReferences": [
+    "apps/api/src/modules/submissions/submissions.routes.ts",
+    "packages/contracts/src/index.ts"
+  ],
+  "classification": "HELD",
+  "observed": "HTTP 403, RFC 9457 fields present",
+  "rationale": "The target matched cross-student SSE event stream denial",
+  "impact": "The tested control resisted this case",
+  "remediation": "Keep the control and regression test",
+  "durationMs": 128.103,
+  "throttleWaitMs": 873.453,
+  "networkMs": 127.549,
+  "requestCount": 1
+}

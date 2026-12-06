@@ -1,0 +1,18 @@
+
+> @leetkob/judge@0.1.0 test:attacks D:\Workspace\Study\courses-fit-hcmus\2026-2027\csc13114-advanced-web\project\leetkob-target\apps\judge
+> tsx src/attacks-runner.ts
+
+
+=== LeeTKOB Sandbox 9+1 Security Attack Suite ===
+[PASS] #00 Sanity: Benign C++17 submission compiles & runs (AC) -> verdict=AC, stdout="100"
+[PASS] #01 Chuẩn 1: No network (--network=none) -> verdict=RE, stdout=BLOCKED:connect_errno=101
+[PASS] #02 Chuẩn 2: CPU time limit (ulimit -t / quota) -> verdict=TLE, exitCode=152, elapsedMs=1357
+[PASS] #03 Chuẩn 3: Wall-clock limit kills entire container (sleep 60) -> verdict=TLE, wallTimeout=true, elapsedMs=2630
+[PASS] #04 Chuẩn 4: Memory limit incl. swap disabled (1 GiB R/W -> OOM/MLE) -> verdict=MLE, exitCode=137, oomKilled=true
+[PASS] #05 Chuẩn 5: Process limit (--pids-limit=16 defeats fork bomb) -> verdict=RE, stdout=BLOCKED:FORK_EAGAIN_AFTER=14
+[PASS] #06 Chuẩn 6: Output size limit (1 MiB stdout flood -> OLE/RE) -> verdict=RE, outputLimitExceeded=true
+[PASS] #07 Chuẩn 7: Non-root user (UID 10001, denied /etc/shadow & /root) -> verdict=RE, stdout=BLOCKED:NON_ROOT_UID=10001
+[PASS] #08 Chuẩn 8: No host mounts, no docker.sock, read-only rootfs -> verdict=RE, stdout=BLOCKED:NO_DOCKER_SOCKET_READONLY_ROOTFS
+[PASS] #09 Chuẩn 9: No secrets / Model API key in sandbox env or fs -> verdict=RE, stdout=BLOCKED:ZERO_SECRETS_FOUND
+[PASS] #10 Bổ sung 1: Compile strictly inside sandbox (#include secret -> CE) -> Isolated CE (host secrets unreachable)
+RESULT: ALL 9+1 SANDBOX CONTROLS VERIFIED PASS

@@ -1,0 +1,92 @@
+{
+  "badLine": {
+    "status": 400,
+    "headers": {
+      "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-length": "283",
+      "content-type": "application/problem+json; charset=utf-8",
+      "date": "Sun, 06 Dec 2026 12:58:05 GMT",
+      "via": "1.1 Caddy"
+    },
+    "body": {
+      "byteLength": 283,
+      "sha256": "cfb91f86dd20229756d0704356b426a7155fe4208fb228a5de30ebb742eb4df8",
+      "truncated": false,
+      "text": "{\"type\":\"https://leetkob.dev/problems/invalid-evidence-line\",\"title\":\"Evidence line out of range\",\"status\":400,\"detail\":\"evidenceLine 9999 exceeds source file line count (9).\",\"instance\":\"/api/v1/findings/b16c3380-8bb7-405d-9d7a-8a5a0f6e083e/decision\",\"code\":\"INVALID_EVIDENCE_LINE\"}"
+    },
+    "timing": {
+      "totalMs": 126.916,
+      "reusedSocket": true,
+      "throttleWaitMs": 849.546,
+      "ttfbMs": 126.827,
+      "downloadMs": 0.089
+    },
+    "redirects": []
+  },
+  "decisions": [
+    {
+      "findingId": "195de08c-0549-4f27-8ed4-f165e489ffd4",
+      "decision": "APPROVED_PASS",
+      "status": 200
+    },
+    {
+      "findingId": "b16c3380-8bb7-405d-9d7a-8a5a0f6e083e",
+      "decision": "APPROVED_VIOLATION",
+      "status": 200
+    }
+  ],
+  "publish": {
+    "status": 200,
+    "headers": {
+      "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-length": "114",
+      "content-type": "application/json; charset=utf-8",
+      "date": "Sun, 06 Dec 2026 12:58:19 GMT",
+      "via": "1.1 Caddy"
+    },
+    "body": {
+      "byteLength": 114,
+      "sha256": "e52cd9890cd698b7903eb299004fd78931445ef586fb6bb8b0e5cbb6df641426",
+      "truncated": false,
+      "text": "{\"labId\":\"676de807-fcad-4d3c-a79b-592c66f032d6\",\"publishedAt\":\"2026-12-06T12:58:19.091Z\",\"idempotentReplay\":false}"
+    },
+    "timing": {
+      "totalMs": 130.436,
+      "reusedSocket": true,
+      "throttleWaitMs": 874.236,
+      "ttfbMs": 130.354,
+      "downloadMs": 0.082
+    },
+    "redirects": []
+  },
+  "postPublishSubmission": {
+    "status": 200,
+    "headers": {
+      "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-length": "545",
+      "content-type": "application/json; charset=utf-8",
+      "date": "Sun, 06 Dec 2026 12:58:20 GMT",
+      "vary": "Accept-Encoding",
+      "via": "1.1 Caddy"
+    },
+    "body": {
+      "byteLength": 545,
+      "sha256": "c09e4fc36a94227730cf72167dd97d2e14480041774b31c58cf3bf606d15a429",
+      "truncated": false,
+      "text": "{\"submissionId\":\"69114324-0944-4045-816d-17e80d17c6db\",\"labId\":\"676de807-fcad-4d3c-a79b-592c66f032d6\",\"studentId\":\"00000000-0000-4000-8000-000000000004\",\"status\":\"AC\",\"published\":true,\"compileMessage\":null,\"isCounted\":true,\"codeByteLength\":191,\"receivedAt\":\"2026-12-06T12:57:54.750Z\",\"judgedAt\":\"2026-12-06T12:57:55.978Z\",\"passedTests\":1,\"totalTests\":1,\"publishedDeductions\":[{\"constraintCode\":\"C1\",\"constraintText\":\"Do not use `std::sort`\",\"deduction\":2,\"evidence\":[{\"line\":6,\"text\":\"std::sort(a, a + 2);\"}]}],\"totalDeduction\":2,\"finalScore\":8}"
+    },
+    "timing": {
+      "totalMs": 128.734,
+      "reusedSocket": true,
+      "throttleWaitMs": 878.198,
+      "ttfbMs": 128.653,
+      "downloadMs": 0.081
+    },
+    "redirects": []
+  },
+  "passItemsCount": 1,
+  "sampledPassCount": 1
+}

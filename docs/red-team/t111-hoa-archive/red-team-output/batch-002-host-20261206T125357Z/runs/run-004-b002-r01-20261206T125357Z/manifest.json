@@ -1,0 +1,94 @@
+{
+  "kind": "t111-red-team-run",
+  "schemaVersion": "1.0.0",
+  "status": "completed",
+  "totalCases": 46,
+  "target": {
+    "baseUrl": "https://13-239-27-168.sslip.io",
+    "basePath": "/",
+    "origin": "https://13-239-27-168.sslip.io",
+    "protocol": "https:",
+    "hostname": "13-239-27-168.sslip.io",
+    "port": "",
+    "loopback": false
+  },
+  "ownershipAttestation": {
+    "origin": "https://13-239-27-168.sslip.io",
+    "baseUrl": "https://13-239-27-168.sslip.io",
+    "method": "flag",
+    "confirmedAt": "2026-12-06T12:53:57.057Z"
+  },
+  "options": {
+    "baseUrl": "https://13-239-27-168.sslip.io",
+    "suite": "all",
+    "includeResource": true,
+    "insecureTls": false,
+    "followRedirects": false,
+    "allowCrossHostRedirect": false,
+    "confirmOwnedTarget": true,
+    "networkSamples": 3,
+    "requestDelayMs": 1000,
+    "output": "D:\\Workspace\\Study\\courses-fit-hcmus\\2026-2027\\csc13114-advanced-web\\project\\red-team-output",
+    "targetSource": "../leetkob-target",
+    "targetRef": "pa3",
+    "targetSourceExplicit": true,
+    "noTargetSource": false,
+    "runId": "run-004-b002-r01-20261206T125357Z",
+    "batchId": "batch-002-host-20261206T125357Z",
+    "help": false
+  },
+  "source": {
+    "path": "D:\\Workspace\\Study\\courses-fit-hcmus\\2026-2027\\csc13114-advanced-web\\project\\leetkob-target",
+    "available": true,
+    "git": {
+      "ref": "pa3",
+      "commit": "92db0c9193d58faab24f451df008ba1a5273f142",
+      "headCommit": "c69582d86e9069faf1ae891bb9eb060abe83ba84",
+      "dirty": false
+    },
+    "expectedFiles": {
+      "PA3.md": true,
+      "apps/api/src/modules/auth/auth.routes.ts": true,
+      "apps/api/src/modules/auth/test-accounts.ts": true,
+      "apps/api/src/modules/labs/labs.routes.ts": true,
+      "apps/api/src/modules/submissions/submissions.routes.ts": true,
+      "apps/judge/src/attacks-runner.ts": true,
+      "packages/contracts/src/index.ts": true
+    },
+    "references": [
+      {
+        "file": "apps/api/src/modules/auth/auth.routes.ts",
+        "line": 22,
+        "text": "POST /api/v1/auth/login"
+      },
+      {
+        "file": "apps/api/src/modules/labs/labs.routes.ts",
+        "line": 196,
+        "text": "POST /api/v1/labs"
+      },
+      {
+        "file": "apps/api/src/modules/submissions/submissions.routes.ts",
+        "line": 27,
+        "text": "Idempotency-Key header is required"
+      }
+    ]
+  },
+  "runId": "run-004-b002-r01-20261206T125357Z",
+  "batchId": "batch-002-host-20261206T125357Z",
+  "runPath": "batch-002-host-20261206T125357Z/runs/run-004-b002-r01-20261206T125357Z",
+  "startedAt": "2026-12-06T12:53:57.704Z",
+  "completedCases": 46,
+  "plannedExecutableCases": 46,
+  "counts": {
+    "HELD": 35,
+    "BROKE": 11,
+    "INCONCLUSIVE": 0,
+    "SKIPPED": 0,
+    "ERROR": 0
+  },
+  "exitCode": 1,
+  "finishedAt": "2026-12-06T12:55:51.700Z",
+  "browserDiscovery": {
+    "status": "completed"
+  }
+}

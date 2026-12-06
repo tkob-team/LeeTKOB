@@ -1,0 +1,25 @@
+{
+  "status": 400,
+  "headers": {
+    "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+    "alt-svc": "h3=\":443\"; ma=2592000",
+    "content-length": "346",
+    "content-type": "application/problem+json; charset=utf-8",
+    "date": "Sun, 06 Dec 2026 12:56:26 GMT",
+    "via": "1.1 Caddy"
+  },
+  "body": {
+    "byteLength": 346,
+    "sha256": "6089a4f099d5b462cfdaa97b69bf052b4a581bb3401e812929a5c2a50895f920",
+    "truncated": false,
+    "text": "{\"type\":\"https://leetkob.dev/problems/validation-error\",\"title\":\"Request validation failed\",\"status\":400,\"detail\":\"One or more request fields failed schema validation.\",\"instance\":\"/api/v1/labs/538b17bc-6745-492c-adcb-042c66da02f0/submissions\",\"code\":\"VALIDATION_ERROR\",\"errors\":[{\"field\":\"sourceCode\",\"message\":\"Source code must not be empty\"}]}"
+  },
+  "timing": {
+    "totalMs": 123.816,
+    "reusedSocket": true,
+    "throttleWaitMs": 865.974,
+    "ttfbMs": 123.476,
+    "downloadMs": 0.339
+  },
+  "redirects": []
+}

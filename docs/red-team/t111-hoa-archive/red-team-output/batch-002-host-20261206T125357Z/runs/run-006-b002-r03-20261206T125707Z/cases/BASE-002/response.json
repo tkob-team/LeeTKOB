@@ -1,0 +1,105 @@
+{
+  "users": [
+    {
+      "alias": "admin",
+      "user": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "email": "admin@leetkob.test",
+        "fullName": "Demo Admin",
+        "studentCode": null,
+        "globalRole": "ADMIN",
+        "role": "ADMIN",
+        "classes": [
+          {
+            "id": "11111111-1111-4111-8111-111111111101",
+            "code": "CS101-A",
+            "name": "Intro to C++ — Class A",
+            "role": "ADMIN"
+          },
+          {
+            "id": "11111111-1111-4111-8111-111111111102",
+            "code": "CS101-B",
+            "name": "Intro to C++ — Class B",
+            "role": "ADMIN"
+          }
+        ]
+      }
+    },
+    {
+      "alias": "ta1",
+      "user": {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "email": "ta1@leetkob.test",
+        "fullName": "Demo TA Class A",
+        "studentCode": null,
+        "globalRole": "USER",
+        "role": "TA",
+        "classes": [
+          {
+            "id": "11111111-1111-4111-8111-111111111101",
+            "code": "CS101-A",
+            "name": "Intro to C++ — Class A",
+            "role": "TA"
+          }
+        ]
+      }
+    },
+    {
+      "alias": "ta2",
+      "user": {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "email": "ta2@leetkob.test",
+        "fullName": "Demo TA Class B",
+        "studentCode": null,
+        "globalRole": "USER",
+        "role": "TA",
+        "classes": [
+          {
+            "id": "11111111-1111-4111-8111-111111111102",
+            "code": "CS101-B",
+            "name": "Intro to C++ — Class B",
+            "role": "TA"
+          }
+        ]
+      }
+    },
+    {
+      "alias": "student1",
+      "user": {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "email": "student1@leetkob.test",
+        "fullName": "Demo Student One",
+        "studentCode": "DEMO0001",
+        "globalRole": "USER",
+        "role": "STUDENT",
+        "classes": [
+          {
+            "id": "11111111-1111-4111-8111-111111111101",
+            "code": "CS101-A",
+            "name": "Intro to C++ — Class A",
+            "role": "STUDENT"
+          }
+        ]
+      }
+    },
+    {
+      "alias": "student2",
+      "user": {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "email": "student2@leetkob.test",
+        "fullName": "Demo Student Two",
+        "studentCode": "DEMO0002",
+        "globalRole": "USER",
+        "role": "STUDENT",
+        "classes": [
+          {
+            "id": "11111111-1111-4111-8111-111111111101",
+            "code": "CS101-A",
+            "name": "Intro to C++ — Class A",
+            "role": "STUDENT"
+          }
+        ]
+      }
+    }
+  ]
+}

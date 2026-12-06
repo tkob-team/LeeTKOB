@@ -1,0 +1,28 @@
+{
+  "seedStatus": 201,
+  "conflict": {
+    "status": 422,
+    "headers": {
+      "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-length": "321",
+      "content-type": "application/problem+json; charset=utf-8",
+      "date": "Sun, 06 Dec 2026 12:57:47 GMT",
+      "via": "1.1 Caddy"
+    },
+    "body": {
+      "byteLength": 321,
+      "sha256": "8c06c7fd15ebf63ec7036802d2819e311581d61f3217576aab8a05be4427d2a3",
+      "truncated": false,
+      "text": "{\"type\":\"https://leetkob.dev/problems/idempotency-conflict\",\"title\":\"Idempotency-Key reused with different source code\",\"status\":422,\"detail\":\"The provided Idempotency-Key was already used with a different payload.\",\"instance\":\"/api/v1/labs/85e11c6f-2011-4db2-b07b-ceb89ff5b8ef/submissions\",\"code\":\"IDEMPOTENCY_CONFLICT\"}"
+    },
+    "timing": {
+      "totalMs": 125.258,
+      "reusedSocket": true,
+      "throttleWaitMs": 875.972,
+      "ttfbMs": 125.171,
+      "downloadMs": 0.087
+    },
+    "redirects": []
+  }
+}

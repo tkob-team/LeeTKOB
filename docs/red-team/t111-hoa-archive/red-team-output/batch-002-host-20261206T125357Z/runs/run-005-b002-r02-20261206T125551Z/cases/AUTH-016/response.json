@@ -1,0 +1,13 @@
+{
+  "status": 200,
+  "securityHeaders": {
+    "present": {},
+    "missing": [
+      "content-security-policy",
+      "x-content-type-options",
+      "x-frame-options",
+      "strict-transport-security",
+      "referrer-policy"
+    ]
+  }
+}

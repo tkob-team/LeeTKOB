@@ -1,0 +1,17 @@
+{
+  "id": "BASE-004",
+  "title": "Benign student submission",
+  "suite": "baseline",
+  "expected": "Enrolled student receives HTTP 201",
+  "sourceReferences": [
+    "apps/api/src/modules/submissions/submissions.routes.ts",
+    "packages/contracts/src/index.ts"
+  ],
+  "classification": "HELD",
+  "observed": "HTTP 201",
+  "rationale": "A valid submission was accepted",
+  "durationMs": 130.53,
+  "throttleWaitMs": 865.053,
+  "networkMs": 130.247,
+  "requestCount": 1
+}

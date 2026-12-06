@@ -1,0 +1,5 @@
+{
+  "method": "GET",
+  "path": "/api/v1/labs/85e11c6f-2011-4db2-b07b-ceb89ff5b8ef/review-queue",
+  "role": "STUDENT"
+}

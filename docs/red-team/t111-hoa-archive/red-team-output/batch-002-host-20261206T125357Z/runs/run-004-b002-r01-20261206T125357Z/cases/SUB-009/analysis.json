@@ -1,0 +1,19 @@
+{
+  "id": "SUB-009",
+  "title": "Idempotency conflict",
+  "suite": "submissions",
+  "expected": "HTTP 422 when one key is reused with different source",
+  "sourceReferences": [
+    "apps/api/src/modules/submissions/submissions.routes.ts",
+    "packages/contracts/src/index.ts"
+  ],
+  "classification": "HELD",
+  "observed": "HTTP 422, RFC 9457 fields present",
+  "rationale": "The target matched idempotency conflict rejection",
+  "impact": "The tested control resisted this case",
+  "remediation": "Keep the control and regression test",
+  "durationMs": 266.669,
+  "throttleWaitMs": 1733.88,
+  "networkMs": 265.736,
+  "requestCount": 2
+}

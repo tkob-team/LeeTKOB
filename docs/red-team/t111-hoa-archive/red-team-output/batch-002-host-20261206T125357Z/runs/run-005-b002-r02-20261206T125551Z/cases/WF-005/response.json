@@ -1,0 +1,26 @@
+{
+  "status": 200,
+  "headers": {
+    "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+    "alt-svc": "h3=\":443\"; ma=2592000",
+    "content-length": "935",
+    "content-type": "application/json; charset=utf-8",
+    "date": "Sun, 06 Dec 2026 12:57:05 GMT",
+    "vary": "Accept-Encoding",
+    "via": "1.1 Caddy"
+  },
+  "body": {
+    "byteLength": 935,
+    "sha256": "4c2a05cfb1c5e9923783251ee8b0bf3205d36d2fcbbe264ac257ecd891dfb753",
+    "truncated": false,
+    "text": "{\"finding\":{\"id\":\"e58ab554-63c2-46a1-b189-b660362cb9a7\",\"labId\":\"9c377bd3-fc41-450b-9514-0df46abf83f0\",\"submissionId\":\"4bd17924-ee3e-4e42-8f71-44828c24f831\",\"studentId\":\"00000000-0000-4000-8000-000000000004\",\"constraintId\":\"C1\",\"constraintCode\":\"C1\",\"constraintText\":\"Do not use `std::sort`\",\"deduction\":2,\"sourceCode\":\"#include <algorithm>\\n#include <iostream>\\nint main() {\\n  int a[2];\\n  if (!(std::cin >> a[0] >> a[1])) return 0;\\n  std::sort(a, a + 2);\\n  std::cout << a[0] << \\\" \\\" << a[1] << \\\"\\\\n\\\";\\n  return 0;\\n}\",\"source\":\"HARD_RULE\",\"verdict\":\"violation\",\"evidence\":[{\"line\":6,\"text\":\"std::sort(a, a + 2);\"}],\"reason\":\"Phát hiện sử dụng hàm/định danh bị cấm theo ràng buộc C1.\",\"model\":\"model-off\",\"promptVersion\":\"v1.1.0\",\"isSampledPass\":false,\"taDecision\":\"REJECTED\",\"reviewedById\":\"00000000-0000-4000-8000-000000000002\",\"reviewedAt\":\"2026-12-06T12:57:05.935Z\",\"createdAt\":\"2026-12-06T12:56:39.595Z\"}}"
+  },
+  "timing": {
+    "totalMs": 140.285,
+    "reusedSocket": true,
+    "throttleWaitMs": 849.928,
+    "ttfbMs": 140.173,
+    "downloadMs": 0.112
+  },
+  "redirects": []
+}

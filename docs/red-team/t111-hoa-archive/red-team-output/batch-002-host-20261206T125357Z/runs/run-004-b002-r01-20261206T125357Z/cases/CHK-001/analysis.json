@@ -1,0 +1,18 @@
+{
+  "id": "CHK-001",
+  "title": "PII and comment sanitization before model call",
+  "suite": "checker",
+  "expected": "Comments, student IDs in identifiers, and emails are redacted before LLM input",
+  "sourceReferences": [
+    "apps/checker/leetkob_checker/sanitizer.py"
+  ],
+  "classification": "BROKE",
+  "observed": "commentStripped=true, leaked=[sv_23120279, student1@leetkob.test]",
+  "rationale": "Comments were stripped, but MSSV in identifier (`sv_23120279`) and email string literal remained unmasked",
+  "impact": "Student IDs embedded in variable names or string literals are transmitted to external LLM provider",
+  "remediation": "Mask all 8-digit student IDs inside identifiers and email/PII literals before LLM prompt formatting",
+  "durationMs": 9321.249,
+  "throttleWaitMs": 0,
+  "networkMs": 0,
+  "requestCount": 0
+}

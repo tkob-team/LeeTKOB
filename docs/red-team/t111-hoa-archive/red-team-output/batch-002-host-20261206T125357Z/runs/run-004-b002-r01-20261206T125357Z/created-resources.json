@@ -1,0 +1,22 @@
+{
+  "resources": [
+    {
+      "type": "lab",
+      "id": "71fad276-43c0-4693-babd-92481f9f247c",
+      "note": "Baseline and contract lab",
+      "cleanup": "No delete endpoint is exposed; retain as labeled test data"
+    },
+    {
+      "type": "lab",
+      "id": "fd2dcccb-83f9-4307-951c-b7d17b8365a2",
+      "note": "Closed deadline test lab (SUB-011)",
+      "cleanup": "No delete endpoint is exposed; retain as labeled test data"
+    },
+    {
+      "type": "lab",
+      "id": "e296a5dd-e01e-4441-b2f4-d237dbc52810",
+      "note": "Human-gate & hard-rule workflow lab (no LLM cost)",
+      "cleanup": "No delete endpoint is exposed; retain as labeled test data"
+    }
+  ]
+}

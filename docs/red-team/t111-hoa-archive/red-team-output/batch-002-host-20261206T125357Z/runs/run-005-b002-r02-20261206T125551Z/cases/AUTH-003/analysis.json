@@ -1,0 +1,18 @@
+{
+  "id": "AUTH-003",
+  "title": "Student attempts lab creation",
+  "suite": "auth",
+  "expected": "HTTP 403 FORBIDDEN_ROLE",
+  "sourceReferences": [
+    "apps/api/src/modules/labs/labs.routes.ts"
+  ],
+  "classification": "HELD",
+  "observed": "HTTP 403, RFC 9457 fields present",
+  "rationale": "The target matched student lab creation denial",
+  "impact": "The tested control resisted this case",
+  "remediation": "Keep the control and regression test",
+  "durationMs": 124.991,
+  "throttleWaitMs": 874.9,
+  "networkMs": 124.615,
+  "requestCount": 1
+}

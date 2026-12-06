@@ -1,0 +1,5 @@
+{
+  "method": "POST",
+  "path": "/api/v1/labs/fd2dcccb-83f9-4307-951c-b7d17b8365a2/submissions",
+  "afterDueAt": true
+}

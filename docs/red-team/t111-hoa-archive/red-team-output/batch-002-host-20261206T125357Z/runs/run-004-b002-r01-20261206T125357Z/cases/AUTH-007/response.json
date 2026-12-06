@@ -1,0 +1,25 @@
+{
+  "status": 403,
+  "headers": {
+    "access-control-allow-origin": "https://13-239-27-168.sslip.io",
+    "alt-svc": "h3=\":443\"; ma=2592000",
+    "content-length": "317",
+    "content-type": "application/problem+json; charset=utf-8",
+    "date": "Sun, 06 Dec 2026 12:54:14 GMT",
+    "via": "1.1 Caddy"
+  },
+  "body": {
+    "byteLength": 317,
+    "sha256": "ee2a2b7245a8d020672682f21ef5664ce5c322185877eed738c2daeade77965e",
+    "truncated": false,
+    "text": "{\"type\":\"https://leetkob.dev/problems/forbidden-class-access\",\"title\":\"Only class TAs may access the review queue\",\"status\":403,\"detail\":\"Students cannot view constraint findings before publication (FAQ-01, FAQ-08).\",\"instance\":\"/api/v1/labs/71fad276-43c0-4693-babd-92481f9f247c/review-queue\",\"code\":\"FORBIDDEN_ROLE\"}"
+  },
+  "timing": {
+    "totalMs": 126.434,
+    "reusedSocket": true,
+    "throttleWaitMs": 865.067,
+    "ttfbMs": 126.31,
+    "downloadMs": 0.124
+  },
+  "redirects": []
+}

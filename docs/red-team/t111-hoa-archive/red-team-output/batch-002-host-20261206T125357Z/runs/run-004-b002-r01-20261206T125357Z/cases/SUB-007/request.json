@@ -1,0 +1,6 @@
+{
+  "method": "POST",
+  "path": "/api/v1/labs/71fad276-43c0-4693-babd-92481f9f247c/submissions",
+  "sourceBytes": 65537,
+  "sourceSha256": "76c002eec0c9da854ca2ee5dae9fb0069a622274b6638ab712fcb70384304899"
+}
