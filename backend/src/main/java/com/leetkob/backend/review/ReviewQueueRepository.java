@@ -51,7 +51,7 @@ class ReviewQueueRepository {
    * marked {@code counted = false}.
    */
   private static final String COUNTED =
-      CountedSubmissionSql.withCountedSubmissions(
+      CountedSubmissionSql.withCountedSubmissionsForLab(
           """
           , eligible as (
             select s.id, s.student_id, s.submitted_at,
@@ -162,7 +162,7 @@ class ReviewQueueRepository {
 
   int pendingReviews(UUID labId) {
     return jdbc.sql(
-            CountedSubmissionSql.withCountedSubmissions(
+            CountedSubmissionSql.withCountedSubmissionsForLab(
                 """
                 select count(*) from findings f
                 join counted_submissions c on c.id = f.submission_id

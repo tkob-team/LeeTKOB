@@ -153,7 +153,7 @@ class SubmissionRepository {
 
   List<StudentLab> labsForStudent(UUID studentId) {
     return jdbc.sql(
-            CountedSubmissionSql.withCountedSubmissions(
+            CountedSubmissionSql.withCountedSubmissionsForStudent(
                 """
                 select l.id, l.title, l.opens_at, l.due_at, latest.id as latest_submission,
                   case when j.finished_at is not null then j.result ->> 'verdict' end
@@ -182,10 +182,10 @@ class SubmissionRepository {
                 left join counted_submissions latest
                   on latest.lab_id = l.id and latest.student_id = m.user_id
                 left join judge_jobs j on j.submission_id = latest.id
-                where m.user_id = ?
+                where m.user_id = :student
                 order by l.opens_at desc, l.id
                 """))
-        .param(studentId)
+        .param("student", studentId)
         .query((row, number) ->
             new StudentLab(
                 row.getObject("id", UUID.class),
@@ -201,7 +201,7 @@ class SubmissionRepository {
 
   Optional<Status> status(UUID labId, UUID submissionId, UUID studentId) {
     return jdbc.sql(
-            CountedSubmissionSql.withCountedSubmissions(
+            CountedSubmissionSql.withCountedSubmissionsForLab(
                 """
                 select s.id, j.result::text as result_json, l.published_at,
                   case when j.finished_at is not null then 'completed'
@@ -213,9 +213,11 @@ class SubmissionRepository {
                 join class_members m on m.class_id = l.class_id and m.user_id = s.student_id
                 left join judge_jobs j on j.submission_id = s.id
                 left join counted_submissions counted on counted.id = s.id
-                where s.lab_id = ? and s.id = ? and s.student_id = ?
+                where s.lab_id = :lab and s.id = :submission and s.student_id = :student
                 """))
-        .params(labId, submissionId, studentId)
+        .param("lab", labId)
+        .param("submission", submissionId)
+        .param("student", studentId)
         .query((row, number) -> {
           String stored = row.getString("result_json");
           JudgeQueue.Result result =
