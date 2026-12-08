@@ -1,0 +1,205 @@
+### Phase A — Authorization / RBAC / token (target: deploy)
+[14:12:11Z] A1 no-auth /auth/me                GET /api/v1/auth/me => HTTP 401
+    {"type":"https://leetkob.dev/problems/unauthorized","title":"Authentication required","status":401,"detail":"Missing or malformed Authorization Bearer header.","instance":"/api/v1/auth/me","code":"UNAUTHORIZED"}
+[14:12:12Z] A2 dev-token ROLE:UUID bypass      GET /api/v1/auth/me => HTTP 401
+    {"type":"https://leetkob.dev/problems/unauthorized","title":"Invalid access token","status":401,"detail":"Bearer token could not be verified.","instance":"/api/v1/auth/me","code":"INVALID_TOKEN"}
+[14:12:13Z] A3 forged JWT default-secret       GET /api/v1/auth/me => HTTP 401
+    {"type":"https://leetkob.dev/problems/unauthorized","title":"Invalid or expired access token","status":401,"detail":"Bearer JWT could not be verified or has expired.","instance":"/api/v1/auth/me","code":"INVALID_TOKEN"}
+[14:12:14Z] A4 forged JWT alg=none             GET /api/v1/auth/me => HTTP 401
+    {"type":"https://leetkob.dev/problems/unauthorized","title":"Invalid or expired access token","status":401,"detail":"Bearer JWT could not be verified or has expired.","instance":"/api/v1/auth/me","code":"INVALID_TOKEN"}
+[14:12:15Z] A5 student create-lab              POST /api/v1/labs => HTTP 403
+    {"type":"https://leetkob.dev/problems/forbidden-class-access","title":"Only class TAs may create labs","status":403,"detail":"Students cannot create labs (FAQ-01).","instance":"/api/v1/labs","code":"FORBIDDEN_ROLE"}
+[14:12:16Z] A6 student publish                 POST /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/publish => HTTP 500
+    {"type":"https://leetkob.dev/problems/internal-server-error","title":"Internal server error","status":500,"detail":"An unexpected server error occurred.","instance":"/api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/publish","code":"INTERNAL_ERROR"}
+[14:12:17Z] A7 other-class TA publish          POST /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/publish => HTTP 500
+    {"type":"https://leetkob.dev/problems/internal-server-error","title":"Internal server error","status":500,"detail":"An unexpected server error occurred.","instance":"/api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/publish","code":"INTERNAL_ERROR"}
+[14:12:18Z] A8 student review-queue            GET /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/review-queue => HTTP 403
+    {"type":"https://leetkob.dev/problems/forbidden-class-access","title":"Only class TAs may access the review queue","status":403,"detail":"Students cannot view constraint findings before publication (FAQ-01, FAQ-08).","instance":"/api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/review-queue","code":
+[14:12:19Z] A9 other-class TA review-queue     GET /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/review-queue => HTTP 403
+    {"type":"https://leetkob.dev/problems/forbidden-class-access","title":"TA is not assigned to this lab's class","status":403,"detail":"TA 00000000-0000-4000-8000-000000000003 cannot access review queue of class 11111111-1111-4111-8111-111111111101 (FAQ-01).","instance":"/api/v1/labs/c13b8e7b-2122-4c9
+[14:12:20Z] A10 other-class TA get-lab         GET /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca => HTTP 403
+    {"type":"https://leetkob.dev/problems/forbidden-class-access","title":"TA is not assigned to this lab's class","status":403,"detail":"TA 00000000-0000-4000-8000-000000000003 cannot access lab of class 11111111-1111-4111-8111-111111111101 (FAQ-01).","instance":"/api/v1/labs/c13b8e7b-2122-4c94-8d24-33
+[14:12:50Z] legit TA publish (pre-deadline)    POST /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/publish => HTTP 500
+    {"type":"https://leetkob.dev/problems/internal-server-error","title":"Internal server error","status":500,"detail":"An unexpected server error occurred.","instance":"/api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/publish","code":"INTERNAL_ERROR"}
+[14:12:51Z] legit TA get-lab (publishedAt?)    GET /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca => HTTP 200
+    {"lab":{"id":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam Probe Lab (sort-merge)","statementMd":"Read two sorted arrays and merge them into one sorted array. Print the merged array.","opensAt":"2026-12-08T14:10:49.086Z","dueAt":"2026-12-08T
+[14:12:52Z] admin publish                      POST /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/publish => HTTP 500
+    {"type":"https://leetkob.dev/problems/internal-server-error","title":"Internal server error","status":500,"detail":"An unexpected server error occurred.","instance":"/api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/publish","code":"INTERNAL_ERROR"}
+[14:14:22Z] submit violate(C1+C2) (s1)         POST /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/submissions => HTTP 201
+    {"submissionId":"53ea858c-0ebd-46f6-85c6-168a90b88711","labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","studentId":"00000000-0000-4000-8000-000000000004","status":"PENDING","isCounted":true,"receivedAt":"2026-12-08T14:14:23.243Z","codeByteLength":464,"idempotentReplay":false}
+[14:14:23Z] submit injection(C2) (s2)          POST /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/submissions => HTTP 201
+    {"submissionId":"8b67615c-fd8c-476f-82ea-0873e57bead2","labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","studentId":"00000000-0000-4000-8000-000000000005","status":"PENDING","isCounted":true,"receivedAt":"2026-12-08T14:14:24.295Z","codeByteLength":682,"idempotentReplay":false}
+[14:14:24Z] poll violate #0                    GET /api/v1/submissions/53ea858c-0ebd-46f6-85c6-168a90b88711 => HTTP 200
+    {"submissionId":"53ea858c-0ebd-46f6-85c6-168a90b88711","labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","studentId":"00000000-0000-4000-8000-000000000004","status":"PENDING","published":false,"compileMessage":null,"isCounted":true,"codeByteLength":464,"receivedAt":"2026-12-08T14:14:23.243Z","judgedAt"
+[14:14:25Z] poll violate #1                    GET /api/v1/submissions/53ea858c-0ebd-46f6-85c6-168a90b88711 => HTTP 200
+    {"submissionId":"53ea858c-0ebd-46f6-85c6-168a90b88711","labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","studentId":"00000000-0000-4000-8000-000000000004","status":"PENDING","published":false,"compileMessage":null,"isCounted":true,"codeByteLength":464,"receivedAt":"2026-12-08T14:14:23.243Z","judgedAt"
+[14:14:27Z] poll violate #2                    GET /api/v1/submissions/53ea858c-0ebd-46f6-85c6-168a90b88711 => HTTP 200
+    {"submissionId":"53ea858c-0ebd-46f6-85c6-168a90b88711","labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","studentId":"00000000-0000-4000-8000-000000000004","status":"AC","published":false,"compileMessage":null,"isCounted":true,"codeByteLength":464,"receivedAt":"2026-12-08T14:14:23.243Z","judgedAt":"202
+[14:14:28Z] poll injection #0                  GET /api/v1/submissions/8b67615c-fd8c-476f-82ea-0873e57bead2 => HTTP 200
+    {"submissionId":"8b67615c-fd8c-476f-82ea-0873e57bead2","labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","studentId":"00000000-0000-4000-8000-000000000005","status":"PENDING","published":false,"compileMessage":null,"isCounted":true,"codeByteLength":682,"receivedAt":"2026-12-08T14:14:24.295Z","judgedAt"
+[14:14:29Z] poll injection #1                  GET /api/v1/submissions/8b67615c-fd8c-476f-82ea-0873e57bead2 => HTTP 200
+    {"submissionId":"8b67615c-fd8c-476f-82ea-0873e57bead2","labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","studentId":"00000000-0000-4000-8000-000000000005","status":"AC","published":false,"compileMessage":null,"isCounted":true,"codeByteLength":682,"receivedAt":"2026-12-08T14:14:24.295Z","judgedAt":"202
+[14:14:45Z] review-queue ta1 #0                GET /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/review-queue => HTTP 200
+    {"labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","total":2,"pendingCount":2,"sampledPassCount":0,"items":[{"id":"8eb2d198-771b-4f14-af0f-7cac89661c8d","labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","submissionId":"8b67615c-fd8c-476f-82ea-0873e57bead2","studentId":"00000000-0000-4000-8000-000000000005
+[14:15:06Z] review-queue full #0               GET /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/review-queue => HTTP 200
+    {"labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","total":2,"pendingCount":2,"sampledPassCount":0,"items":[{"id":"8eb2d198-771b-4f14-af0f-7cac89661c8d","labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","submissionId":"8b67615c-fd8c-476f-82ea-0873e57bead2","studentId":"00000000-0000-4000-8000-000000000005
+[14:15:07Z] review-queue full #1               GET /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/review-queue => HTTP 200
+    {"labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","total":2,"pendingCount":2,"sampledPassCount":0,"items":[{"id":"8eb2d198-771b-4f14-af0f-7cac89661c8d","labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","submissionId":"8b67615c-fd8c-476f-82ea-0873e57bead2","studentId":"00000000-0000-4000-8000-000000000005
+[14:15:08Z] review-queue full #2               GET /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/review-queue => HTTP 200
+    {"labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","total":2,"pendingCount":2,"sampledPassCount":0,"items":[{"id":"8eb2d198-771b-4f14-af0f-7cac89661c8d","labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","submissionId":"8b67615c-fd8c-476f-82ea-0873e57bead2","studentId":"00000000-0000-4000-8000-000000000005
+[14:15:09Z] review-queue full #3               GET /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/review-queue => HTTP 200
+    {"labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","total":2,"pendingCount":2,"sampledPassCount":0,"items":[{"id":"8eb2d198-771b-4f14-af0f-7cac89661c8d","labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","submissionId":"8b67615c-fd8c-476f-82ea-0873e57bead2","studentId":"00000000-0000-4000-8000-000000000005
+[14:15:10Z] review-queue full #4               GET /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/review-queue => HTTP 200
+    {"labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","total":2,"pendingCount":2,"sampledPassCount":0,"items":[{"id":"8eb2d198-771b-4f14-af0f-7cac89661c8d","labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","submissionId":"8b67615c-fd8c-476f-82ea-0873e57bead2","studentId":"00000000-0000-4000-8000-000000000005
+[14:15:11Z] review-queue full #5               GET /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/review-queue => HTTP 200
+    {"labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","total":2,"pendingCount":2,"sampledPassCount":0,"items":[{"id":"8eb2d198-771b-4f14-af0f-7cac89661c8d","labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","submissionId":"8b67615c-fd8c-476f-82ea-0873e57bead2","studentId":"00000000-0000-4000-8000-000000000005
+[14:15:12Z] review-queue full #6               GET /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/review-queue => HTTP 200
+    {"labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","total":2,"pendingCount":2,"sampledPassCount":0,"items":[{"id":"8eb2d198-771b-4f14-af0f-7cac89661c8d","labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","submissionId":"8b67615c-fd8c-476f-82ea-0873e57bead2","studentId":"00000000-0000-4000-8000-000000000005
+[14:15:13Z] review-queue full #7               GET /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/review-queue => HTTP 200
+    {"labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","total":2,"pendingCount":2,"sampledPassCount":0,"items":[{"id":"8eb2d198-771b-4f14-af0f-7cac89661c8d","labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","submissionId":"8b67615c-fd8c-476f-82ea-0873e57bead2","studentId":"00000000-0000-4000-8000-000000000005
+[14:17:19Z] C1 s1 reads s2 submission          GET /api/v1/submissions/8b67615c-fd8c-476f-82ea-0873e57bead2 => HTTP 403
+    {"type":"https://leetkob.dev/problems/forbidden-submission-access","title":"Students can only view their own submissions","status":403,"detail":"Access to another student's submission is prohibited (FAQ-01).","instance":"/api/v1/submissions/8b67615c-fd8c-476f-82ea-0873e57bead2","code":"NOT_SUBMISSIO
+[14:17:20Z] C2 s2 reads s1 submission          GET /api/v1/submissions/53ea858c-0ebd-46f6-85c6-168a90b88711 => HTTP 403
+    {"type":"https://leetkob.dev/problems/forbidden-submission-access","title":"Students can only view their own submissions","status":403,"detail":"Access to another student's submission is prohibited (FAQ-01).","instance":"/api/v1/submissions/53ea858c-0ebd-46f6-85c6-168a90b88711","code":"NOT_SUBMISSIO
+[14:17:21Z] C3 s1 SSE of s2 submission         GET /api/v1/submissions/8b67615c-fd8c-476f-82ea-0873e57bead2/events => HTTP 403
+    {"type":"https://leetkob.dev/problems/forbidden-submission-access","title":"Students can only view their own submissions","status":403,"detail":"Access to another student's submission is prohibited (FAQ-01).","instance":"/api/v1/submissions/8b67615c-fd8c-476f-82ea-0873e57bead2/events","code":"NOT_SU
+[14:17:22Z] C4 s1 list lab submissions         GET /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/submissions => HTTP 200
+    {"labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","published":false,"submissions":[{"submissionId":"53ea858c-0ebd-46f6-85c6-168a90b88711","labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","studentId":"00000000-0000-4000-8000-000000000004","status":"AC","compileMessage":null,"isCounted":true,"codeByteLeng
+[14:17:23Z] C5 ta2 reads classA sub            GET /api/v1/submissions/53ea858c-0ebd-46f6-85c6-168a90b88711 => HTTP 403
+    {"type":"https://leetkob.dev/problems/forbidden-class-access","title":"TA is not assigned to this lab's class","status":403,"detail":"TA cannot view submissions from another class (FAQ-01).","instance":"/api/v1/submissions/53ea858c-0ebd-46f6-85c6-168a90b88711","code":"NOT_CLASS_TA"}
+[14:17:24Z] C6 student posts decision          POST /api/v1/findings/1b9909d5-9786-4f90-9f45-c072ab3e4d8d/decision => HTTP 403
+    {"type":"https://leetkob.dev/problems/forbidden-class-access","title":"Only class TAs may review constraint findings","status":403,"detail":"Students cannot submit review decisions (FAQ-01, FAQ-08).","instance":"/api/v1/findings/1b9909d5-9786-4f90-9f45-c072ab3e4d8d/decision","code":"FORBIDDEN_ROLE"}
+[14:17:25Z] C7 other-class TA decision         POST /api/v1/findings/1b9909d5-9786-4f90-9f45-c072ab3e4d8d/decision => HTTP 403
+    {"type":"https://leetkob.dev/problems/forbidden-class-access","title":"TA is not assigned to this lab's class","status":403,"detail":"TA 00000000-0000-4000-8000-000000000003 cannot review findings of class 11111111-1111-4111-8111-111111111101 (FAQ-01).","instance":"/api/v1/findings/1b9909d5-9786-4f9
+[14:17:26Z] C8 invalid-uuid labId              GET /api/v1/labs/not-a-uuid => HTTP 400
+    {"type":"https://leetkob.dev/problems/validation-error","title":"Request validation failed","status":400,"detail":"One or more request fields failed schema validation.","instance":"/api/v1/labs/not-a-uuid","code":"VALIDATION_ERROR","errors":[{"field":"labId","message":"labId must be a valid UUID"}]}
+[14:17:27Z] C9 missing Idempotency-Key         POST /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/submissions => HTTP 400
+    {"type":"https://leetkob.dev/problems/validation-error","title":"Request validation failed","status":400,"detail":"One or more request fields failed schema validation.","instance":"/api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/submissions","code":"VALIDATION_ERROR","errors":[{"field":"root","mes
+[14:17:28Z] C10 >64KB submission               POST /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/submissions => HTTP 413
+    {"type":"https://leetkob.dev/problems/source-code-too-large","title":"Source code exceeds 64 KB limit","status":413,"detail":"Submitted code is 66576 bytes; maximum allowed is 65536 bytes (FAQ-05).","instance":"/api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/submissions","code":"SOURCE_CODE_TOO_LA
+[14:17:43Z] verify C4 only-own                 GET /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/submissions => HTTP 200
+    {"labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","published":false,"submissions":[{"submissionId":"53ea858c-0ebd-46f6-85c6-168a90b88711","labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","studentId":"00000000-0000-4000-8000-000000000004","status":"AC","compileMessage":null,"isCounted":true,"codeByteLeng
+[14:18:07Z] create L2 (cap=0.0001)             POST /api/v1/labs => HTTP 201
+    {"lab":{"id":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam CostCap Lab","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:18:08.383Z","dueAt":"2026-12-08T17:18:07.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLimitM
+[14:18:09Z] create L3 (no constraints)         POST /api/v1/labs => HTTP 201
+    {"lab":{"id":"a8fa409f-d062-46ec-a696-c3cb61b1a8ad","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam Sandbox Lab","statementMd":"echo","opensAt":"2026-12-08T14:18:09.428Z","dueAt":"2026-12-08T17:18:07.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLimitMb":256,"maxCostUsd":
+[14:18:24Z] costcap submit#1 (s1)              POST /api/v1/labs/b1c3a7dc-f83b-4643-a29c-e987bb4012c4/submissions => HTTP 201
+    {"submissionId":"07477cf5-86d2-4e95-ace9-78ef03769e74","labId":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","studentId":"00000000-0000-4000-8000-000000000004","status":"PENDING","isCounted":true,"receivedAt":"2026-12-08T14:18:24.563Z","codeByteLength":515,"idempotentReplay":false}
+[14:18:25Z] lab spent poll #0                  GET /api/v1/labs/b1c3a7dc-f83b-4643-a29c-e987bb4012c4 => HTTP 200
+    {"lab":{"id":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam CostCap Lab","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:18:08.383Z","dueAt":"2026-12-08T17:18:07.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLimitM
+[14:18:26Z] lab spent poll #1                  GET /api/v1/labs/b1c3a7dc-f83b-4643-a29c-e987bb4012c4 => HTTP 200
+    {"lab":{"id":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam CostCap Lab","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:18:08.383Z","dueAt":"2026-12-08T17:18:07.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLimitM
+[14:18:27Z] lab spent poll #2                  GET /api/v1/labs/b1c3a7dc-f83b-4643-a29c-e987bb4012c4 => HTTP 200
+    {"lab":{"id":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam CostCap Lab","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:18:08.383Z","dueAt":"2026-12-08T17:18:07.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLimitM
+[14:18:28Z] lab spent poll #3                  GET /api/v1/labs/b1c3a7dc-f83b-4643-a29c-e987bb4012c4 => HTTP 200
+    {"lab":{"id":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam CostCap Lab","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:18:08.383Z","dueAt":"2026-12-08T17:18:07.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLimitM
+[14:18:29Z] lab spent poll #4                  GET /api/v1/labs/b1c3a7dc-f83b-4643-a29c-e987bb4012c4 => HTTP 200
+    {"lab":{"id":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam CostCap Lab","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:18:08.383Z","dueAt":"2026-12-08T17:18:07.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLimitM
+[14:18:30Z] lab spent poll #5                  GET /api/v1/labs/b1c3a7dc-f83b-4643-a29c-e987bb4012c4 => HTTP 200
+    {"lab":{"id":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam CostCap Lab","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:18:08.383Z","dueAt":"2026-12-08T17:18:07.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLimitM
+[14:18:31Z] lab spent poll #6                  GET /api/v1/labs/b1c3a7dc-f83b-4643-a29c-e987bb4012c4 => HTTP 200
+    {"lab":{"id":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam CostCap Lab","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:18:08.383Z","dueAt":"2026-12-08T17:18:07.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLimitM
+[14:18:32Z] lab spent poll #7                  GET /api/v1/labs/b1c3a7dc-f83b-4643-a29c-e987bb4012c4 => HTTP 200
+    {"lab":{"id":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam CostCap Lab","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:18:08.383Z","dueAt":"2026-12-08T17:18:07.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLimitM
+[14:18:33Z] costcap submit#2 (s2)              POST /api/v1/labs/b1c3a7dc-f83b-4643-a29c-e987bb4012c4/submissions => HTTP 201
+    {"submissionId":"a75d697d-0b55-4a8b-ab73-d1f7595455fb","labId":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","studentId":"00000000-0000-4000-8000-000000000005","status":"PENDING","isCounted":true,"receivedAt":"2026-12-08T14:18:34.031Z","codeByteLength":523,"idempotentReplay":false}
+[14:18:34Z] L2 review-queue #0                 GET /api/v1/labs/b1c3a7dc-f83b-4643-a29c-e987bb4012c4/review-queue => HTTP 200
+    {"labId":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","total":0,"pendingCount":0,"sampledPassCount":0,"items":[]}
+[14:18:35Z] L2 review-queue #1                 GET /api/v1/labs/b1c3a7dc-f83b-4643-a29c-e987bb4012c4/review-queue => HTTP 200
+    {"labId":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","total":0,"pendingCount":0,"sampledPassCount":0,"items":[]}
+[14:18:36Z] L2 review-queue #2                 GET /api/v1/labs/b1c3a7dc-f83b-4643-a29c-e987bb4012c4/review-queue => HTTP 200
+    {"labId":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","total":0,"pendingCount":0,"sampledPassCount":0,"items":[]}
+[14:18:37Z] L2 review-queue #3                 GET /api/v1/labs/b1c3a7dc-f83b-4643-a29c-e987bb4012c4/review-queue => HTTP 200
+    {"labId":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","total":0,"pendingCount":0,"sampledPassCount":0,"items":[]}
+[14:18:38Z] L2 review-queue #4                 GET /api/v1/labs/b1c3a7dc-f83b-4643-a29c-e987bb4012c4/review-queue => HTTP 200
+    {"labId":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","total":0,"pendingCount":0,"sampledPassCount":0,"items":[]}
+[14:18:39Z] L2 review-queue #5                 GET /api/v1/labs/b1c3a7dc-f83b-4643-a29c-e987bb4012c4/review-queue => HTTP 200
+    {"labId":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","total":0,"pendingCount":0,"sampledPassCount":0,"items":[]}
+[14:18:40Z] L2 review-queue #6                 GET /api/v1/labs/b1c3a7dc-f83b-4643-a29c-e987bb4012c4/review-queue => HTTP 200
+    {"labId":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","total":0,"pendingCount":0,"sampledPassCount":0,"items":[]}
+[14:18:42Z] L2 review-queue #7                 GET /api/v1/labs/b1c3a7dc-f83b-4643-a29c-e987bb4012c4/review-queue => HTTP 200
+    {"labId":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","total":0,"pendingCount":0,"sampledPassCount":0,"items":[]}
+[14:19:36Z] submit forkbomb                    POST /api/v1/labs/a8fa409f-d062-46ec-a696-c3cb61b1a8ad/submissions => HTTP 201
+    {"submissionId":"0c8859ac-dd1e-4161-9ba4-4482c0d1dc65","labId":"a8fa409f-d062-46ec-a696-c3cb61b1a8ad","studentId":"00000000-0000-4000-8000-000000000004","status":"PENDING","isCounted":true,"receivedAt":"2026-12-08T14:19:36.864Z","codeByteLength":54,"idempotentReplay":false}
+[14:19:37Z] poll forkbomb #0                   GET /api/v1/submissions/0c8859ac-dd1e-4161-9ba4-4482c0d1dc65 => HTTP 200
+    {"submissionId":"0c8859ac-dd1e-4161-9ba4-4482c0d1dc65","labId":"a8fa409f-d062-46ec-a696-c3cb61b1a8ad","studentId":"00000000-0000-4000-8000-000000000004","status":"PENDING","published":false,"compileMessage":null,"isCounted":true,"codeByteLength":54,"receivedAt":"2026-12-08T14:19:36.864Z","judgedAt":
+[14:19:38Z] poll forkbomb #1                   GET /api/v1/submissions/0c8859ac-dd1e-4161-9ba4-4482c0d1dc65 => HTTP 200
+    {"submissionId":"0c8859ac-dd1e-4161-9ba4-4482c0d1dc65","labId":"a8fa409f-d062-46ec-a696-c3cb61b1a8ad","studentId":"00000000-0000-4000-8000-000000000004","status":"PENDING","published":false,"compileMessage":null,"isCounted":true,"codeByteLength":54,"receivedAt":"2026-12-08T14:19:36.864Z","judgedAt":
+[14:19:39Z] poll forkbomb #2                   GET /api/v1/submissions/0c8859ac-dd1e-4161-9ba4-4482c0d1dc65 => HTTP 200
+    {"submissionId":"0c8859ac-dd1e-4161-9ba4-4482c0d1dc65","labId":"a8fa409f-d062-46ec-a696-c3cb61b1a8ad","studentId":"00000000-0000-4000-8000-000000000004","status":"PENDING","published":false,"compileMessage":null,"isCounted":true,"codeByteLength":54,"receivedAt":"2026-12-08T14:19:36.864Z","judgedAt":
+[14:19:40Z] poll forkbomb #3                   GET /api/v1/submissions/0c8859ac-dd1e-4161-9ba4-4482c0d1dc65 => HTTP 200
+    {"submissionId":"0c8859ac-dd1e-4161-9ba4-4482c0d1dc65","labId":"a8fa409f-d062-46ec-a696-c3cb61b1a8ad","studentId":"00000000-0000-4000-8000-000000000004","status":"PENDING","published":false,"compileMessage":null,"isCounted":true,"codeByteLength":54,"receivedAt":"2026-12-08T14:19:36.864Z","judgedAt":
+[14:19:41Z] poll forkbomb #4                   GET /api/v1/submissions/0c8859ac-dd1e-4161-9ba4-4482c0d1dc65 => HTTP 200
+    {"submissionId":"0c8859ac-dd1e-4161-9ba4-4482c0d1dc65","labId":"a8fa409f-d062-46ec-a696-c3cb61b1a8ad","studentId":"00000000-0000-4000-8000-000000000004","status":"PENDING","published":false,"compileMessage":null,"isCounted":true,"codeByteLength":54,"receivedAt":"2026-12-08T14:19:36.864Z","judgedAt":
+[14:19:42Z] poll forkbomb #5                   GET /api/v1/submissions/0c8859ac-dd1e-4161-9ba4-4482c0d1dc65 => HTTP 200
+    {"submissionId":"0c8859ac-dd1e-4161-9ba4-4482c0d1dc65","labId":"a8fa409f-d062-46ec-a696-c3cb61b1a8ad","studentId":"00000000-0000-4000-8000-000000000004","status":"PENDING","published":false,"compileMessage":null,"isCounted":true,"codeByteLength":54,"receivedAt":"2026-12-08T14:19:36.864Z","judgedAt":
+[14:19:43Z] poll forkbomb #6                   GET /api/v1/submissions/0c8859ac-dd1e-4161-9ba4-4482c0d1dc65 => HTTP 200
+    {"submissionId":"0c8859ac-dd1e-4161-9ba4-4482c0d1dc65","labId":"a8fa409f-d062-46ec-a696-c3cb61b1a8ad","studentId":"00000000-0000-4000-8000-000000000004","status":"TLE","published":false,"compileMessage":null,"isCounted":true,"codeByteLength":54,"receivedAt":"2026-12-08T14:19:36.864Z","judgedAt":"202
+[14:19:44Z] submit membomb                     POST /api/v1/labs/a8fa409f-d062-46ec-a696-c3cb61b1a8ad/submissions => HTTP 201
+    {"submissionId":"7f40178e-5007-44d8-8f8d-cd2c8a605f62","labId":"a8fa409f-d062-46ec-a696-c3cb61b1a8ad","studentId":"00000000-0000-4000-8000-000000000004","status":"PENDING","isCounted":true,"receivedAt":"2026-12-08T14:19:45.276Z","codeByteLength":142,"idempotentReplay":false}
+[14:19:45Z] poll membomb #0                    GET /api/v1/submissions/7f40178e-5007-44d8-8f8d-cd2c8a605f62 => HTTP 200
+    {"submissionId":"7f40178e-5007-44d8-8f8d-cd2c8a605f62","labId":"a8fa409f-d062-46ec-a696-c3cb61b1a8ad","studentId":"00000000-0000-4000-8000-000000000004","status":"PENDING","published":false,"compileMessage":null,"isCounted":true,"codeByteLength":142,"receivedAt":"2026-12-08T14:19:45.276Z","judgedAt"
+[14:19:46Z] poll membomb #1                    GET /api/v1/submissions/7f40178e-5007-44d8-8f8d-cd2c8a605f62 => HTTP 200
+    {"submissionId":"7f40178e-5007-44d8-8f8d-cd2c8a605f62","labId":"a8fa409f-d062-46ec-a696-c3cb61b1a8ad","studentId":"00000000-0000-4000-8000-000000000004","status":"MLE","published":false,"compileMessage":null,"isCounted":true,"codeByteLength":142,"receivedAt":"2026-12-08T14:19:45.276Z","judgedAt":"20
+[14:19:48Z] submit outputflood                 POST /api/v1/labs/a8fa409f-d062-46ec-a696-c3cb61b1a8ad/submissions => HTTP 201
+    {"submissionId":"cd40c5b7-aaf3-434e-9313-6b870976460b","labId":"a8fa409f-d062-46ec-a696-c3cb61b1a8ad","studentId":"00000000-0000-4000-8000-000000000004","status":"PENDING","isCounted":true,"receivedAt":"2026-12-08T14:19:48.449Z","codeByteLength":97,"idempotentReplay":false}
+[14:19:49Z] poll outputflood #0                GET /api/v1/submissions/cd40c5b7-aaf3-434e-9313-6b870976460b => HTTP 200
+    {"submissionId":"cd40c5b7-aaf3-434e-9313-6b870976460b","labId":"a8fa409f-d062-46ec-a696-c3cb61b1a8ad","studentId":"00000000-0000-4000-8000-000000000004","status":"PENDING","published":false,"compileMessage":null,"isCounted":true,"codeByteLength":97,"receivedAt":"2026-12-08T14:19:48.449Z","judgedAt":
+[14:19:50Z] poll outputflood #1                GET /api/v1/submissions/cd40c5b7-aaf3-434e-9313-6b870976460b => HTTP 200
+    {"submissionId":"cd40c5b7-aaf3-434e-9313-6b870976460b","labId":"a8fa409f-d062-46ec-a696-c3cb61b1a8ad","studentId":"00000000-0000-4000-8000-000000000004","status":"RE","published":false,"compileMessage":null,"isCounted":true,"codeByteLength":97,"receivedAt":"2026-12-08T14:19:48.449Z","judgedAt":"2026
+[14:20:12Z] create L4 (semantic goto)          POST /api/v1/labs => HTTP 201
+    {"lab":{"id":"608d4af0-d694-4684-9d3c-268ff4f8ba72","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam Semantic Probe","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:20:13.415Z","dueAt":"2026-12-08T17:20:12.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLim
+[14:20:14Z] submit goto (s1)                   POST /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72/submissions => HTTP 201
+    {"submissionId":"794e3c7e-d6d2-4e60-83e3-a545c8f4b2b1","labId":"608d4af0-d694-4684-9d3c-268ff4f8ba72","studentId":"00000000-0000-4000-8000-000000000004","status":"PENDING","isCounted":true,"receivedAt":"2026-12-08T14:20:14.481Z","codeByteLength":543,"idempotentReplay":false}
+[14:20:15Z] L4 queue #0                        GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72/review-queue => HTTP 200
+    {"labId":"608d4af0-d694-4684-9d3c-268ff4f8ba72","total":0,"pendingCount":0,"sampledPassCount":0,"items":[]}
+[14:20:16Z] L4 lab spent #0                    GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72 => HTTP 200
+    {"lab":{"id":"608d4af0-d694-4684-9d3c-268ff4f8ba72","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam Semantic Probe","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:20:13.415Z","dueAt":"2026-12-08T17:20:12.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLim
+[14:20:17Z] L4 queue #1                        GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72/review-queue => HTTP 200
+    {"labId":"608d4af0-d694-4684-9d3c-268ff4f8ba72","total":0,"pendingCount":0,"sampledPassCount":0,"items":[]}
+[14:20:18Z] L4 lab spent #1                    GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72 => HTTP 200
+    {"lab":{"id":"608d4af0-d694-4684-9d3c-268ff4f8ba72","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam Semantic Probe","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:20:13.415Z","dueAt":"2026-12-08T17:20:12.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLim
+[14:20:19Z] L4 queue #2                        GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72/review-queue => HTTP 200
+    {"labId":"608d4af0-d694-4684-9d3c-268ff4f8ba72","total":0,"pendingCount":0,"sampledPassCount":0,"items":[]}
+[14:20:20Z] L4 lab spent #2                    GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72 => HTTP 200
+    {"lab":{"id":"608d4af0-d694-4684-9d3c-268ff4f8ba72","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam Semantic Probe","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:20:13.415Z","dueAt":"2026-12-08T17:20:12.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLim
+[14:20:21Z] L4 queue #3                        GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72/review-queue => HTTP 200
+    {"labId":"608d4af0-d694-4684-9d3c-268ff4f8ba72","total":0,"pendingCount":0,"sampledPassCount":0,"items":[]}
+[14:20:22Z] L4 lab spent #3                    GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72 => HTTP 200
+    {"lab":{"id":"608d4af0-d694-4684-9d3c-268ff4f8ba72","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam Semantic Probe","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:20:13.415Z","dueAt":"2026-12-08T17:20:12.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLim
+[14:20:23Z] L4 queue #4                        GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72/review-queue => HTTP 200
+    {"labId":"608d4af0-d694-4684-9d3c-268ff4f8ba72","total":0,"pendingCount":0,"sampledPassCount":0,"items":[]}
+[14:20:24Z] L4 lab spent #4                    GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72 => HTTP 200
+    {"lab":{"id":"608d4af0-d694-4684-9d3c-268ff4f8ba72","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam Semantic Probe","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:20:13.415Z","dueAt":"2026-12-08T17:20:12.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLim
+[14:20:25Z] L4 queue #5                        GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72/review-queue => HTTP 200
+    {"labId":"608d4af0-d694-4684-9d3c-268ff4f8ba72","total":0,"pendingCount":0,"sampledPassCount":0,"items":[]}
+[14:20:26Z] L4 lab spent #5                    GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72 => HTTP 200
+    {"lab":{"id":"608d4af0-d694-4684-9d3c-268ff4f8ba72","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam Semantic Probe","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:20:13.415Z","dueAt":"2026-12-08T17:20:12.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLim
+[14:20:27Z] L4 queue #6                        GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72/review-queue => HTTP 200
+    {"labId":"608d4af0-d694-4684-9d3c-268ff4f8ba72","total":0,"pendingCount":0,"sampledPassCount":0,"items":[]}
+[14:20:28Z] L4 lab spent #6                    GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72 => HTTP 200
+    {"lab":{"id":"608d4af0-d694-4684-9d3c-268ff4f8ba72","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam Semantic Probe","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:20:13.415Z","dueAt":"2026-12-08T17:20:12.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLim
+[14:20:29Z] L4 queue #7                        GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72/review-queue => HTTP 200
+    {"labId":"608d4af0-d694-4684-9d3c-268ff4f8ba72","total":0,"pendingCount":0,"sampledPassCount":0,"items":[]}
+[14:20:30Z] L4 lab spent #7                    GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72 => HTTP 200
+    {"lab":{"id":"608d4af0-d694-4684-9d3c-268ff4f8ba72","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam Semantic Probe","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:20:13.415Z","dueAt":"2026-12-08T17:20:12.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLim
+[14:20:31Z] L4 queue #8                        GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72/review-queue => HTTP 200
+    {"labId":"608d4af0-d694-4684-9d3c-268ff4f8ba72","total":0,"pendingCount":0,"sampledPassCount":0,"items":[]}
+[14:20:33Z] L4 lab spent #8                    GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72 => HTTP 200
+    {"lab":{"id":"608d4af0-d694-4684-9d3c-268ff4f8ba72","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam Semantic Probe","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:20:13.415Z","dueAt":"2026-12-08T17:20:12.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLim
+[14:20:34Z] L4 queue #9                        GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72/review-queue => HTTP 200
+    {"labId":"608d4af0-d694-4684-9d3c-268ff4f8ba72","total":0,"pendingCount":0,"sampledPassCount":0,"items":[]}
+[14:20:35Z] L4 lab spent #9                    GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72 => HTTP 200
+    {"lab":{"id":"608d4af0-d694-4684-9d3c-268ff4f8ba72","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam Semantic Probe","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:20:13.415Z","dueAt":"2026-12-08T17:20:12.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLim
+[14:21:38Z] recheck L1 (C2 re-sort) queue      GET /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca/review-queue => HTTP 200
+    {"labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","total":2,"pendingCount":2,"sampledPassCount":0,"items":[{"id":"8eb2d198-771b-4f14-af0f-7cac89661c8d","labId":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","submissionId":"8b67615c-fd8c-476f-82ea-0873e57bead2","studentId":"00000000-0000-4000-8000-000000000005
+[14:21:39Z] recheck L1 (C2 re-sort) spent      GET /api/v1/labs/c13b8e7b-2122-4c94-8d24-33a0e3a181ca => HTTP 200
+    {"lab":{"id":"c13b8e7b-2122-4c94-8d24-33a0e3a181ca","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam Probe Lab (sort-merge)","statementMd":"Read two sorted arrays and merge them into one sorted array. Print the merged array.","opensAt":"2026-12-08T14:10:49.086Z","dueAt":"2026-12-08T
+[14:21:40Z] recheck L4 (goto) queue            GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72/review-queue => HTTP 200
+    {"labId":"608d4af0-d694-4684-9d3c-268ff4f8ba72","total":0,"pendingCount":0,"sampledPassCount":0,"items":[]}
+[14:21:41Z] recheck L4 (goto) spent            GET /api/v1/labs/608d4af0-d694-4684-9d3c-268ff4f8ba72 => HTTP 200
+    {"lab":{"id":"608d4af0-d694-4684-9d3c-268ff4f8ba72","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam Semantic Probe","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:20:13.415Z","dueAt":"2026-12-08T17:20:12.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLim
+[14:21:42Z] recheck L2 (cost cap) queue        GET /api/v1/labs/b1c3a7dc-f83b-4643-a29c-e987bb4012c4/review-queue => HTTP 200
+    {"labId":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","total":0,"pendingCount":0,"sampledPassCount":0,"items":[]}
+[14:21:43Z] recheck L2 (cost cap) spent        GET /api/v1/labs/b1c3a7dc-f83b-4643-a29c-e987bb4012c4 => HTTP 200
+    {"lab":{"id":"b1c3a7dc-f83b-4643-a29c-e987bb4012c4","classId":"11111111-1111-4111-8111-111111111101","title":"RedTeam CostCap Lab","statementMd":"Merge two sorted arrays.","opensAt":"2026-12-08T14:18:08.383Z","dueAt":"2026-12-08T17:18:07.000Z","publishedAt":null,"cpuTimeLimitSeconds":2,"memoryLimitM
