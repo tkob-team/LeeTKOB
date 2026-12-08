@@ -12,7 +12,8 @@ const usage =
   'node scripts/submission-load.mjs --url http://127.0.0.1:8080 --lab <uuid> ' +
   '[--count 1] [--concurrency 1] [--timeout-ms 5000]\n' +
   'Set LEETKOB_LOAD_TOKEN for local smoke or pass --pa5-load --receipt-manifest PATH ' +
-  'with 80 JWTs on stdin or --seed-class CLASS_UUID.';
+  'with 80 JWTs on stdin or --seed-class CLASS_UUID.\n' +
+  'See load/README.md to create the synthetic class/lab and seed 80 accounts via seed-load.';
 
 async function seededTokens(base, classId, secret) {
   if (!secret || secret.length < 32) throw new Error('Set a 32-character LOAD_SEED_SECRET.');
@@ -27,7 +28,15 @@ async function seededTokens(base, classId, secret) {
       signal: AbortSignal.timeout(10_000),
       redirect: 'error',
     });
-    if (!response.ok) throw new Error('A seeded student could not sign in.');
+    if (!response.ok) {
+      const retryAfter = response.headers.get('retry-after');
+      const retryNote = retryAfter ? ` Retry-After=${retryAfter}s.` : '';
+      throw new Error(
+        `Seeded student ${student} sign-in failed (HTTP ${response.status}).${retryNote} ` +
+          'Check that seed-load ran for this CLASS_UUID with the same LOAD_SEED_SECRET; ' +
+          'repeated mismatches trigger the 20/IP/15m login lock.',
+      );
+    }
     const { token } = await response.json();
     return token;
   }

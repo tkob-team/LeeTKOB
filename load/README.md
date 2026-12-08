@@ -1,13 +1,13 @@
 # T102 load test runbook
 
-Agree on a test window with the deployment operator and use an empty lab in a dedicated
-synthetic class. Create the lab through the TA flow and configure a test for the driver's
-fixed C++ submission. Leave the lab open long enough for the load and judge queue drain.
+Agree on a test window with the deployment operator (**only after `2026-12-09 22:00 ICT`** and after `T145` / PR `#112` is deployed so `load/RESULT.md` measures the lab-scoped `counted_submissions` CTE). Use an empty lab in a dedicated synthetic class and leave the lab open long enough for the load and judge queue drain.
 
-On the VM, set the dedicated class UUID and read a randomly generated seed secret of at
-least 32 characters without echo. Keep the secret outside Git and do not use a real
-account password. The one-shot seed creates 80 class-scoped synthetic accounts and
-verifies existing accounts on repeat runs.
+## 1. Creating the dedicated class, 80 student accounts, and lab
+
+Because self-registration and CSV roster import (`T147`–`T149`) are not implemented yet, create the dedicated class and seed its 80 student accounts explicitly before running `--pa5-load`:
+
+1. Sign in as the seeded `ADMIN` account, create a dedicated synthetic class, assign a TA to it, and record `CLASS_UUID`.
+2. On the VM (coordinate with the deployment operator), set `LOAD_SEED_CLASS_ID` and read a randomly generated seed secret of at least 32 characters without echo. Keep the secret outside Git and do not use a real account password. The one-shot `seed-load` job (`LoadAccountSeeder`) runs in one transaction to create 80 class-scoped `STUDENT` accounts (`load-<CLASS_UUID>-1@leetkob.test` through `load-<CLASS_UUID>-80@leetkob.test`) with deterministic HMAC-SHA256 passwords, enrolls all 80 in `class_members`, and verifies existing accounts on repeat runs:
 
 ```sh
 export LOAD_SEED_CLASS_ID=CLASS_UUID
@@ -15,6 +15,17 @@ read -rs LOAD_SEED_SECRET
 export LOAD_SEED_SECRET
 docker compose -f deploy/docker-compose.yml --profile load run --rm seed-load
 ```
+
+3. Sign in as that class's TA and create a fresh empty lab in the dedicated class with a test case matching `int main() { return 0; }` (`expectedOutput` empty or matching your configured fixture), and record `LAB_UUID`.
+
+## 2. Rate limits and operational constraints (`#107`, `T128`, `T129`)
+
+- **Lab creation limit (`#107`):** A TA can create at most **10 labs per hour** (in-memory per API instance, `429 + Retry-After`). Do not recreate more than 10 throwaway labs in one hour under the same TA.
+- **Status streams (`#107`):** Each student keeps at most **3 open SSE streams**. `scripts/submission-load.mjs` does not open SSE streams; keep browser tabs closed for seeded accounts during the run.
+- **Submission intake limit (`T128`):** Each student has at most **1 in-flight submission** and **5 submissions per minute per lab**. `--pa5-load` submits exactly 1 time per distinct student across 80 accounts; use a fresh lab (or wait for all previous jobs to finish and clear the 1-minute window) before rerunning.
+- **Login lock (`T129`):** Failed logins lock at **5 failures per `(email, IP)`** and **20 failures per IP** per 15 minutes (`429 + Retry-After`). Successful sign-ins are not rate-limited, so double-check that `LOAD_SEED_SECRET` matches the VM before launching `--seed-class` to avoid locking `127.0.0.1` over the SSH tunnel.
+
+## 3. Tunneling to private nginx and running `--pa5-load`
 
 On the VM, find the deployed nginx container address on the Compose default
 network. The public ports belong to Caddy, so use the private nginx address for
