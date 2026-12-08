@@ -82,6 +82,8 @@ export interface QueueRow {
   sampledForReview: boolean;
   /** Why the verdict is `unsure` (TA views only). */
   unsureCause?: string;
+  /** True when a TA review changed or replaced the checker's proposed verdict. */
+  taModified: boolean;
   item: ReviewItem;
   finding: ConstraintFinding & { verdict: Verdict };
 }
@@ -174,16 +176,31 @@ export function toRows(items: ReviewItem[]): QueueRow[] {
     for (const finding of item.constraints) {
       const { verdict, source } = finding;
       if (verdict === null || source === null) continue;
+      const review = finding.review ?? null;
+      const currentVerdict: Verdict = review ? review.finalVerdict : verdict;
+      const taModified =
+        review !== null && (review.decision !== 'accept' || review.finalVerdict !== verdict);
+      const evidenceLines = review
+        ? review.finalVerdict === 'violation'
+          ? review.evidence.map((line) => line.line)
+          : []
+        : finding.evidence.map((line) => line.line);
+      const unsureCause = review
+        ? undefined
+        : finding.unsureCause
+          ? UNSURE_CAUSE[finding.unsureCause]
+          : undefined;
       rows.push({
         id: `${item.submissionId}:${finding.code}`,
         submissionId: submissionLabel(item.submissionId),
         constraint: `${finding.code} ${finding.text}`,
         deduction: finding.deduction,
         source,
-        verdict,
-        evidenceLines: finding.evidence.map((line) => line.line),
+        verdict: currentVerdict,
+        evidenceLines,
         sampledForReview: finding.sampledForReview === true,
-        unsureCause: finding.unsureCause ? UNSURE_CAUSE[finding.unsureCause] : undefined,
+        unsureCause,
+        taModified,
         item,
         finding: { ...finding, verdict },
       });

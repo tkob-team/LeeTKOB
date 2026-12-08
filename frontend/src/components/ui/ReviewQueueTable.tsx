@@ -18,6 +18,8 @@ export interface ReviewQueueRow {
   sampledForReview?: boolean;
   /** Why the verdict is `unsure`, shown under the badge (TA views only). */
   unsureCause?: string;
+  /** Marks a verdict modified by a TA review compared with the checker's proposal. */
+  taModified?: boolean;
 }
 
 /** What the table reads from a row; a feature may pass its own row type with more fields. */
@@ -100,6 +102,12 @@ export function ReviewQueueTable<Row extends ReviewQueueTableRow = ReviewQueueRo
                 <td>{renderSource ? renderSource(row) : row.source}</td>
                 <td>
                   <VerdictBadge verdict={row.verdict} />
+                  {row.taModified ? (
+                    <>
+                      {' '}
+                      <span className="lk-tag">TA đã sửa</span>
+                    </>
+                  ) : null}
                   {row.unsureCause ? <p className="lk-cause">{row.unsureCause}</p> : null}
                 </td>
                 <td>{evidenceLabel(row.evidenceLines)}</td>
