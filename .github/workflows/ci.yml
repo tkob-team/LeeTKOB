@@ -135,6 +135,23 @@ jobs:
         env:
           JUDGE_SANDBOX_TESTS: '1'
         run: sh ./mvnw -B -ntp -Dtest=DockerSandboxTest,JudgeWorkerRestartTest test
+      - name: Print runner diagnostics on sandbox failure
+        if: failure()
+        run: |
+          set +e
+          echo "=== kernel & cpu load ==="
+          uname -r
+          nproc
+          uptime
+          echo "=== docker version & cgroups ==="
+          docker version
+          docker info --format 'CgroupDriver={{.CgroupDriver}} CgroupVersion={{.CgroupVersion}} KernelVersion={{.KernelVersion}}'
+          echo "=== host memory.events ==="
+          cat /sys/fs/cgroup/memory.events 2>&1 || true
+          echo "=== kernel oom/kill log ==="
+          sudo -n dmesg | grep -Ei "oom|killed process|memory" | tail -n 100 || true
+          echo "=== sandbox container probe ==="
+          scripts/sandbox-stress.sh probe 1
       - uses: ./.github/actions/count-maven-downloads
         if: always()
 
