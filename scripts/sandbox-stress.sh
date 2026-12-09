@@ -72,12 +72,19 @@ probe)
 #include <iostream>
 #include <string>
 int main() {
-  std::string a, b, g;
+  std::string a, b, g, key, val;
   std::ifstream("/proc/self/oom_score_adj") >> a;
   std::ifstream("/proc/1/oom_score_adj") >> b;
   std::ifstream("/sys/fs/cgroup/memory.oom.group") >> g;
   std::cout << "program_oom_score_adj=" << a << " pid1_oom_score_adj=" << b
-            << " memory.oom.group=" << g << std::endl;
+            << " memory.oom.group=" << g;
+  std::ifstream events("/sys/fs/cgroup/memory.events");
+  while (events >> key >> val) {
+    if (key == "oom" || key == "oom_kill" || key == "oom_group_kill") {
+      std::cout << " " << key << "=" << val;
+    }
+  }
+  std::cout << std::endl;
 }
 CPP
   ;;

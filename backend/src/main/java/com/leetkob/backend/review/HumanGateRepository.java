@@ -68,7 +68,7 @@ class HumanGateRepository {
 
   Optional<Finding> countedFinding(UUID labId, UUID submissionId, String constraintCode) {
     return jdbc.sql(
-            CountedSubmissionSql.withCountedSubmissions(
+            CountedSubmissionSql.withCountedSubmissionsForLab(
                 """
                 select coalesce(lr.final_verdict, f.verdict) as current_verdict from findings f
                 join counted_submissions c on c.id = f.submission_id
@@ -114,7 +114,7 @@ class HumanGateRepository {
 
   int pendingReviews(UUID labId) {
     return jdbc.sql(
-            CountedSubmissionSql.withCountedSubmissions(
+            CountedSubmissionSql.withCountedSubmissionsForLab(
                 """
                 select count(*) from findings f
                 join counted_submissions c on c.id = f.submission_id

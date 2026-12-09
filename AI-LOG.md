@@ -1191,6 +1191,24 @@
 - **Not covered:** the deployed site was not queried; browsers that already saw the header will not go back to HTTP.
 - **By hand:** Spotted during the local self red-team that HSTS was only returned on `/api/*` while `/` omitted it (and Caddyfile comments still claimed HSTS was disabled), leaving first-time HTTP visitors exposed to downgrade before redirect; decided to set `Strict-Transport-Security: max-age=31536000` at nginx across all responses while hiding the backend's copy under `/api/` so the header appears once, and omitted `includeSubDomains` and `preload` since the site runs on a DuckDNS subdomain; accepted the one-year `max-age` trade-off—meaning the README HTTP rollback command only applies to browsers that have not yet seen the header—since production runs stably over Caddy HTTPS; verified the 5-path header check locally and queued deployment verification (`check-security-headers.sh` and `curl -sI`) after rebuilding the web service (`<TODO: fill deployment check result after rebuild>`).
 
+## 2026-12-08 - T145: Scope counted_submissions CTE before distinct on (B, Hoa)
+
+- **Tool:** Antigravity.
+- **Task:** filter `counted_submissions` in `CountedSubmissionSql` by `:lab` or `:student` before `distinct on (s.lab_id, s.student_id)` so queries stop scanning submissions across every lab.
+- **Kept:** all API/SQL contracts, migrations, existing tests, `checker/`, and `frontend/`.
+- **Changed:** replaced the unscoped `CountedSubmissionSql.withCountedSubmissions` helper with `withCountedSubmissionsForLab` (`where s.lab_id = :lab and s.submitted_at < l.due_at`) and `withCountedSubmissionsForStudent` (`where s.student_id = :student and s.submitted_at < l.due_at`), sharing the CTE body via a private helper; updated `HumanGateRepository`, `PassSamplingRepository`, `ReviewQueueRepository`, and `SubmissionRepository`; added `CountedSubmissionSqlTest` verifying per-lab filtering, PostgreSQL `EXPLAIN` plan order (`lab_id =` below `Unique`), and per-student filtering across labs.
+- **Not covered:** p95 latency re-measurement on the AWS deployment during the 80-submission load test (T102), deferred until after 2026-12-09 22:00 ICT.
+- **By hand:** Audited all callers of `CountedSubmissionSql` and confirmed seven of eight queries already scope to a single lab (`:lab`) while `SubmissionRepository.labsForStudent` needs all labs for one `:student`; removed the unscoped `withCountedSubmissions` method instead of leaving a fallback so future queries cannot silently scan the entire `submissions` table; verified Checkstyle, Spotless, full backend Testcontainers suite (233 run, 0 failed), and frontend suite (491 passed) locally before opening the PR while holding merge until after the Dec 9 red-team freeze.
+
+## 2026-12-08 - T141: Add runner failure diagnostics for the flaky sandbox CI job (B, Hoa)
+
+- **Tool:** Antigravity.
+- **Task:** print kernel, cgroup, Docker, and CPU-load diagnostics when the `sandbox` CI job fails (`if: failure()`), extend `scripts/sandbox-stress.sh probe` with container `memory.events`, and document the `busySubmissionHitsCpuBudgetBeforeWallTime` design boundary.
+- **Kept:** `supervise.py`, `DockerSandbox.java` (`wallMs = 3 * cpuMs`), all existing sandbox tests, `checker/`, and `frontend/`.
+- **Changed:** added an `if: failure()` step in `.github/workflows/ci.yml` (`sandbox` job) printing `uname -r`, `nproc`, `uptime`, `docker version`, `docker info` cgroup fields, `/sys/fs/cgroup/memory.events`, `sudo -n dmesg` OOM/kill lines, and `scripts/sandbox-stress.sh probe 1`; updated `scripts/sandbox-stress.sh` `probe` mode to include `oom`, `oom_kill`, and `oom_group_kill` from `/sys/fs/cgroup/memory.events`; updated `docs/pa4/flaky-tests.md` sections D and E.
+- **Not covered:** reproducing the Ubuntu runner's intermittent run-phase exit 137 locally (still requires waiting for the next runner failure log from CI).
+- **By hand:** Followed the diagnosis evidence in `docs/pa4/flaky-tests.md` rather than guessing a sandbox code change or relaxing `wallMs` on `busySubmissionHitsCpuBudgetBeforeWallTime` (which would loosen real wall-clock timeout enforcement); verified `scripts/sandbox-stress.sh probe 1` and all 26 `DockerSandboxTest` + `JudgeWorkerRestartTest` cases locally (`JUDGE_SANDBOX_TESTS=1`) before opening the PR, noting that modifying `.github/workflows/ci.yml` triggers one real-model `eval` run on CI and holding merge until after 2026-12-09 22:00 ICT.
+
 ## 2026-12-08 - T142: Show latest TA verdict and edited badge in the review queue table (B, Hoa)
 
 - **Tool:** Antigravity.
@@ -1199,3 +1217,12 @@
 - **Changed:** added optional `taModified` to `ReviewQueueRow` and rendered `<span className="lk-tag">TA đã sửa</span>` next to `VerdictBadge` in `ReviewQueueTable.tsx`; updated `toRows` in `review-queue.ts` to derive displayed `verdict`, `evidenceLines`, cleared `unsureCause`, and `taModified` from `finding.review`; added `ReviewQueuePage.ta-verdict.test.tsx` (4 Vitest cases covering rejected violation, resolved unsure, overridden unqueued pass, and unchanged accept).
 - **Not covered:** visual verification on the live AWS deployment (held until after 2026-12-09 22:00 ICT).
 - **By hand:** Verified `docs/contract/get-review-queue.md` (1.3.2) and `ReviewQueueController.java` already expose `constraints[].review` (`decision`, `finalVerdict`, `evidence`, `reason`, `reviewedAt`), avoiding unnecessary backend or contract changes; kept `row.finding.verdict` untouched so `FindingPanel` still retains the checker's proposal while the table reflects the active TA verdict; ran `npm run lint`, `npm run format:check`, `npm run typecheck`, and `npm run test` (74 files, 495 tests passed) locally before opening the PR.
+
+## 2026-12-08 - T102 (prep): Document 80-student seeding and rate limits for load testing (B, Hoa)
+
+- **Tool:** Antigravity.
+- **Task:** update `load/README.md` and `scripts/submission-load.mjs` with the step-by-step workflow to create a dedicated class, seed 80 synthetic student accounts via `seed-load` (while self-registration/CSV import are not yet available), and document operational limits from #107, T128, and T129 before running against the AWS deployment.
+- **Kept:** `LoadAccountSeeder`, `SeedApplication`, `--pa5-load` request pacing (8/s across 80 distinct students), `backend/`, `checker/`, and `frontend/`.
+- **Changed:** added explicit class/seed/lab setup steps and rate-limit guidance (10 labs/h/TA, 3 SSE/student, 1 in-flight and 5/min/student/lab, 20 failed logins/IP/15m lock) to `load/README.md`; updated `submission-load.mjs` usage text and login error messages to surface HTTP status and `Retry-After` without printing credentials or tokens.
+- **Not covered:** executing `--pa5-load` against the live AWS deployment and generating `load/RESULT.md` (held until after 2026-12-09 22:00 ICT and after #112 merges/deploys).
+- **By hand:** Inspected `LoadAccountSeeder.java` and `LoginAttempts.java` to verify deterministic HMAC-SHA256 password derivation and the 20-failure per-IP lock so operators verify `LOAD_SEED_SECRET` before running `--seed-class` over the SSH tunnel; checked `node --check scripts/submission-load.mjs`, `--help`, and `SeedApplicationTest` (5 run, 0 failed) locally before opening the PR.
