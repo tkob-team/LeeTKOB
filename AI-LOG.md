@@ -1209,6 +1209,15 @@
 - **Not covered:** reproducing the Ubuntu runner's intermittent run-phase exit 137 locally (still requires waiting for the next runner failure log from CI).
 - **By hand:** Followed the diagnosis evidence in `docs/pa4/flaky-tests.md` rather than guessing a sandbox code change or relaxing `wallMs` on `busySubmissionHitsCpuBudgetBeforeWallTime` (which would loosen real wall-clock timeout enforcement); verified `scripts/sandbox-stress.sh probe 1` and all 26 `DockerSandboxTest` + `JudgeWorkerRestartTest` cases locally (`JUDGE_SANDBOX_TESTS=1`) before opening the PR, noting that modifying `.github/workflows/ci.yml` triggers one real-model `eval` run on CI and holding merge until after 2026-12-09 22:00 ICT.
 
+## 2026-12-08 - T142: Show latest TA verdict and edited badge in the review queue table (B, Hoa)
+
+- **Tool:** Antigravity.
+- **Task:** update the TA review queue table so each row displays the latest TA decision (`finding.review.finalVerdict`), updated deduction and evidence lines, and a `"TA đã sửa"` `.lk-tag` badge whenever the TA modified or overrode the checker's verdict.
+- **Kept:** `backend/`, `checker/`, `docs/contract/get-review-queue.md` (contract 1.3.2 already emits `constraints[].review` from #98), existing tests, and `FindingPanel`'s checker-vs-TA distinction via `row.finding`.
+- **Changed:** added optional `taModified` to `ReviewQueueRow` and rendered `<span className="lk-tag">TA đã sửa</span>` next to `VerdictBadge` in `ReviewQueueTable.tsx`; updated `toRows` in `review-queue.ts` to derive displayed `verdict`, `evidenceLines`, cleared `unsureCause`, and `taModified` from `finding.review`; added `ReviewQueuePage.ta-verdict.test.tsx` (4 Vitest cases covering rejected violation, resolved unsure, overridden unqueued pass, and unchanged accept).
+- **Not covered:** visual verification on the live AWS deployment (held until after 2026-12-09 22:00 ICT).
+- **By hand:** Verified `docs/contract/get-review-queue.md` (1.3.2) and `ReviewQueueController.java` already expose `constraints[].review` (`decision`, `finalVerdict`, `evidence`, `reason`, `reviewedAt`), avoiding unnecessary backend or contract changes; kept `row.finding.verdict` untouched so `FindingPanel` still retains the checker's proposal while the table reflects the active TA verdict; ran `npm run lint`, `npm run format:check`, `npm run typecheck`, and `npm run test` (74 files, 495 tests passed) locally before opening the PR.
+
 ## 2026-12-08 - T102 (prep): Document 80-student seeding and rate limits for load testing (B, Hoa)
 
 - **Tool:** Antigravity.
