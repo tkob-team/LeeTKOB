@@ -47,7 +47,7 @@ class PassSamplingRepository {
 
   boolean hasIncompleteCountedResults(UUID labId) {
     return jdbc.sql(
-            CountedSubmissionSql.withCountedSubmissions(
+            CountedSubmissionSql.withCountedSubmissionsForLab(
                 """
                 select exists (
                   select 1 from counted_submissions c
@@ -69,7 +69,7 @@ class PassSamplingRepository {
 
   int samplePasses(UUID labId) {
     return jdbc.sql(
-            CountedSubmissionSql.withCountedSubmissions(
+            CountedSubmissionSql.withCountedSubmissionsForLab(
                 """
                 , eligible as (
                   select f.submission_id, f.constraint_code,
