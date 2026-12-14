@@ -163,7 +163,6 @@ final class DockerSandbox {
             List.of(
                 "docker",
                 "run",
-                "--rm",
                 "--pull=never",
                 "--name",
                 name,
@@ -189,6 +188,7 @@ final class DockerSandbox {
     command.addAll(args);
     Process process = null;
     var io = Executors.newVirtualThreadPerTaskExecutor();
+    boolean compiling = args.getFirst().equals("compile");
     try {
       process = new ProcessBuilder(command).start();
       final Process attached = process;
@@ -210,10 +210,10 @@ final class DockerSandbox {
       byte[] output = stdout.get(DOCKER_GRACE_MS, TimeUnit.MILLISECONDS);
       stderr.get(DOCKER_GRACE_MS, TimeUnit.MILLISECONDS);
       written.get(DOCKER_GRACE_MS, TimeUnit.MILLISECONDS);
+      int exitCode = process.exitValue();
+      boolean oomKilled = exitCode == 137 && !compiling && inspectOomKilled(name);
       Outcome outcome =
-          observed.get() > outputLimit
-              ? Outcome.OUTPUT
-              : decode(process.exitValue(), args.getFirst().equals("compile"));
+          observed.get() > outputLimit ? Outcome.OUTPUT : decode(exitCode, compiling, oomKilled);
       return new Execution(outcome, output, name);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
@@ -222,12 +222,14 @@ final class DockerSandbox {
       throw new IllegalStateException("Docker sandbox did not finish normally.", e);
     } finally {
       try {
-        if (process != null && process.isAlive()) {
-          // Stop the Linux container even when the client timed out or stopped reading output.
+        if (process != null) {
+          // Keep the stopped container long enough to inspect OOMKilled, then always remove it.
           try {
             remove(name);
           } finally {
-            process.destroyForcibly();
+            if (process.isAlive()) {
+              process.destroyForcibly();
+            }
           }
         }
       } finally {
@@ -265,8 +267,13 @@ final class DockerSandbox {
   }
 
   static Outcome decode(int exitCode, boolean compiling) {
-    // The compile supervisor can be killed before it reports the cgroup memory event.
-    if (compiling && exitCode == 137) {
+    return decode(exitCode, compiling, false);
+  }
+
+  static Outcome decode(int exitCode, boolean compiling, boolean oomKilled) {
+    // The supervisor can be killed before it reports the cgroup memory event. Compile has no
+    // untrusted executable yet; run requires Docker's independent OOM evidence.
+    if (exitCode == 137 && (compiling || oomKilled)) {
       return Outcome.MEMORY;
     }
     return switch (exitCode) {
@@ -277,6 +284,42 @@ final class DockerSandbox {
       case 13 -> Outcome.PROGRAM_ERROR;
       default -> throw new IllegalStateException("Sandbox infrastructure exit code: " + exitCode);
     };
+  }
+
+  private static boolean inspectOomKilled(String name) {
+    Process inspect = null;
+    try {
+      inspect =
+          new ProcessBuilder(
+                  "docker", "inspect", "--type=container", "--format", "{{.State.OOMKilled}}", name)
+              .redirectErrorStream(true)
+              .start();
+      if (!inspect.waitFor(DOCKER_GRACE_MS, TimeUnit.MILLISECONDS)) {
+        inspect.destroyForcibly();
+        throw new IllegalStateException("Docker did not report the sandbox OOM state.");
+      }
+      String state;
+      try (var output = inspect.getInputStream()) {
+        state = new String(output.readNBytes(128), StandardCharsets.UTF_8).strip();
+      }
+      if (inspect.exitValue() != 0) {
+        throw new IllegalStateException("Docker could not inspect the sandbox OOM state.");
+      }
+      return switch (state) {
+        case "true" -> true;
+        case "false" -> false;
+        default -> throw new IllegalStateException("Docker returned an invalid sandbox OOM state.");
+      };
+    } catch (InterruptedException error) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException("Docker OOM inspection was interrupted.", error);
+    } catch (IOException error) {
+      throw new IllegalStateException("Could not inspect the sandbox OOM state.", error);
+    } finally {
+      if (inspect != null && inspect.isAlive()) {
+        inspect.destroyForcibly();
+      }
+    }
   }
 
   private static void remove(String name) {
