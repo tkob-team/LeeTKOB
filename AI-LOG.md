@@ -1226,3 +1226,12 @@
 - **Changed:** added explicit class/seed/lab setup steps and rate-limit guidance (10 labs/h/TA, 3 SSE/student, 1 in-flight and 5/min/student/lab, 20 failed logins/IP/15m lock) to `load/README.md`; updated `submission-load.mjs` usage text and login error messages to surface HTTP status and `Retry-After` without printing credentials or tokens.
 - **Not covered:** executing `--pa5-load` against the live AWS deployment and generating `load/RESULT.md` (held until after 2026-12-09 22:00 ICT and after #112 merges/deploys).
 - **By hand:** Inspected `LoadAccountSeeder.java` and `LoginAttempts.java` to verify deterministic HMAC-SHA256 password derivation and the 20-failure per-IP lock so operators verify `LOAD_SEED_SECRET` before running `--seed-class` over the SSH tunnel; checked `node --check scripts/submission-load.mjs`, `--help`, and `SeedApplicationTest` (5 run, 0 failed) locally before opening the PR.
+
+## 2026-12-14 - T153: Classify evidenced run-phase OOM after supervisor exit 137 (B, Hoa)
+
+- **Tool:** Codex.
+- **Task:** stop reporting the intermittent run-phase double OOM as sandbox infrastructure failure while keeping unrelated exit 137 failures fail-closed.
+- **Kept:** `supervise.py`, the 64 MiB run limit, CPU and wall limits, compile-phase classification, every `DockerSandboxTest` expectation, `checker/`, `frontend/`, and eval data.
+- **Changed:** removed Docker `--rm` so `DockerSandbox` can inspect the stopped one-shot container, classified run exit 137 as `MEMORY` only when Docker reports `State.OOMKilled=true`, and always removes the container in `finally`; added unit coverage for evidenced and unevidenced run exit 137; updated `docs/pa4/flaky-tests.md` with the two CI kernel logs; removed the temporary T141 failure diagnostics step after it established the cause.
+- **Not covered:** the stronger child-cgroup design, which would require cgroup ownership and deployment permission changes; reproducing the double OOM locally; deployment verification on the VM.
+- **By hand:** Reviewed the sampled 40 first-attempt workflow runs from 2 December through 9 December and confirmed five sandbox failures, all at `memoryCapKillsAllocationAfterTheSubmissionReadsPagesBack`; checked the two post-T141 logs showing `(program)` killed first and PID 1 `(python3)` killed about 3 to 4 ms later in the same cgroup; required all other run exit 137 cases to remain infrastructure failures; verified 30 Docker-backed sandbox and worker tests with no leaked `leetkob-judge-*` containers before opening the PR.
