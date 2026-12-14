@@ -1226,3 +1226,13 @@
 - **Changed:** added explicit class/seed/lab setup steps and rate-limit guidance (10 labs/h/TA, 3 SSE/student, 1 in-flight and 5/min/student/lab, 20 failed logins/IP/15m lock) to `load/README.md`; updated `submission-load.mjs` usage text and login error messages to surface HTTP status and `Retry-After` without printing credentials or tokens.
 - **Not covered:** executing `--pa5-load` against the live AWS deployment and generating `load/RESULT.md` (held until after 2026-12-09 22:00 ICT and after #112 merges/deploys).
 - **By hand:** Inspected `LoadAccountSeeder.java` and `LoginAttempts.java` to verify deterministic HMAC-SHA256 password derivation and the 20-failure per-IP lock so operators verify `LOAD_SEED_SECRET` before running `--seed-class` over the SSH tunnel; checked `node --check scripts/submission-load.mjs`, `--help`, and `SeedApplicationTest` (5 run, 0 failed) locally before opening the PR.
+
+## 2026-12-14 - T100: Record the operations dashboard and SLO alert drill (B, Hoa)
+
+- **Tool:** Codex.
+- **Task:** verify that the T100 dashboard exposes the required queue, judge timing, model latency and cost metrics, and record one real SLO alert firing and recovery.
+- **Kept:** the dashboard, metric query, 30-second sampler, 95 percent within 30 seconds SLO, application code, contracts, migrations, tests, and deployment configuration from PR #50.
+- **Changed:** added `docs/operations/t100-alert-drill-2026-12-14.md` and linked it from `deploy/OPERATIONS.md`.
+- **Rejected:** claiming that local evidence proves the private VM service is running, changing the SLO or metric query to make the drill pass, and reading any deployment environment file or credential.
+- **Not covered:** the private dashboard on the AWS VM. The public site timed out and SSH rejected this workstation's key, so no deployment database, environment file, credential, or service was accessed.
+- **By hand:** Applied migrations V1 through V7 to a disposable PostgreSQL 17 container; ran the real `checker.operations` process; verified `/` and `/metrics` in `no_data`, `firing`, and recovered `ok` states; recorded a firing event with ratio 0.0 and one eligible job, then a resolved event with ratio 1.0; verified queue depth, turnaround p95, wait p95, grading p95, model p95, estimated cost, missing-cost, timeout, and infrastructure-failure metrics; stopped the process and removed the disposable container.

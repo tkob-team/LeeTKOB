@@ -28,3 +28,6 @@ The sampler uses read-only transactions and refreshes every 30 seconds.
 Use a disposable database for an alert drill. Add one synthetic unfinished job enqueued more
 than 30 seconds ago and confirm a firing event. Confirm recovery after resolving the
 job and bringing the sample ratio back to 95% or more. Record the event timestamp, sample size and ratio.
+
+The recorded T100 drill is in
+[docs/operations/t100-alert-drill-2026-12-14.md](../docs/operations/t100-alert-drill-2026-12-14.md).
