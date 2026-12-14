@@ -211,9 +211,10 @@ final class DockerSandbox {
       stderr.get(DOCKER_GRACE_MS, TimeUnit.MILLISECONDS);
       written.get(DOCKER_GRACE_MS, TimeUnit.MILLISECONDS);
       int exitCode = process.exitValue();
-      boolean oomKilled = exitCode == 137 && !compiling && inspectOomKilled(name);
-      Outcome outcome =
-          observed.get() > outputLimit ? Outcome.OUTPUT : decode(exitCode, compiling, oomKilled);
+      boolean outputExceeded = observed.get() > outputLimit;
+      boolean oomKilled =
+          !outputExceeded && exitCode == 137 && !compiling && inspectOomKilled(name);
+      Outcome outcome = outputExceeded ? Outcome.OUTPUT : decode(exitCode, compiling, oomKilled);
       return new Execution(outcome, output, name);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
