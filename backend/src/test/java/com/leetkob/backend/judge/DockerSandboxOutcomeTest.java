@@ -14,10 +14,19 @@ class DockerSandboxOutcomeTest {
   }
 
   @Test
-  void runContainerSigkillAndSupervisorSetupErrorsRemainInfrastructureFailures() {
-    assertThatThrownBy(() -> DockerSandbox.decode(137, false))
+  void runContainerSigkillAfterDockerOomIsClassifiedAsMemory() {
+    assertThat(DockerSandbox.decode(137, false, true)).isEqualTo(Outcome.MEMORY);
+  }
+
+  @Test
+  void runContainerSigkillWithoutDockerOomRemainsAnInfrastructureFailure() {
+    assertThatThrownBy(() -> DockerSandbox.decode(137, false, false))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("137");
+  }
+
+  @Test
+  void supervisorSetupErrorsRemainInfrastructureFailures() {
     assertThatThrownBy(() -> DockerSandbox.decode(125, true))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("125");
