@@ -1235,3 +1235,13 @@
 - **Changed:** removed Docker `--rm` so `DockerSandbox` can inspect the stopped one-shot container, classified run exit 137 as `MEMORY` only when Docker reports `State.OOMKilled=true`, and always removes the container in `finally`; added unit coverage for evidenced and unevidenced run exit 137; updated `docs/pa4/flaky-tests.md` with the two CI kernel logs; removed the temporary T141 failure diagnostics step after it established the cause.
 - **Not covered:** the stronger child-cgroup design, which would require cgroup ownership and deployment permission changes; reproducing the double OOM locally; deployment verification on the VM.
 - **By hand:** Reviewed the sampled 40 first-attempt workflow runs from 2 December through 9 December and confirmed five sandbox failures, all at `memoryCapKillsAllocationAfterTheSubmissionReadsPagesBack`; checked the two post-T141 logs showing `(program)` killed first and PID 1 `(python3)` killed about 3 to 4 ms later in the same cgroup; required all other run exit 137 cases to remain infrastructure failures; verified 30 Docker-backed sandbox and worker tests with no leaked `leetkob-judge-*` containers before opening the PR.
+
+## 2026-12-14 - T100: Record the operations dashboard and SLO alert drill (B, Hoa)
+
+- **Tool:** Codex.
+- **Task:** verify that the T100 dashboard exposes the required queue, judge timing, model latency and cost metrics, and record one real SLO alert firing and recovery.
+- **Kept:** the dashboard, metric query, 30-second sampler, 95 percent within 30 seconds SLO, application code, contracts, migrations, tests, and deployment configuration from PR #50.
+- **Changed:** added `docs/operations/t100-alert-drill-2026-12-14.md` and linked it from `deploy/OPERATIONS.md`.
+- **Rejected:** claiming that local evidence proves the private VM service is running, changing the SLO or metric query to make the drill pass, and reading any deployment environment file or credential.
+- **Not covered:** the private dashboard on the AWS VM. The public site timed out and SSH rejected this workstation's key, so no deployment database, environment file, credential, or service was accessed.
+- **By hand:** Applied migrations V1 through V7 to a disposable PostgreSQL 17 container; ran the real `checker.operations` process; verified `/` and `/metrics` in `no_data`, `firing`, and recovered `ok` states; recorded a firing event with ratio 0.0 and one eligible job, then a resolved event with ratio 1.0; verified queue depth, turnaround p95, wait p95, grading p95, model p95, estimated cost, missing-cost, timeout, and infrastructure-failure metrics; stopped the process and removed the disposable container.
