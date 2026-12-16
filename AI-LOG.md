@@ -1248,10 +1248,10 @@
 
 ## 2026-12-17 - T131: Accept the wall limit for the constexpr compile bomb (A, Hiep)
 
-- **Tool:** Claude Code.
+- **Tool:** Claude Code; claude.ai as the planning session (diagnosed the failure and proposed the change).
 - **Task:** let `constexprBombFailsToCompileInsideTheBudget` accept `WALL`, because the compile CPU and wall budgets are both 10 s and the deployment VM can reach either one first; correct the matching documentation.
 - **Kept:** `assertWorkerGradesCompileFailureAsCe`, `COMPILE_ATTACK_LIMIT_MS`, every other test, `supervise.py`, `DockerSandbox`, and the original WSL timings.
 - **Changed:** added `Outcome.WALL` to the accepted outcomes of that one test with a short comment; added the VM result to the constexpr row of `docs/pa4/sandbox-attacks.md`; corrected the expected count in the README mandatory check from 14 to 25 tests (still 1 skipped through the proxy).
 - **Rejected:** none.
 - **Not covered:** `WALL` was not reproduced locally (WSL ended in `PROGRAM_ERROR` after 5660 ms); `sandbox-check` was not rerun on the VM with this change.
-- **By hand:** Supplied the 17 December VM result (CPU at 10388 ms, or `WALL`, depending on the run; verdict CE) and decided to widen this one expectation without changing the sandbox or its limits.
+- **By hand:** Ran `sandbox-check` on the deployment VM twice on 17 December (first run failed on `WALL`, second passed with CPU at 10388 ms), then reviewed and approved the proposal to widen this one expectation. CE for `WALL` follows from `DockerJudge` (any compile outcome other than OK is CE); the failed run stopped before that assertion.
