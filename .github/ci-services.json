@@ -1,0 +1,28 @@
+{
+  "services": {
+    "backend": {
+      "inputs": ["backend/"]
+    },
+    "checker": {
+      "inputs": [
+        "checker/",
+        "eval/",
+        "sandbox/",
+        "backend/src/main/resources/db/migration/",
+        "frontend/.nvmrc"
+      ]
+    },
+    "frontend": {
+      "inputs": ["frontend/", "eval/dev/", "docs/design-system/", "deploy/security-headers.conf"]
+    }
+  },
+  "jobs": {
+    "sandbox": {
+      "inputs": ["sandbox/", "backend/"]
+    }
+  },
+  "ignored": {
+    "inputs": ["docs/", "/*.md"],
+    "except": ["docs/contract/", "docs/design-system/"]
+  }
+}
