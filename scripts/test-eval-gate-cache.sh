@@ -103,6 +103,12 @@ for f in checker/a.py eval/dev/labels.jsonl eval/own/labels.jsonl scripts/ci-eva
   check "$f changed, no record: full run" true "$(output run)"
 done
 
+git_c checkout -q --detach "$base"
+git_c mv checker/a.py docs/a.py
+git_c commit -q -m "move a file out of checker/"
+scope pull_request refs/pull/1/merge
+check "file moved out of checker/: full run" true "$(output run)"
+
 change checker/a.py
 pr_key=$(key)
 write_record "$pr_key"

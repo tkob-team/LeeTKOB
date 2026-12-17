@@ -34,7 +34,8 @@ scope() {
   local run=true reason=ran lookup=false key='' changed
   if [ "$EVENT" = pull_request ]; then
     # Three dots: the changes of the pull request itself since the merge base.
-    if ! changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA"); then
+    # Without rename detection a file moved out of checker/ still counts as a checker change.
+    if ! changed=$(git diff --no-renames --name-only "$BASE_SHA...$HEAD_SHA"); then
       echo "cannot diff $BASE_SHA...$HEAD_SHA: full eval run"
     elif ! grep -Eq "$pattern" <<< "$changed"; then
       echo "no checker or eval change, model run skipped"
