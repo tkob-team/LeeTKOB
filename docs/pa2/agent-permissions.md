@@ -25,6 +25,10 @@ The script uses argument arrays and `codex execpolicy check`. It also parses the
 Claude settings and checks the one-line CLAUDE import. It does not read `.env`,
 perform a push/deletion or invoke a model. Results prove those checks only.
 
+When probing by hand, also pass the arguments as an array, not as an unquoted zsh
+string: word splitting produced incorrect results in T07
+([incident record, d4b4efd](https://github.com/tkob-team/LeeTKOB/blob/d4b4efde27f06ba091fdf43d3ccf4f3999532af5/AI-LOG.md#2026-11-10--t07-codex-permissions-and-trust-step-hoa)).
+
 For interactive verification on each developer's machine, use disposable files
 and a disposable repository: confirm the active trusted project, one allowed
 operation, one approval prompt, and one denied operation. Do not test with real

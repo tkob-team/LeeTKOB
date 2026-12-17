@@ -1287,3 +1287,13 @@
 - **Not covered:** a run on GitHub with only some services, because this pull request changes `.github/` and therefore runs everything; undeclared inputs of lint, format and type checks, which use a full checkout.
 - **Validation:** in sparse clones with only the declared inputs, the backend ran 235 tests, the checker 333 and the frontend 495, all passing as before. With `eval/dev/` removed from the frontend inputs, three frontend test files failed with ENOENT (not committed). The review of cross-folder reads added `frontend/.nvmrc` to the checker inputs: a checker test runs `eval/dev/eval.mjs` with that Node.js version.
 - **By hand:** Approved the design from the planning session and allowed this change to `.github/` and the `Makefile`.
+
+## 2026-12-17 - Agent rules: a product incident replaces the zsh rule; README lists seven checks (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (chose the incident and worded the rule).
+- **Task:** make the AGENTS.md conventions carry an incident of the product itself, and bring the README section on continuous integration up to date.
+- **Kept:** every other rule in AGENTS.md; the T07 zsh lesson with its link, moved to `docs/pa2/agent-permissions.md`.
+- **Changed:** AGENTS.md now says when exit 137 in the sandbox run phase is a student verdict (PR #117); README lists the seven required checks with a sentence each for `sandbox` and `eval`, and no longer says that CI needs no model key or that the LLM evaluation is not required.
+- **Rejected:** none.
+- **Not covered:** documentation only; no code or test changed.
+- **By hand:** Chose the incident and approved the wording from the planning session.
