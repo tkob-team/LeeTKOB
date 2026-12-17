@@ -1296,4 +1296,4 @@
 - **Changed:** AGENTS.md now says when exit 137 in the sandbox run phase is a student verdict (PR #117); README lists the seven required checks with a sentence each for `sandbox` and `eval`, and no longer says that CI needs no model key or that the LLM evaluation is not required.
 - **Rejected:** none.
 - **Not covered:** documentation only; no code or test changed.
-- **By hand:** Chose the incident and approved the wording from the planning session.
+- **By hand:** Reviewed and approved the incident and the wording proposed by the planning session.
