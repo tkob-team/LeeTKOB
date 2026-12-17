@@ -1276,3 +1276,14 @@
 - **Not covered:** a 429 on a real dependency download did not occur in the local checks. Without the filter, Maven may ask more repositories for an artifact that is not in the cache.
 - **Validation:** with Maven 3.10.0, `mvnw validate` printed "auto-discovered prefixes" before the change and no "prefixes" line after it. With an empty local repository, `checkstyle:check spotless:check test-compile` and the Surefire warm-up command both ended in BUILD SUCCESS without a "prefixes" line.
 - **By hand:** Approved the proposal from the planning session, including keeping the retries and splitting T155 into its own commit.
+
+## 2026-12-17 - T158: Check only the affected services in a pull request (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (designed the input list, the fallback rules and the test cases).
+- **Task:** run lint, format, type, test and sandbox checks in a pull request only for the services it affects, with the tests of different services in parallel.
+- **Kept:** the names of the seven required checks, the ruleset, every existing backend, checker and frontend test, the full run on `main`, tags `pa*` and manual runs, and the default behaviour of the four `make` commands.
+- **Changed:** inputs of each service in `.github/ci-services.json`; `scripts/ci-affected.sh` with `scripts/test-ci-affected.sh` written first; `SERVICES` in the `Makefile`; an `affected` job, parallel `test-<service>` legs with a sparse checkout and a summarising `test` job in `ci.yml`; `eval-gate-decide.sh` compares without rename detection, because a file moved out of `checker/` did not trigger the eval (the new test case failed before the fix); README and `docs/decisions/0004-affected-services.md`.
+- **Rejected:** a `paths:` filter on the trigger, because a required check that never starts blocks the pull request; the default cone mode of sparse checkout, because it also adds files next to the listed folders and would hide undeclared inputs.
+- **Not covered:** a run on GitHub with only some services, because this pull request changes `.github/` and therefore runs everything; undeclared inputs of lint, format and type checks, which use a full checkout.
+- **Validation:** in sparse clones with only the declared inputs, the backend ran 235 tests, the checker 333 and the frontend 495, all passing as before. With `eval/dev/` removed from the frontend inputs, three frontend test files failed with ENOENT (not committed). The review of cross-folder reads added `frontend/.nvmrc` to the checker inputs: a checker test runs `eval/dev/eval.mjs` with that Node.js version.
+- **By hand:** Approved the design from the planning session and allowed this change to `.github/` and the `Makefile`.
