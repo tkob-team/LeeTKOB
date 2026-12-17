@@ -1265,3 +1265,14 @@
 - **Rejected:** a merge queue and a PASS record written on `main` (see the ADR); `restore-keys`, because a partial match is not the same content.
 - **Not covered:** a real cache service error, which the tests represent as a missing record.
 - **By hand:** Approved the design from the planning session and allowed this change to `.github/workflows/ci.yml`.
+
+## 2026-12-17 - T157 + T155: Turn off the Maven prefixes filter; make mvnw executable (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (found the cause in the CI log and proposed the option).
+- **Task:** stop CI jobs from waiting on Maven's optional `/.meta/prefixes.txt` download. In [run 49971211621](https://github.com/tkob-team/LeeTKOB/actions/runs/49971211621) it got HTTP 429 twice in `test` and once in `format-check`, and the retries in `maven.config` wait up to 75 s each time (5 + 10 + 15 + 20 + 25 s).
+- **Kept:** the four retry lines in `backend/.mvn/maven.config`, which real dependency downloads need; every `sh ./mvnw` call; the workflow and the Maven cache key.
+- **Changed:** T157: added `-Daether.remoteRepositoryFilter.prefixes=false` to `backend/.mvn/maven.config`. T155: set the executable bit of `backend/mvnw`; its content is unchanged.
+- **Rejected:** removing or shortening the retries, because a 429 on a real dependency would then fail the job again.
+- **Not covered:** a 429 on a real dependency download did not occur in the local checks. Without the filter, Maven may ask more repositories for an artifact that is not in the cache.
+- **Validation:** with Maven 3.10.0, `mvnw validate` printed "auto-discovered prefixes" before the change and no "prefixes" line after it. With an empty local repository, `checkstyle:check spotless:check test-compile` and the Surefire warm-up command both ended in BUILD SUCCESS without a "prefixes" line.
+- **By hand:** Approved the proposal from the planning session, including keeping the retries and splitting T155 into its own commit.
