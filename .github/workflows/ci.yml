@@ -163,6 +163,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Test the gate decision (no model call)
+        run: scripts/test-eval-gate-cache.sh
       - name: Decide whether the model runs
         id: decide
         env:
