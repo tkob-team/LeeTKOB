@@ -1,13 +1,20 @@
 name: Set up quality checks
-description: Install the Java, Python and Node.js toolchains used by the Makefile.
+description: Install the toolchains the Makefile needs for the given services.
+
+inputs:
+  services:
+    description: Space-separated names from .github/ci-services.json, or none.
+    required: true
 
 runs:
   using: composite
   steps:
     - name: Set up JDK 25 and restore the Maven cache
+      if: contains(inputs.services, 'backend')
       uses: ./.github/actions/setup-maven
 
     - name: Set up uv and Python 3.12
+      if: contains(inputs.services, 'checker')
       uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
       with:
         version: '0.13.7'
@@ -16,13 +23,23 @@ runs:
         cache-dependency-glob: checker/uv.lock
 
     - name: Set up Node.js 22
+      if: contains(inputs.services, 'frontend')
       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version-file: frontend/.nvmrc
         cache: npm
         cache-dependency-path: frontend/package-lock.json
 
+    # A checker test runs eval/dev/eval.mjs; without the frontend there is no lockfile to cache.
+    - name: Set up Node.js 22 for the checker
+      if: contains(inputs.services, 'checker') && !contains(inputs.services, 'frontend')
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version-file: frontend/.nvmrc
+        package-manager-cache: false
+
     - name: Install frontend dependencies
+      if: contains(inputs.services, 'frontend')
       shell: bash
       working-directory: frontend
       run: npm ci

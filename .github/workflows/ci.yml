@@ -15,6 +15,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Lists the services a pull request affects (inputs in .github/ci-services.json, reasons in
+  # docs/decisions/0004-affected-services.md). Pushes, tags, manual runs and every doubt list all
+  # of them. The trigger has no `paths:` filter: a required check that never starts blocks the PR.
+  # Every required check that uses the list fails when this job does not succeed.
+  affected:
+    name: affected
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      services: ${{ steps.list.outputs.services }}
+      matrix: ${{ steps.list.outputs.matrix }}
+      sandbox: ${{ steps.list.outputs.sandbox }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test the affected services list
+        run: scripts/test-ci-affected.sh
+      - name: List the affected services
+        id: list
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: scripts/ci-affected.sh list
+
   # Warms the Maven cache once per POM/wrapper change so the Maven jobs below do
   # not each download plugins and dependencies from Maven Central. Not a required check.
   maven-deps:
@@ -53,90 +80,161 @@ jobs:
 
   lint:
     name: lint
-    needs: maven-deps
-    # Run even if maven-deps failed: a skipped required check would count as passing.
+    needs: [affected, maven-deps]
+    # Run even if a needed job failed: a skipped required check would count as passing.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
+      - name: Require the affected services list
+        if: ${{ needs.affected.result != 'success' }}
+        run: |
+          echo "::error::the affected job did not succeed (${{ needs.affected.result }})"
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-checks
-      - run: make lint
+        with:
+          services: ${{ needs.affected.outputs.services }}
+      - run: make lint SERVICES="$SERVICES"
+        env:
+          SERVICES: ${{ needs.affected.outputs.services }}
       - uses: ./.github/actions/count-maven-downloads
-        if: always()
+        if: ${{ always() && needs.affected.result == 'success' }}
 
   format-check:
     name: format-check
-    needs: maven-deps
-    # Run even if maven-deps failed: a skipped required check would count as passing.
+    needs: [affected, maven-deps]
+    # Run even if a needed job failed: a skipped required check would count as passing.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
+      - name: Require the affected services list
+        if: ${{ needs.affected.result != 'success' }}
+        run: |
+          echo "::error::the affected job did not succeed (${{ needs.affected.result }})"
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-checks
-      - run: make format-check
+        with:
+          services: ${{ needs.affected.outputs.services }}
+      - run: make format-check SERVICES="$SERVICES"
+        env:
+          SERVICES: ${{ needs.affected.outputs.services }}
       - uses: ./.github/actions/count-maven-downloads
-        if: always()
+        if: ${{ always() && needs.affected.result == 'success' }}
 
   typecheck:
     name: typecheck
-    needs: maven-deps
-    # Run even if maven-deps failed: a skipped required check would count as passing.
+    needs: [affected, maven-deps]
+    # Run even if a needed job failed: a skipped required check would count as passing.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
+      - name: Require the affected services list
+        if: ${{ needs.affected.result != 'success' }}
+        run: |
+          echo "::error::the affected job did not succeed (${{ needs.affected.result }})"
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-checks
-      - run: make typecheck
+        with:
+          services: ${{ needs.affected.outputs.services }}
+      - run: make typecheck SERVICES="$SERVICES"
+        env:
+          SERVICES: ${{ needs.affected.outputs.services }}
       - uses: ./.github/actions/count-maven-downloads
-        if: always()
+        if: ${{ always() && needs.affected.result == 'success' }}
 
-  test:
-    name: test
-    needs: maven-deps
-    # Run even if maven-deps failed: a skipped required check would count as passing.
-    if: ${{ !cancelled() }}
+  # One leg per affected service, in parallel. A leg checks out only the declared inputs of its
+  # service (plus Makefile, .github/ and scripts/), so a test that reads an undeclared file fails
+  # here instead of being skipped by a later pull request. Not a required check: `test` is.
+  test-service:
+    name: test-${{ matrix.service }}
+    needs: [affected, maven-deps]
+    if: ${{ !cancelled() && needs.affected.result == 'success' && needs.affected.outputs.services != 'none' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.affected.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          sparse-checkout: ${{ matrix.paths }}
+          # Cone mode would also add every file next to the listed folders.
+          sparse-checkout-cone-mode: false
       - uses: ./.github/actions/setup-checks
+        with:
+          services: ${{ matrix.service }}
       - name: Verify Docker for Testcontainers
+        if: ${{ matrix.service != 'frontend' }}
         run: docker info
-      - run: make test
+      - run: make test SERVICES="$SERVICE"
+        env:
+          SERVICE: ${{ matrix.service }}
       - uses: ./.github/actions/count-maven-downloads
-        if: always()
+        if: ${{ always() && matrix.service == 'backend' }}
 
+  # The required check. Green only when every leg passed, or when `affected` listed no service.
+  test:
+    name: test
+    needs: [affected, test-service]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Report the test legs
+        env:
+          AFFECTED: ${{ needs.affected.result }}
+          SERVICES: ${{ needs.affected.outputs.services }}
+          TESTS: ${{ needs.test-service.result }}
+        run: scripts/ci-affected.sh gate
+
+  # Always reports a status; the sandbox checks run only when sandbox/ or backend/ is affected.
   sandbox:
     name: sandbox
-    needs: maven-deps
-    # Run even if maven-deps failed: a skipped required check would count as passing.
+    needs: [affected, maven-deps]
+    # Run even if a needed job failed: a skipped required check would count as passing.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
+      - name: Require the affected services list
+        env:
+          AFFECTED: ${{ needs.affected.result }}
+          SANDBOX: ${{ needs.affected.outputs.sandbox }}
+        run: |
+          echo "affected: $AFFECTED; sandbox affected: ${SANDBOX:-unknown}"
+          [ "$AFFECTED" = success ] && { [ "$SANDBOX" = true ] || [ "$SANDBOX" = false ]; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: ${{ needs.affected.outputs.sandbox == 'true' }}
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-maven
+        if: ${{ needs.affected.outputs.sandbox == 'true' }}
       - run: docker build -t leetkob-sandbox:pa3 sandbox
+        if: ${{ needs.affected.outputs.sandbox == 'true' }}
       - name: Run sandbox and worker restart checks
+        if: ${{ needs.affected.outputs.sandbox == 'true' }}
         working-directory: backend
         env:
           JUDGE_SANDBOX_TESTS: '1'
         run: sh ./mvnw -B -ntp -Dtest=DockerSandboxTest,JudgeWorkerRestartTest test
       - uses: ./.github/actions/count-maven-downloads
-        if: always()
+        if: ${{ always() && needs.affected.outputs.sandbox == 'true' }}
 
   # Real-model eval gate (PA4 criterion 1), three jobs so that the required check `eval` always
   # reports a status and model runs never overlap:
