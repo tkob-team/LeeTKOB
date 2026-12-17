@@ -38,16 +38,19 @@ make typecheck
 make test
 ```
 
+Add `SERVICES="backend checker"` (any of `backend`, `checker`, `frontend`) to check only some services.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on pull requests, pushes to `main`, and pushed
 tags matching `pa*` (including `pa2`). It also supports manual runs.
 
 The five check names are `lint`, `format-check`, `typecheck`, `test`, and
-`secrets`. The first four execute the exact Makefile commands above with
-JDK 25, Python 3.12, and uv 0.13.7. Backend tests start PostgreSQL through
+`secrets`. The first four execute the Makefile commands above with
+JDK 25, Python 3.12, and uv 0.13.7. In a pull request they check only the services it
+affects ([ADR 0004](docs/decisions/0004-affected-services.md)); every other run checks all. Backend tests start PostgreSQL through
 Testcontainers using Docker on the runner. Contract tests added to the backend
-test suite run in the same `make test` job.
+test suite run with the other backend tests.
 
 The `secrets` job checks out all branches and tags and runs Gitleaks 8.30.1 over
 the full Git history. Its release archive is checksum-verified, findings are
