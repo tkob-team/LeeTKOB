@@ -1245,3 +1245,13 @@
 - **Rejected:** claiming that local evidence proves the private VM service is running, changing the SLO or metric query to make the drill pass, and reading any deployment environment file or credential.
 - **Not covered:** the private dashboard on the AWS VM. The public site timed out and SSH rejected this workstation's key, so no deployment database, environment file, credential, or service was accessed.
 - **By hand:** Applied migrations V1 through V7 to a disposable PostgreSQL 17 container; ran the real `checker.operations` process; verified `/` and `/metrics` in `no_data`, `firing`, and recovered `ok` states; recorded a firing event with ratio 0.0 and one eligible job, then a resolved event with ratio 1.0; verified queue depth, turnaround p95, wait p95, grading p95, model p95, estimated cost, missing-cost, timeout, and infrastructure-failure metrics; stopped the process and removed the disposable container.
+
+## 2026-12-17 - T131: Accept the wall limit for the constexpr compile bomb (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (diagnosed the failure and proposed the change).
+- **Task:** let `constexprBombFailsToCompileInsideTheBudget` accept `WALL`, because the compile CPU and wall budgets are both 10 s and the deployment VM can reach either one first; correct the matching documentation.
+- **Kept:** `assertWorkerGradesCompileFailureAsCe`, `COMPILE_ATTACK_LIMIT_MS`, every other test, `supervise.py`, `DockerSandbox`, and the original WSL timings.
+- **Changed:** added `Outcome.WALL` to the accepted outcomes of that one test with a short comment; added the VM result to the constexpr row of `docs/pa4/sandbox-attacks.md`; corrected the expected count in the README mandatory check from 14 to 25 tests (still 1 skipped through the proxy).
+- **Rejected:** none.
+- **Not covered:** `WALL` was not reproduced locally (WSL ended in `PROGRAM_ERROR` after 5660 ms); `sandbox-check` was not rerun on the VM with this change.
+- **By hand:** Ran `sandbox-check` on the deployment VM twice on 17 December (first run failed on `WALL`, second passed with CPU at 10388 ms), then reviewed and approved the proposal to widen this one expectation. CE for `WALL` follows from `DockerJudge` (any compile outcome other than OK is CE); the failed run stopped before that assertion.

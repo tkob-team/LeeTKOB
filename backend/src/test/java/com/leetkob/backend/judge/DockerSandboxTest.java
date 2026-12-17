@@ -481,7 +481,10 @@ class DockerSandboxTest {
         int main() { return never; }
         """;
     var compiled = compileWithinBudget(source);
-    assertThat(compiled.outcome()).isIn(Outcome.PROGRAM_ERROR, Outcome.MEMORY, Outcome.CPU);
+    // The compile CPU and wall budgets are both 10 s, so a slow machine can reach WALL first; the
+    // worker grades either one as CE.
+    assertThat(compiled.outcome())
+        .isIn(Outcome.PROGRAM_ERROR, Outcome.MEMORY, Outcome.CPU, Outcome.WALL);
     assertWorkerGradesCompileFailureAsCe(source);
   }
 
