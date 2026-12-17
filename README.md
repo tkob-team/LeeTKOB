@@ -45,20 +45,28 @@ Add `SERVICES="backend checker"` (any of `backend`, `checker`, `frontend`) to ch
 `.github/workflows/ci.yml` runs on pull requests, pushes to `main`, and pushed
 tags matching `pa*` (including `pa2`). It also supports manual runs.
 
-The five check names are `lint`, `format-check`, `typecheck`, `test`, and
-`secrets`. The first four execute the Makefile commands above with
+The seven required checks are `lint`, `format-check`, `typecheck`, `test`, `sandbox`,
+`eval`, and `secrets`. The first four execute the Makefile commands above with
 JDK 25, Python 3.12, and uv 0.13.7. In a pull request they check only the services it
 affects ([ADR 0004](docs/decisions/0004-affected-services.md)); every other run checks all. Backend tests start PostgreSQL through
 Testcontainers using Docker on the runner. Contract tests added to the backend
 test suite run with the other backend tests.
 
+The `sandbox` job builds the judge sandbox image and runs the sandbox and worker restart
+tests against real Docker containers when `sandbox/` or `backend/` is affected.
+
+The `eval` job fails when the checker, run with the real model on `eval/dev` and `eval/own`,
+misses a threshold; a pull request that does not touch the checker, the eval or the workflow,
+or whose exact content already passed, does not call the model
+([ADR 0003](docs/decisions/0003-eval-gate-cache.md)).
+
 The `secrets` job checks out all branches and tags and runs Gitleaks 8.30.1 over
 the full Git history. Its release archive is checksum-verified, findings are
-redacted, and a detected secret fails the job. No model API key is needed for CI.
+redacted, and a detected secret fails the job. Only `eval` needs a model API key, kept in
+repository secrets.
 
-These five check names are intended for the `main` protection ruleset (T03).
-Adding this workflow alone does not configure branch protection. LLM evaluation
-is not a required check for PA#02.
+The `main` protection ruleset requires these seven checks. The workflow alone does not
+configure branch protection.
 
 ## AI agent permissions
 

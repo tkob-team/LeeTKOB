@@ -34,7 +34,7 @@ make test
 - UI follows docs/design-system/; feature code lives in frontend/src/features/<flow>/ and never hard-codes colours, sizes or radii.
 - Configuration comes from environment variables listed in `.env.example` (names only, no values).
 - Verify the exact `make` entry points in the documented shell before claiming success: manual Git Bash commands passed while the WSL make run failed on missing uv/JDK 17 ([T01 incident record, b76ccd5](https://github.com/tkob-team/LeeTKOB/blob/b76ccd5/AI-LOG.md)).
-- Pass permission-probe arguments as arrays, not an unquoted zsh string: word splitting produced incorrect results in T07 ([incident record, d4b4efd](https://github.com/tkob-team/LeeTKOB/blob/d4b4efde27f06ba091fdf43d3ccf4f3999532af5/AI-LOG.md#2026-11-10--t07-codex-permissions-and-trust-step-hoa)).
+- In the sandbox run phase, exit 137 is a student verdict (MEMORY) only when Docker reports OOMKilled; otherwise it is an infrastructure failure and is retried: submissions over the memory limit were reported as infrastructure errors ([PR #117](https://github.com/tkob-team/LeeTKOB/pull/117)).
 - Frontend code must not rely on secure-context-only APIs such as `crypto.randomUUID`: the deployment may run over plain HTTP ([PR #39](https://github.com/tkob-team/LeeTKOB/pull/39)).
 - Behind a proxy, per-IP limits take the client address from `X-Forwarded-For` set by a trusted proxy only ([PR #33](https://github.com/tkob-team/LeeTKOB/pull/33), [#42](https://github.com/tkob-team/LeeTKOB/pull/42)).
 
