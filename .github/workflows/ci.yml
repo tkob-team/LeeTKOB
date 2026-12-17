@@ -147,9 +147,15 @@ jobs:
   #                red when the decision or the model run failed or was cancelled.
   # No `paths:` filter on the trigger (a required check that never starts blocks the PR) and no
   # continue-on-error or `|| true`.
-  # Model runs: pull_request when it changes checker/, eval/dev/, eval/own/ or .github/workflows/ (diff of the
-  # PR's own changes, BASE...HEAD); tag pa* and workflow_dispatch always; push to main never (its
-  # pull request was gated before the merge).
+  # Model runs: pull_request when it changes checker/, eval/dev/, eval/own/, .github/workflows/ or an
+  # eval gate script (diff of the PR's own changes, BASE...HEAD) and the same content has not passed
+  # yet; tag pa* and workflow_dispatch always; push to main never (its pull request was gated before
+  # the merge).
+  # Same content: a green pull_request run saves a PASS record in the Actions cache. Its key hashes
+  # the Git objects of everything the eval depends on, at the checked-out merge commit. Only that
+  # exact key is restored; a miss, a bad record or a cache service error means a full run. Tags,
+  # workflow_dispatch and main neither read nor write the record. The logic is in
+  # scripts/eval-gate-decide.sh, the reasons in docs/decisions/0003-eval-gate-cache.md.
   # Keys: pull_request uses GEMINI_API_KEY; tag pa* and workflow_dispatch use
   # GEMINI_API_KEY_RELEASE. Each variable is filled only for its own events.
   eval-decide:
@@ -158,45 +164,48 @@ jobs:
     timeout-minutes: 10
     outputs:
       run: ${{ steps.decide.outputs.run }}
+      reason: ${{ steps.decide.outputs.reason }}
+      detail: ${{ steps.decide.outputs.detail }}
+      key: ${{ steps.scope.outputs.key }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Decide whether the model runs
-        id: decide
-        env:
-          EVENT: ${{ github.event_name }}
-          REF: ${{ github.ref }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          pattern='^(checker/|eval/(dev|own)/|\.github/workflows/)'
-          if [ "$EVENT" = pull_request ]; then
-            # Three dots: the changes of the pull request itself since the merge base.
-            if ! changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA"); then
-              echo "cannot diff $BASE_SHA...$HEAD_SHA, full eval run"
-              echo "run=true" >> "$GITHUB_OUTPUT"
-            elif printf '%s\n' "$changed" | grep -Eq "$pattern"; then
-              echo "this pull request changes checker/, eval/dev/, eval/own/ or .github/workflows/: full eval run"
-              echo "run=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "no checker or eval change, model run skipped"
-              echo "run=false" >> "$GITHUB_OUTPUT"
-            fi
-          elif [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; then
-            echo "main push: gated in its pull request, model run skipped"
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "event $EVENT on $REF: full eval run"
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
+      - name: Test the gate decision (no model call)
+        run: scripts/test-eval-gate-cache.sh
       - name: Require the model key (fails for PRs from forks)
         if: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' }}
         env:
           EVAL_KEY_PR: ${{ github.event_name == 'pull_request' && secrets.GEMINI_API_KEY || '' }}
           EVAL_KEY_RELEASE: ${{ github.event_name != 'pull_request' && secrets.GEMINI_API_KEY_RELEASE || '' }}
         run: scripts/ci-eval-gate.sh --check-key
+      - name: Check whether this event and diff need the eval
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: scripts/eval-gate-decide.sh scope
+      # No restore-keys: only a PASS of exactly this content counts. The path is part of the cache
+      # version, so it must stay the same as in the save step of eval-model.
+      - name: Look for a PASS of the same content
+        if: ${{ github.event_name == 'pull_request' && steps.scope.outputs.lookup == 'true' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: eval-gate-cache/record.json
+          key: ${{ steps.scope.outputs.key }}
+      - name: Decide whether the model runs
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          RUN: ${{ steps.scope.outputs.run }}
+          REASON: ${{ steps.scope.outputs.reason }}
+          LOOKUP: ${{ steps.scope.outputs.lookup }}
+          KEY: ${{ steps.scope.outputs.key }}
+          RECORD: eval-gate-cache/record.json
+        run: scripts/eval-gate-decide.sh decide
 
   eval-model:
     name: eval-model
@@ -239,6 +248,21 @@ jobs:
           name: eval-gate
           path: eval-out
           if-no-files-found: warn
+      # These steps run only after a green gate (no always()) and only for pull requests.
+      - name: Write the PASS record
+        if: ${{ github.event_name == 'pull_request' && needs.eval-decide.outputs.key != '' }}
+        env:
+          KEY: ${{ needs.eval-decide.outputs.key }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          SHA: ${{ github.sha }}
+        run: scripts/eval-gate-decide.sh record eval-out eval-gate-cache/record.json
+      - name: Save the PASS record
+        if: ${{ github.event_name == 'pull_request' && needs.eval-decide.outputs.key != '' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: eval-gate-cache/record.json
+          key: ${{ needs.eval-decide.outputs.key }}
 
   # The required check. Runs even when eval-model is skipped; a skipped model run is green only
   # when eval-decide said the model was not needed.
@@ -253,6 +277,8 @@ jobs:
         env:
           DECIDE: ${{ needs.eval-decide.result }}
           RUN: ${{ needs.eval-decide.outputs.run }}
+          REASON: ${{ needs.eval-decide.outputs.reason }}
+          DETAIL: ${{ needs.eval-decide.outputs.detail }}
           MODEL: ${{ needs.eval-model.result }}
         run: |
           echo "eval-decide: $DECIDE (model run needed: ${RUN:-unknown}); eval-model: $MODEL"
@@ -261,12 +287,18 @@ jobs:
             exit 1
           fi
           if [ "$RUN" = true ]; then
-            [ "$MODEL" = success ] && { echo "eval gate passed"; exit 0; }
+            [ "$MODEL" = success ] && { echo "ran: the model run passed"; exit 0; }
             echo "::error title=eval gate::the model run is $MODEL"
             exit 1
           fi
-          [ "$MODEL" = skipped ] && { echo "model run skipped, nothing to check"; exit 0; }
-          echo "::error title=eval gate::unexpected model result $MODEL"
+          if [ "$RUN" = false ] && [ "$MODEL" = skipped ]; then
+            case "$REASON" in
+              unchanged) echo "unchanged: no checker or eval change, nothing to check"; exit 0 ;;
+              cached) echo "cached: this exact content already passed. $DETAIL"; exit 0 ;;
+              main) echo "unchanged: push to main, gated in its pull request"; exit 0 ;;
+            esac
+          fi
+          echo "::error title=eval gate::unexpected state (run: $RUN, reason: $REASON, model: $MODEL)"
           exit 1
 
   secrets:

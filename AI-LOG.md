@@ -1253,5 +1253,15 @@
 - **Kept:** `assertWorkerGradesCompileFailureAsCe`, `COMPILE_ATTACK_LIMIT_MS`, every other test, `supervise.py`, `DockerSandbox`, and the original WSL timings.
 - **Changed:** added `Outcome.WALL` to the accepted outcomes of that one test with a short comment; added the VM result to the constexpr row of `docs/pa4/sandbox-attacks.md`; corrected the expected count in the README mandatory check from 14 to 25 tests (still 1 skipped through the proxy).
 - **Rejected:** none.
-- **Not covered:** `WALL` was not reproduced locally (WSL ended in `PROGRAM_ERROR` after 5660 ms); `sandbox-check` was not rerun on the VM with this change.
-- **By hand:** Ran `sandbox-check` on the deployment VM twice on 17 December (first run failed on `WALL`, second passed with CPU at 10388 ms), then reviewed and approved the proposal to widen this one expectation. CE for `WALL` follows from `DockerJudge` (any compile outcome other than OK is CE); the failed run stopped before that assertion.
+- **Not covered:** `WALL` was not reproduced locally (WSL ended in `PROGRAM_ERROR` after 5660 ms); `sandbox-check` was rerun on the VM at `68335fb` after the merge (25 run, 0 failures, 1 skipped; the constexpr bomb ended in `WALL` at 10372 ms).
+- **By hand:** Ran `sandbox-check` on the deployment VM twice on 17 December (first run failed on `WALL`, second passed with CPU at 10388 ms), then reviewed and approved the proposal to widen this one expectation. CE for `WALL` follows from `DockerJudge` (any compile outcome other than OK is CE); the failed run stopped before that assertion. This is an approved exception to the AGENTS.md rule against editing an existing test: the old expectation omitted a valid outcome, and no code defect was found.
+
+## 2026-12-17 - T146: Reuse a passed eval for the same content (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (designed the key, the events and the test cases).
+- **Task:** stop the eval gate from calling the real model again when a pull request push leaves the checker, the eval and the workflow unchanged since a green run.
+- **Kept:** the model, the thresholds, the eval data, the key check for forks, the full run on tags `pa*` and `workflow_dispatch`, no model run on pushes to `main`, the required check `eval`, and every other job.
+- **Changed:** wrote `scripts/test-eval-gate-cache.sh` first (red without the implementation), then moved the decision from `ci.yml` to `scripts/eval-gate-decide.sh`; `eval-decide` runs the tests and looks up a PASS record by content hash; `eval-model` saves the record after a green pull request run; the eval gate scripts now trigger the eval; `eval` prints unchanged, cached or ran; reasons and limits in `docs/decisions/0003-eval-gate-cache.md`. First run on the pull request: cache miss, full model run, passed and recorded ([run 49968898542](https://github.com/tkob-team/LeeTKOB/actions/runs/49968898542)).
+- **Rejected:** a merge queue and a PASS record written on `main` (see the ADR); `restore-keys`, because a partial match is not the same content.
+- **Not covered:** a real cache service error, which the tests represent as a missing record.
+- **By hand:** Approved the design from the planning session and allowed this change to `.github/workflows/ci.yml`.
