@@ -37,6 +37,10 @@ make test
 - In the sandbox run phase, exit 137 is a student verdict (MEMORY) only when Docker reports OOMKilled; otherwise it is an infrastructure failure and is retried: submissions over the memory limit were reported as infrastructure errors ([PR #117](https://github.com/tkob-team/LeeTKOB/pull/117)).
 - Frontend code must not rely on secure-context-only APIs such as `crypto.randomUUID`: the deployment may run over plain HTTP ([PR #39](https://github.com/tkob-team/LeeTKOB/pull/39)).
 - Behind a proxy, per-IP limits take the client address from `X-Forwarded-For` set by a trusted proxy only ([PR #33](https://github.com/tkob-team/LeeTKOB/pull/33), [#42](https://github.com/tkob-team/LeeTKOB/pull/42)).
+- One commit is one complete part that one sentence can describe, together with its tests; commit the tests before or with the code, and commit as soon as the part works (PA#3 C7 and PA#4 C3 lost points: commits were split after the work was done, and three guardrails shared commit a33860b).
+- A change to configuration outside the repository (ruleset, required checks, secrets, host configuration) adds its exported JSON or a screenshot to `docs/` in the same pull request; for secrets, names only (PA#4 C1: `eval` was a required check, but nothing in the repository showed it).
+- A manual check (a walkthrough on the deployment, a load test, an alert) is recorded in a file under `docs/`: the time with its time zone, the commands, and the results.
+- A test that reads a file outside its service folder declares that path in the service's inputs in `.github/ci-services.json`, or the sparse checkout of its pull request fails ([ADR 0004](docs/decisions/0004-affected-services.md)).
 
 ## Never
 
@@ -45,6 +49,8 @@ make test
 - Never edit an existing test, expected output, eval dataset, or label to make a check pass. Fix the code. Adding new tests is fine.
 - Never skip, disable, or weaken a check (lint, format, typecheck, test, secrets) or the `main` ruleset.
 - Never push directly to `main`, force-push, or create release tags (`pa*`) unless the user asks.
+- Never squash, split, or rewrite commits after the work is done (PA#3 C7).
+- Never stage with `git add -A` or `git add .`; add each file by name (`git add -A` pulled screenshots into the commit of [PR #93](https://github.com/tkob-team/LeeTKOB/pull/93)).
 
 ## Permissions
 

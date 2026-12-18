@@ -1297,3 +1297,13 @@
 - **Rejected:** none.
 - **Not covered:** documentation only; no code or test changed.
 - **By hand:** Reviewed and approved the incident and the wording proposed by the planning session.
+
+## 2026-12-18 - Agent rules from the PA#3 and PA#4 feedback (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (read the PA#3 and PA#4 marks and listed the rules and their sources).
+- **Task:** add to AGENTS.md the rules drawn from the points lost in PA#3 (C7) and PA#4 (C1, C3).
+- **Kept:** every existing rule in AGENTS.md; the sections Stack, Commands, Conventions, Never and Permissions; no code, test or workflow changed.
+- **Changed:** four rules in Conventions (one commit per complete part with its tests, tests committed before or with the code; configuration outside the repository is exported to `docs/` in the same pull request; manual checks are recorded under `docs/` with time zone, commands and results; tests that read outside their service folder declare the path in `.github/ci-services.json`, ADR 0004) and two in Never (no squashing, splitting or rewriting commits after the work is done; no `git add -A` or `git add .`). Compared with the requested list: the history rule and the staging rule became two lines; the configuration rule says that secrets are exported by name only, so it does not clash with the rule against secrets in commits; the `git add -A` rule cites PR #93, where it pulled screenshots into a commit (AI-LOG entry of that pull request).
+- **Rejected:** a source for the manual-check rule, because none was given and none was found in the PA#3 or PA#4 feedback; adding the staging rule to the Permissions Never list, because that list names commands blocked by `.claude/settings.json` and `git add -A` is not blocked there. No requested rule was already in AGENTS.md.
+- **Not covered:** documentation only; the rules are instructions, not runtime checks.
+- **By hand:** <SV viết>
