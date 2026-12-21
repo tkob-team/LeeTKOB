@@ -1,9 +1,14 @@
 // Unit tests for load/run.mjs: node --test load/
 import assert from 'node:assert/strict';
-import { createHmac } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { createHash, createHmac } from 'node:crypto';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import {
-  labBody, percentile, readConfig, report, retryAfterMs, schedule, studentEmail, studentPassword,
+  DISTINCT_VARIANTS, SAMPLE_CODE, codeHash, labBody, percentile, readConfig, report, retryAfterMs,
+  sampleCode, schedule, studentEmail, studentPassword,
 } from './run.mjs';
 
 const env = {
@@ -121,3 +126,52 @@ test('prepare finds the TA by email and needs admin and TA credentials', async (
     assert.throws(() => readPrepareConfig({ ...env, [name]: '' }), new RegExp(`Set ${name}`));
   }
 });
+
+test('the 80 students send 80 programs with 80 different SHA-256 hashes', () => {
+  assert.equal(DISTINCT_VARIANTS, 80);
+  const codes = Array.from({ length: 80 }, (_, i) => sampleCode(i));
+  assert.equal(new Set(codes.map(codeHash)).size, 80);
+  assert.equal(codeHash('x'), createHash('sha256').update('x', 'utf8').digest('hex'));
+  // Past 80 the names get a numeric suffix, so a larger run stays distinct too.
+  const more = Array.from({ length: 240 }, (_, i) => sampleCode(i));
+  assert.equal(new Set(more.map(codeHash)).size, 240);
+});
+
+test('variant 0 is the earlier sample, and no variant calls a library sort', () => {
+  assert.equal(sampleCode(0), SAMPLE_CODE);
+  assert.match(SAMPLE_CODE, /int key = a\[i\];/);
+  for (let i = 0; i < 80; i++) {
+    const code = sampleCode(i);
+    assert.doesNotMatch(code, /std::sort|qsort|stable_sort|#include <algorithm>/);
+    assert.match(code, /while \(j >= 0 && \w+\[j\] > \w+\)/);
+  }
+  assert.throws(() => sampleCode(-1), RangeError);
+});
+
+test('each variant compiles and passes the lab tests', { skip: !hasCompiler() }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'load-variants-'));
+  try {
+    const lab = labBody(new Date('2030-01-01T00:00:00Z'));
+    for (let i = 0; i < DISTINCT_VARIANTS; i++) {
+      const source = join(dir, `v${i}.cpp`);
+      const program = join(dir, `v${i}`);
+      writeFileSync(source, sampleCode(i));
+      execFileSync('g++', ['-std=c++17', '-O2', source, '-o', program]);
+      for (const t of lab.tests) {
+        const out = execFileSync(program, { input: t.input }).toString();
+        assert.equal(out.trim(), t.expectedOutput.trim(), `variant ${i}`);
+      }
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+function hasCompiler() {
+  try {
+    execFileSync('g++', ['--version'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}

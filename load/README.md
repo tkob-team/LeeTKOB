@@ -70,7 +70,11 @@ What it does:
 2. Reads a baseline: the lab's model use (`GET /api/labs/{labId}/model-usage`,
    [contract](../docs/contract/get-lab-model-usage.md)) and each student's submissions in the TA
    review queue (`includeEarlier=true`), so a second run on the same lab is measured on its own.
-3. Sends request `i` at `i × 10 s / 80` (the last at 9.875 s). Each student uses one
+3. Sends request `i` at `i × 10 s / 80` (the last at 9.875 s). Student `i` sends variant `i - 1`
+   of the insertion sort (`sampleCode` in `run.mjs`): other names for the array, the key and the
+   helper, and one of four layouts. The checker reuses a model verdict only for the same lab,
+   constraint and SHA-256 of the exact code, so 80 different hashes mean 80 separate model
+   decisions; the report counts the variants and hashes, and the run fails if two are equal. Each student uses one
    `Idempotency-Key` for all its attempts: a 429 is retried after `Retry-After`, a 5xx or a network
    error after 1 s, and a retry can only replay the first receipt, never add a submission.
 4. Polls `GET /api/labs/{labId}/submissions/{id}` as each student until it has a verdict, then the
