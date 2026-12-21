@@ -43,13 +43,13 @@ int main() {
 `;
 
 // A lab whose tests SAMPLE_CODE passes. `node run.mjs lab-json` prints it for the TA to create.
-export function labBody(now = new Date()) {
+export function labBody(now = new Date(), dueAt = null) {
   const hours = (h) => new Date(now.getTime() + h * 3_600_000).toISOString();
   return {
     title: 'PA5 load test',
     statementMd: 'Read n, then n integers. Print them in ascending order, separated by spaces.',
     opensAt: hours(-1),
-    dueAt: hours(24),
+    dueAt: dueAt ?? hours(24),
     cpuTimeMs: 1000,
     memoryMb: 256,
     tests: [
@@ -436,9 +436,87 @@ export async function run(cfg) {
   return r;
 }
 
+// `prepare`: the admin creates a class, assigns the TA, and the TA creates the lab. The lab stays
+// open until the end of the marking period so the run can be repeated.
+export const PREPARE_DUE_AT = '2027-01-31T23:59:00+07:00';
+
+export function readPrepareConfig(env) {
+  const need = (name) => {
+    const value = env[name]?.trim();
+    if (!value) throw new ConfigError(`Set ${name}.`);
+    return value;
+  };
+  const cfg = readConfig({
+    ...env,
+    LAB_ID: '00000000-0000-4000-8000-000000000000',
+    LOAD_CLASS_ID: '00000000-0000-4000-8000-000000000000',
+    LOAD_SEED_SECRET: 'x'.repeat(32),
+  });
+  return {
+    api: cfg.api,
+    adminEmail: need('ADMIN_EMAIL'),
+    adminPassword: need('ADMIN_PASSWORD'),
+    taEmail: need('TA_EMAIL'),
+    taPassword: need('TA_PASSWORD'),
+  };
+}
+
+/** The three requests of `prepare`, in order; ids not known yet are filled in by the caller. */
+export function prepareRequests(now, taId, classId) {
+  if (now.getTime() >= Date.parse(PREPARE_DUE_AT) - 3_600_000) {
+    throw new ConfigError(`The load lab closes at ${PREPARE_DUE_AT}; change PREPARE_DUE_AT.`);
+  }
+  const stamp = now.toISOString().slice(0, 16).replace('T', ' ');
+  return {
+    createClass: { method: 'POST', path: 'classes', body: { name: `load-${stamp}` } },
+    assignTa: { method: 'POST', path: `classes/${classId}/tas`, body: { userId: taId } },
+    createLab: {
+      method: 'POST',
+      path: `classes/${classId}/labs`,
+      body: labBody(now, PREPARE_DUE_AT),
+    },
+  };
+}
+
+export function findTa(tas, email) {
+  const wanted = email.trim().toLowerCase();
+  const ta = Array.isArray(tas) ? tas.find((t) => t.email?.toLowerCase() === wanted) : undefined;
+  if (!ta || !UUID.test(ta.id)) throw new ConfigError('TA_EMAIL is not a TA account.');
+  return ta.id;
+}
+
+async function send(cfg, token, request, expected) {
+  const res = await call(cfg, request.path, { token, method: request.method, body: request.body });
+  if (!expected.includes(res.status)) {
+    const type = typeof res.json?.type === 'string' ? ` (${res.json.type})` : '';
+    throw new ConfigError(`${request.method} ${request.path} returned HTTP ${res.status}${type}.`);
+  }
+  return res.json;
+}
+
+async function prepare(cfg) {
+  const until = performance.now() + 120_000;
+  clock.start = performance.now();
+  const now = new Date();
+  prepareRequests(now, null, null); // refuse early when the fixed deadline is too close
+  const admin = await login(cfg, cfg.adminEmail, cfg.adminPassword, until);
+  const created = await send(cfg, admin, prepareRequests(now, null, null).createClass, [201]);
+  const taId = findTa(await getJson(cfg, 'admin/tas', admin, until), cfg.taEmail);
+  const requests = prepareRequests(now, taId, created.id);
+  await send(cfg, admin, requests.assignTa, [204]);
+  const ta = await login(cfg, cfg.taEmail, cfg.taPassword, until);
+  const lab = await send(cfg, ta, requests.createLab, [201]);
+  console.log(`CLASS_ID=${created.id}`);
+  console.log(`LAB_ID=${lab.id}`);
+}
+
 async function main() {
   if (process.argv[2] === 'lab-json') {
     console.log(JSON.stringify(labBody(), null, 2));
+    return;
+  }
+  if (process.argv[2] === 'prepare') {
+    await prepare(readPrepareConfig(process.env));
     return;
   }
   const r = await run(readConfig(process.env));

@@ -89,3 +89,35 @@ test('the report holds a Markdown table and the same numbers as JSON', () => {
   assert.match(out, /\| Result \| PASS \|/);
   assert.equal(JSON.parse(out.split('```json\n')[1].split('\n```')[0]).accepted, 80);
 });
+
+test('prepare builds a dated class, the TA assignment and a lab open until 31 Jan 2027', async () => {
+  const { prepareRequests, PREPARE_DUE_AT } = await import('./run.mjs');
+  const now = new Date('2026-12-22T03:04:05Z');
+  const r = prepareRequests(now, 'ta-id', 'class-id');
+  assert.deepEqual(r.createClass, { method: 'POST', path: 'classes', body: { name: 'load-2026-12-22 03:04' } });
+  assert.deepEqual(r.assignTa, { method: 'POST', path: 'classes/class-id/tas', body: { userId: 'ta-id' } });
+  assert.equal(r.createLab.path, 'classes/class-id/labs');
+  assert.equal(r.createLab.body.dueAt, '2027-01-31T23:59:00+07:00');
+  assert.equal(PREPARE_DUE_AT, r.createLab.body.dueAt);
+  assert.ok(Date.parse(r.createLab.body.opensAt) < Date.parse(r.createLab.body.dueAt));
+  assert.deepEqual(r.createLab.body.tests, labBody(now).tests);
+});
+
+test('prepare refuses to build a lab that would close within the hour', async () => {
+  const { prepareRequests } = await import('./run.mjs');
+  assert.throws(() => prepareRequests(new Date('2027-01-31T16:30:00Z'), 't', 'c'), /closes at/);
+});
+
+test('prepare finds the TA by email and needs admin and TA credentials', async () => {
+  const { findTa, readPrepareConfig } = await import('./run.mjs');
+  const id = '11111111-2222-4333-8444-555555555555';
+  assert.equal(findTa([{ id, email: 'TA1@leetkob.test' }], 'ta1@leetkob.test'), id);
+  assert.throws(() => findTa([{ id, email: 'other@x' }], 'ta1@leetkob.test'), /not a TA/);
+  const env = { BASE_URL: 'https://x.example', ADMIN_EMAIL: 'a@x', ADMIN_PASSWORD: 'pw-a', TA_EMAIL: 't@x', TA_PASSWORD: 'pw-t' };
+  const cfg = readPrepareConfig(env);
+  assert.equal(cfg.api.href, 'https://x.example/api/');
+  assert.equal(cfg.adminEmail, 'a@x');
+  for (const name of ['ADMIN_EMAIL', 'ADMIN_PASSWORD', 'TA_EMAIL', 'TA_PASSWORD', 'BASE_URL']) {
+    assert.throws(() => readPrepareConfig({ ...env, [name]: '' }), new RegExp(`Set ${name}`));
+  }
+});

@@ -7,12 +7,25 @@ network and reads the base URL and the credentials it needs from environment var
 
 ## 1. Prepare the class, the 80 accounts and the lab (once per run)
 
-There is no self-registration, so the class and its accounts are created on purpose:
+There is no self-registration, so the class and its accounts are created on purpose. Steps 1 and
+3 run the same container (`docker build -t leetkob-load load` first); step 2 runs on the VM.
 
-1. Sign in as the `ADMIN` account, create a class (`POST /api/classes`, or the admin page), assign
-   a TA to it (`POST /api/classes/{classId}/tas`), and note `CLASS_ID`.
-2. On the VM, create the 80 students of that class with the one-shot `seed-load` job
-   (`LoadAccountSeeder`). Choose a random seed secret of at least 32 characters, keep it outside
+1. **Class and TA (`prepare`, part 1).** With the admin and TA credentials typed without echo:
+
+   ```sh
+   export BASE_URL=https://<domain> ADMIN_EMAIL=<admin email> TA_EMAIL=<ta email>
+   read -rs ADMIN_PASSWORD; export ADMIN_PASSWORD
+   read -rs TA_PASSWORD; export TA_PASSWORD
+   docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
+     -e BASE_URL -e ADMIN_EMAIL -e ADMIN_PASSWORD -e TA_EMAIL -e TA_PASSWORD \
+     leetkob-load prepare
+   unset ADMIN_PASSWORD
+   ```
+
+   The admin creates a new class named `load-<UTC date and time>` and assigns the TA; then the TA
+   creates the lab (step 3, done by the same command). It prints only `CLASS_ID=…` and `LAB_ID=…`.
+2. **80 students (on the VM).** Create the 80 students of that class with the one-shot `seed-load`
+   job (`LoadAccountSeeder`). Choose a random seed secret of at least 32 characters, keep it outside
    Git, and type it without echo. Student `i` is `load-<CLASS_ID>-<i>@leetkob.test`; its password
    is `hex(HMAC-SHA256(secret, email))`, so the load container derives it from the same secret. A
    repeated run only checks the existing accounts.
@@ -24,11 +37,12 @@ There is no self-registration, so the class and its accounts are created on purp
    unset LOAD_SEED_SECRET
    ```
 
-3. Sign in as that TA and create a fresh lab in the class with the body printed by
-   `docker run --rm leetkob-load lab-json` (`POST /api/classes/{CLASS_ID}/labs`). Its two tests
-   match the program every student submits (a hand-written insertion sort), and it has a semantic
-   constraint, so each accepted submission goes on to the checker and the model. Note `LAB_ID`.
-   A TA may create at most 10 labs per hour.
+3. **Lab (`prepare`, part 2).** The lab `prepare` creates has the body of
+   `docker run --rm leetkob-load lab-json`: two tests that the program every student submits passes
+   (a hand-written insertion sort) and a semantic constraint, so each accepted submission goes on
+   to the checker and the model. It opens one hour before `prepare` runs and closes on
+   **31 Jan 2027, 23:59 +07:00**, so the run can be repeated during marking; `prepare` refuses to
+   run within an hour of that time. A TA may create at most 10 labs per hour.
 
 ## 2. Run
 
