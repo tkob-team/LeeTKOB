@@ -11,6 +11,7 @@ from typing import Any
 
 import psycopg
 
+from checker.cost_cap import CALL_ESTIMATE_USD, daily_cap_from_env
 from checker.worker import conninfo_from_env
 
 TARGET = 0.95
@@ -50,7 +51,18 @@ select
   (select count(*) from judge_infrastructure_failures
     where occurred_at >= statement_timestamp() - interval '15 minutes'),
   (select percentile_cont(0.95) within group (order by wait_seconds) from judge),
-  (select percentile_cont(0.95) within group (order by grading_ms) / 1000 from judge)
+  (select percentile_cont(0.95) within group (order by grading_ms) / 1000 from judge),
+  (select count(*) from submissions where submitted_at >= statement_timestamp() - interval '1 minute'),
+  (select coalesce(extract(epoch from statement_timestamp() - min(enqueued_at)), 0)
+    from judge_jobs where finished_at is null),
+  (select coalesce(extract(epoch from statement_timestamp() - min(enqueued_at)), 0)
+    from check_jobs where finished_at is null),
+  (select count(*) from findings where created_at >= statement_timestamp() - interval '15 minutes'),
+  (select count(*) from findings where created_at >= statement_timestamp() - interval '15 minutes'
+    and verdict = 'unsure'),
+  (select coalesce(sum(coalesce(estimated_cost_usd, %(estimate)s)), 0)
+    from checker_model_attempts
+    where occurred_at >= date_trunc('day', statement_timestamp() at time zone 'utc') at time zone 'utc')
 """
 
 Metric = int | float | None
@@ -67,7 +79,7 @@ class Monitor:
         with psycopg.connect(**{**self._conninfo, "connect_timeout": 5}) as connection:
             connection.execute("set transaction read only")
             connection.execute("set local statement_timeout = '5s'")
-            row = connection.execute(_METRICS).fetchone()
+            row = connection.execute(_METRICS, {"estimate": CALL_ESTIMATE_USD}).fetchone()
         if row is None:
             return
         (
@@ -87,6 +99,12 @@ class Monitor:
             infrastructure_failures,
             wait_p95,
             grading_p95,
+            submissions_per_minute,
+            judge_oldest,
+            checker_oldest,
+            finding_count,
+            unsure_count,
+            daily_spend,
         ) = row
         ratio = fast / eligible if eligible else None
         self.metrics = {
@@ -107,6 +125,20 @@ class Monitor:
             "judge_grading_p95_seconds_15m": grading_p95,
             "judge_slo_ratio_15m": ratio,
         }
+        self.metrics.update(
+            {
+                "submissions_per_minute": submissions_per_minute,
+                "judge_oldest_unfinished_seconds": float(judge_oldest),
+                "check_oldest_unfinished_seconds": float(checker_oldest),
+                "findings_15m": finding_count,
+                "findings_unsure_15m": unsure_count,
+                "findings_unsure_ratio_15m": unsure_count / finding_count
+                if finding_count
+                else None,
+                "model_daily_spend_usd": float(daily_spend),
+                "model_daily_cap_usd": daily_cap_from_env(),
+            }
+        )
         previous = self.state
         state = "no_data" if ratio is None else ("firing" if ratio < TARGET else "ok")
         self.state = state
