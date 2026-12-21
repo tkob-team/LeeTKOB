@@ -1348,3 +1348,12 @@
 - **Rejected:** a second independent time check followed by an unconditional INSERT, which retains the same race.
 - **Validation:** the new PostgreSQL regression delays the finding lookup past the cutoff; before the fix the API returned 201 instead of the required 409. After the fix it and all seven existing appeal contract tests passed.
 - **Not covered:** deployed acceptance remains pending.
+
+## 2026-12-21 - T106 review follow-up: route changes and deterministic cutoff regression
+
+- **Tool:** Codex and the same independent review agent.
+- **Task:** address the review agent's follow-up on request lifecycle and regression reliability.
+- **Kept:** the cutoff regression's 409 and zero-created-events assertions, real PostgreSQL insertion and every pre-existing test.
+- **Changed:** key the inner appeals view by lab/submission so switching targets resets pending state, old data and errors. Added a fourth request-lifecycle regression; it failed before and passed after the fix. The new cutoff regression now models an already-passed early check against an expired persisted window instead of depending on a two-second wall-clock margin; the INSERT and all other queries remain real.
+- **Rejected:** resetting component state synchronously in an effect, and a timing-dependent cutoff test that could fail on an overloaded runner before reaching the code under test.
+- **Validation:** eight appeal UI tests passed; the deterministic PostgreSQL cutoff regression passed. Full gates and hosted CI follow.

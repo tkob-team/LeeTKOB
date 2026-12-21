@@ -5,7 +5,10 @@ import type { VerdictReport } from '../submit-judge/verdict-events';
 import { StudentAppeals } from './StudentAppeals';
 
 const { request } = vi.hoisted(() => ({ request: vi.fn<ApiClient['request']>() }));
-vi.mock('../../api/client', () => ({ api: { request } }));
+vi.mock('../../api/client', async (original) => ({
+  ...(await original<typeof import('../../api/client')>()),
+  api: { request },
+}));
 
 const report: VerdictReport = {
   status: 'completed',
@@ -34,6 +37,29 @@ function deferred<T>() {
 
 beforeEach(() => {
   request.mockReset();
+});
+
+it('allows retry on a new submission even if its initial read fails during an old refresh', async () => {
+  const old = deferred<unknown>();
+  const update = vi.fn();
+  request
+    .mockResolvedValueOnce([])
+    .mockReturnValueOnce(old.promise)
+    .mockResolvedValueOnce(report)
+    .mockRejectedValueOnce(new Error('Network failure'));
+  const { rerender } = render(
+    <StudentAppeals labId="l1" submissionId="s1" report={report} onUpdated={update} />,
+  );
+  await screen.findByText('Không có khoản trừ để khiếu nại.');
+  fireEvent.click(screen.getByRole('button', { name: 'Cập nhật khiếu nại và điểm' }));
+  rerender(<StudentAppeals labId="l2" submissionId="s2" report={report} onUpdated={update} />);
+  await screen.findByRole('alert');
+  expect(screen.getByRole('button', { name: 'Cập nhật khiếu nại và điểm' })).toBeEnabled();
+  await act(async () => {
+    old.resolve([]);
+    await old.promise;
+  });
+  expect(update).not.toHaveBeenCalled();
 });
 
 it('ignores the initial list when it arrives after a fresher refresh', async () => {

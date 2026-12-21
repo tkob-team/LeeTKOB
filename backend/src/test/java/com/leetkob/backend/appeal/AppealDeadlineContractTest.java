@@ -1,7 +1,7 @@
 package com.leetkob.backend.appeal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -20,7 +20,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** A request that crosses the seven-day deadline cannot create an out-of-window event. */
+/** A passed early check cannot create an event when the insertion clock is outside the window. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -72,25 +72,12 @@ class AppealDeadlineContractTest {
         .param(submission)
         .update();
 
-    doAnswer(
-            invocation -> {
-              Object result = invocation.callRealMethod();
-              jdbc.sql(
-                      """
-                      select pg_sleep(greatest(0, extract(epoch from
-                        published_at + interval '7 days' - clock_timestamp())) + 0.05)
-                      from labs where id = ?
-                      """)
-                  .param(lab)
-                  .query((row, number) -> true)
-                  .single();
-              return result;
-            })
-        .when(repository)
-        .hasDeduction(lab, submission, "C1");
+    // Model an early validation that passed before the deadline. All other SQL is real;
+    // the persisted publication is now expired, so the INSERT must independently refuse it.
+    doReturn(true).when(repository).windowOpen(lab);
     jdbc.sql(
             """
-            update labs set published_at = clock_timestamp() - interval '7 days' + interval '2 seconds',
+            update labs set published_at = clock_timestamp() - interval '7 days 1 second',
               published_by = ? where id = ?
             """)
         .params(student, lab)
@@ -105,6 +92,7 @@ class AppealDeadlineContractTest {
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.type").value("urn:leetkob:problem:appeal-window-closed"));
     verify(repository).hasDeduction(lab, submission, "C1");
+    verify(repository).windowOpen(lab);
     assertEquals(
         0, jdbc.sql("select count(*) from deduction_appeals").query(Integer.class).single());
   }

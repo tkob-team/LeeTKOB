@@ -15,7 +15,11 @@ interface Props {
 }
 
 /** Per-deduction creation and a refresh for decisions made after the judge completed. */
-export function StudentAppeals({ labId, submissionId, report, onUpdated }: Props) {
+export function StudentAppeals(props: Props) {
+  return <SubmissionAppeals key={`${props.labId}/${props.submissionId}`} {...props} />;
+}
+
+function SubmissionAppeals({ labId, submissionId, report, onUpdated }: Props) {
   const [appeals, setAppeals] = useState<Appeal[]>();
   const [problem, setProblem] = useState<ProblemDetails>();
   const [refreshing, setRefreshing] = useState(false);
