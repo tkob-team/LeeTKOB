@@ -158,7 +158,7 @@ function ResolutionForm({
           <>
             <p>
               {decision === 'accept'
-                ? 'Khoản trừ này sẽ được gỡ và điểm được tính lại.'
+                ? 'Khoản trừ này sẽ được gỡ. Điểm được tính lại nếu chưa có điều chỉnh thủ công; nếu đã điều chỉnh, điểm đó được giữ nguyên.'
                 : 'Khoản trừ được giữ nguyên.'}{' '}
               Không thể mở lại khiếu nại.
             </p>

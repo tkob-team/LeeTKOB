@@ -129,7 +129,7 @@ function GradeForm({
   return (
     <article className="lk-panel lk-stack">
       <h2>
-        Mã sinh viên: <span className="lk-mono">{grade.studentId}</span>
+        Mã tài khoản sinh viên: <span className="lk-mono">{grade.studentId}</span>
       </h2>
       <p>
         Mã bài nộp: <span className="lk-mono">{grade.submissionId}</span>

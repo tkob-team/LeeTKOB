@@ -1339,3 +1339,13 @@
 - **Rejected:** fetching `/version` through the shared API client, because it sends the token and turns a 401 into a logout; fetching it from each layout, because existing tests count fetch calls on the login page; an automatic rollback when the check fails, because the request asked for a manual command.
 - **Not covered:** no run on the VM yet (`docs/pa5/rollback-check.md` is empty); `deploy/check-release.sh` is not run by CI, because `.github/` and the `Makefile` were out of scope; a rollback does not undo database migrations.
 - **By hand:** <SV viết>
+
+## 2026-12-21 - T107 independent review: accurate appeal confirmation and account label
+
+- **Tool:** Codex and one independent review agent, as requested by Hoang.
+- **Task:** refine the T106/T107 implementation before acceptance.
+- **Kept:** score-correction semantics, migrations and all existing tests.
+- **Changed:** the accept-appeal confirmation explains that a manual correction remains unchanged; the grade form labels the student UUID as an account identifier rather than a student number. Added `TaAppealsPage.adjustment.test.tsx` to verify the confirmation wording before sending any mutation.
+- **Rejected:** promising that every accepted appeal recalculates a score even when a manual correction overrides it.
+- **Validation:** the new UI regression passed. Full root gates and hosted CI are repeated after integrating the T106 review fixes.
+- **Not covered:** deployed acceptance and human review remain pending.
