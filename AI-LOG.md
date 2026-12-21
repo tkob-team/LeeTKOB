@@ -1307,3 +1307,13 @@
 - **Rejected:** a source for the manual-check rule, because none was given and none was found in the PA#3 or PA#4 feedback; adding the staging rule to the Permissions Never list, because that list names commands blocked by `.claude/settings.json` and `git add -A` is not blocked there. No requested rule was already in AGENTS.md.
 - **Not covered:** documentation only; the rules are instructions, not runtime checks.
 - **By hand:** <SV viết>
+
+## 2026-12-21 - T159: Version endpoint, release by commit and rollback (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (set the scope from PA#5 criterion 1: version endpoint, footer, images tagged by commit, `release.sh` with `rollback`, runbook and a VM check sheet).
+- **Task:** show the commit of the running release and give one command to deploy and one to go back to the previous release.
+- **Kept:** every existing test, `.github/`, the checker, the `Makefile`; the old `docker compose ... build` and `up -d` still work and use the tag `latest`.
+- **Changed:** public `GET /version` (`{"commit","builtAt"}` from the `GIT_SHA` and `BUILT_AT` build arguments, `Cache-Control: no-store`) with `VersionContractTest` and `docs/contract/get-version.md`; a footer with the first 7 characters of the commit on every layout, loaded once by a `VersionProvider` in `main.tsx` and sent without the session token (a stale token would get 401 and end the session), with `version-footer.test.tsx`; images tagged `${LEETKOB_TAG:-latest}` in the compose file; `deploy/release.sh` (build at HEAD, tag by SHA, `up -d`, wait until `/api/version` reports the SHA, then tag `latest` and record `current`/`previous` in `deploy/release.state`) and `release.sh rollback`, tested by `deploy/check-release.sh` with fake `docker` and `git`; README runbook (deploy, rollback, configuration per environment); `docs/pa5/rollback-check.md` with blanks for the VM run. Compared with the request: the version is checked inside the `web` container unless `RELEASE_URL` is set, so the script never reads `deploy/.env`; the first run keeps the images it replaces as `pre-release` so there is something to roll back to; a release refuses uncommitted changes.
+- **Rejected:** fetching `/version` through the shared API client, because it sends the token and turns a 401 into a logout; fetching it from each layout, because existing tests count fetch calls on the login page; an automatic rollback when the check fails, because the request asked for a manual command.
+- **Not covered:** no run on the VM yet (`docs/pa5/rollback-check.md` is empty); `deploy/check-release.sh` is not run by CI, because `.github/` and the `Makefile` were out of scope; a rollback does not undo database migrations.
+- **By hand:** <SV viết>
