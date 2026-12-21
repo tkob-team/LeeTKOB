@@ -6,7 +6,7 @@ The workbook remains unchanged. Completion means merged into `main`, green CI an
 | Order | Task | Acceptance criteria | State |
 | --- | --- | --- | --- |
 | 1 | T106 | Per-deduction appeals within seven days of Publish; TA accepts/rejects with reason; no reopening; pre-Publish and ownership guards; actor/time/reason audit; student and TA UI | Implemented locally; pending review, CI, merge and deployment |
-| 2 | T107 | TA adjusts a published submission's score with a reason; student sees the new score | Pending T106 |
+| 2 | T107 | TA adjusts a published submission's score with a reason; student sees the new score | Implemented locally; pending review, CI, merge and deployment; follows T106 |
 | 3 | T132 | IDOR/BFLA matrix for every ID endpoint: other student, other-class TA, absent UUID, malformed UUID; contract statuses | Pending |
 | 4 | T165 | CI rejects unapproved modifications to existing tests | Pending |
 | 5 | T108 | One required approval and stale-approval dismissal on main | Deferred by tracker until after PA5 submission |
@@ -21,3 +21,9 @@ claim another person's implementation is complete without evidence.
 
 PA5 work takes priority. T132/T165 are scheduled after PA5 submission;
 T104/T110/T147/T148 are optional PA6 work according to the tracker.
+
+T159 review on 2026-12-21: PR #125 is merged. `sh deploy/check-release.sh`
+passed locally with fake commands, including release tagging, version mismatch,
+rollback and refusal of dirty state. The real VM evidence sheet
+`docs/pa5/rollback-check.md` still says **not run yet**; this does not establish
+the tracker's mandatory real rollback run.

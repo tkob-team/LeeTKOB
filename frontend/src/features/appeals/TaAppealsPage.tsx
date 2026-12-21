@@ -36,6 +36,7 @@ function TaAppeals({ labId }: { labId: string }) {
     <section className="lk-section lk-stack">
       <Link to={`/ta/labs/${labId}/review`}>← Hàng chờ duyệt</Link>
       <h1 className="lk-page__title">Xử lý khiếu nại</h1>
+      <Link to={`/ta/labs/${labId}/grades`}>Điều chỉnh điểm sau công bố</Link>
       {problem ? <ProblemAlert problem={problem} /> : null}
       {!items && !problem ? <p>Đang tải khiếu nại…</p> : null}
       {items?.length === 0 ? <p>Chưa có khiếu nại.</p> : null}

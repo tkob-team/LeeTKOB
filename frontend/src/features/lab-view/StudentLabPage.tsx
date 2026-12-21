@@ -17,6 +17,7 @@ import {
 } from '../../components/ui';
 import type { VerdictReport } from '../submit-judge/verdict-events';
 import { StudentAppeals } from '../appeals/StudentAppeals';
+import { GradeAdjustmentNote } from '../grades/GradeAdjustmentNote';
 import {
   formatDateTime,
   formatDeduction,
@@ -380,6 +381,7 @@ export function StudentLabPage() {
             Điểm cuối cùng: <strong>{publishedResult.score}/10</strong> · Công bố lúc{' '}
             {formatDateTime(publishedResult.publishedAt)}
           </p>
+          <GradeAdjustmentNote adjustment={publishedResult.gradeAdjustment} />
           {publishedResult.deductions && publishedResult.deductions.length > 0 ? (
             <ul>
               {publishedResult.deductions.map((item) => (
@@ -404,9 +406,11 @@ export function StudentLabPage() {
             </ul>
           ) : (
             <p className="lk-page__note">
-              {publishedResult.verdict === 'AC'
-                ? 'Không có khoản trừ vi phạm.'
-                : 'Bài được tính không đạt AC nên điểm là 0/10.'}
+              {publishedResult.gradeAdjustment
+                ? 'Điểm đã được TA điều chỉnh theo lý do ở trên.'
+                : publishedResult.verdict === 'AC'
+                  ? 'Không có khoản trừ vi phạm.'
+                  : 'Bài được tính không đạt AC nên điểm là 0/10.'}
             </p>
           )}
           {status?.latestSubmissionId ? (

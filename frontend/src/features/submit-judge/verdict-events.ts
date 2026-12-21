@@ -1,4 +1,5 @@
 import type { JudgeCode } from '../../components/ui';
+import type { GradeAdjustment } from '../grades/GradeAdjustmentNote';
 
 export interface PublishedDeduction {
   code: string;
@@ -16,6 +17,7 @@ export interface VerdictReport {
   publishedAt?: string;
   score?: number;
   deductions?: PublishedDeduction[];
+  gradeAdjustment?: GradeAdjustment;
 }
 
 /** Reads the server's status events until the callback receives a final snapshot. */

@@ -1318,3 +1318,14 @@
 - **Validation:** seven new PostgreSQL-backed contract tests cover access, stale-role claims, publication, expiry, accepted/rejected scores, immutable audit and concurrent writes; four UI interaction tests cover creation, expiry, failure/refresh and confirmed rejection. Root quality-gate results are recorded in `docs/operations/t106-validation.md`.
 - **Not covered:** a deployed PA5 walkthrough, merge/reviewer approval and hosted CI results are not established by local tests. No real account credentials or model calls were used. The local tracker remains open until merge and green CI.
 - **By hand:** Hoang authorized migration/CI edits, Docker, commits, branch pushes and PR creation in chat. Human product review and merge are pending.
+
+## 2026-12-21 - T107: explicit published grade corrections (Hoang)
+
+- **Tool:** Codex.
+- **Task:** continue the next Hoang-owned task after T106: correct an individual published submission's grade with a required reason and show the result to its student. Brief saved before implementation: `docs/operations/t107-ai-brief.md`.
+- **Kept:** all existing tests, original findings/review/appeal audit events, the immutable publication timestamp, dependencies and CI. A resolved appeal is never reopened to correct a score.
+- **Changed:** append-only V10 grade adjustment events with previous/new scores, actor, reason and server time; class-TA grade list/correction API; a shared effective-score SQL expression for both student paths and the TA list; a consistent read snapshot for result/score/reason; Vietnamese correction UI, confirmation and history; student correction reason/time; contract and new backend/UI tests. Explicit corrections remain authoritative after a later appeal decision; the TA may append another correction. This rule is stated in the contract and UI.
+- **Rejected:** silently rounding a score with more than two decimal places; treating an explicit zero as absent; overwriting a rejected appeal or deleting a previous grade correction; automatically replacing an explicit score after an appeal.
+- **Validation:** five new PostgreSQL contract tests cover both score paths, audit immutability, role/class/ownership, before-Publish behavior, precision/range validation, zero and later appeal acceptance. Three UI tests cover correction/confirmation/history, validation/failure and the student's reason display. Root gate results: `docs/operations/t107-validation.md`.
+- **Not covered:** deployment, human acceptance of the correction policy and independent review/merge remain pending. The tracker still requires merge and green CI before Done.
+- **By hand:** Hoang authorized migration edits, Docker, commits, branch pushes and PR creation in chat; human product review remains pending.

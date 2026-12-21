@@ -48,7 +48,9 @@ Acceptance removes only that deduction from both the student's published result
 and lab-list score, recalculating `max(0, 10 - effective deductions)`. Rejection
 leaves the score unchanged. Neither modifies checker findings, pre-Publish TA
 review events or the immutable publication timestamp. No appeal can increase a
-deduction. T107 provides separate explicit score corrections.
+deduction. T107 provides separate explicit [score corrections](grade-adjustments.md).
+When one exists, acceptance removes the deduction but preserves the explicit
+score. The TA can append another correction; neither action reopens an appeal.
 
 ## Record and persistence
 

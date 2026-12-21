@@ -1,0 +1,29 @@
+# T107 local validation
+
+Date: 2026-12-21, Asia/Ho_Chi_Minh (UTC+07:00).
+Environment: macOS, JDK 25.0.5.1, Node 26.15.1, Python 3.12.16,
+Docker Desktop 29.10.2; PostgreSQL Testcontainers and fake account data only.
+
+With JDK 25 selected, the four root commands ran sequentially:
+
+```sh
+make lint
+make format-check
+make typecheck
+make test
+```
+
+The successful run finished around 19:56 UTC+07:00. All three services passed
+lint, formatting and type checks. Backend: 247 tests, zero failures/errors,
+26 existing opt-in skips. Checker: 333 passed. Frontend: 502 passed in 77 files.
+No existing tests were modified or disabled. CI's sandbox check remains separate.
+
+Five new backend tests cover score/metadata visibility, zero and fractional
+scores, range/precision/reason validation, publication, role/class/ownership
+guards, immutable history and a later accepted appeal preserving an explicit
+correction. The seven T106 appeal tests continue to pass. Three new UI tests
+cover save/confirmation/history, failure and precision checks, and student reason
+display. No real model call or deployment credential was needed.
+
+The work is intended as a separate PR following T106. Hosted CI, independent
+review, merge and deployed walkthrough remain pending; the tracker is unchanged.
