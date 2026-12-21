@@ -232,7 +232,7 @@ jobs:
         working-directory: backend
         env:
           JUDGE_SANDBOX_TESTS: '1'
-        run: sh ./mvnw -B -ntp -Dtest=DockerSandboxTest,JudgeWorkerRestartTest test
+        run: sh ./mvnw -B -ntp -Dtest=DockerSandboxTest,DockerJudgeWallSandboxTest,JudgeWorkerRestartTest test
       - uses: ./.github/actions/count-maven-downloads
         if: ${{ always() && needs.affected.outputs.sandbox == 'true' }}
 
