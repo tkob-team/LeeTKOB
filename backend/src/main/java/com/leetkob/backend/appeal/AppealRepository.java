@@ -118,14 +118,20 @@ class AppealRepository {
         .single();
   }
 
-  void create(UUID id, UUID submission, String code, UUID student, String reason) {
-    jdbc.sql(
-            """
-            insert into deduction_appeals (id, submission_id, constraint_code, student_id, reason)
-            values (?, ?, ?, ?, ?)
-            """)
-        .params(id, submission, code, student, reason)
-        .update();
+  boolean create(UUID id, UUID lab, UUID submission, String code, UUID student, String reason) {
+    return jdbc.sql(
+                """
+                with admission as materialized (select clock_timestamp() as admitted_at)
+                insert into deduction_appeals
+                  (id, submission_id, constraint_code, student_id, reason, created_at)
+                select ?, ?, ?, ?, ?, a.admitted_at
+                from admission a cross join labs l
+                where l.id = ? and a.admitted_at >= l.published_at
+                  and a.admitted_at < l.published_at + interval '7 days'
+                """)
+            .params(id, submission, code, student, reason, lab)
+            .update()
+        == 1;
   }
 
   void resolve(UUID appeal, UUID ta, String decision, String reason) {

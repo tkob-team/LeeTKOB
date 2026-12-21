@@ -24,6 +24,8 @@ records for that student's counted submission. Before Publish it returns 409
 - Publish is required; otherwise 409 `lab-not-published` (A1).
 - Creation is allowed from `published_at` inclusive until `published_at + 7 days`
   exclusive, using the server's clock. Expiry is 409 `appeal-window-closed`.
+  The INSERT checks this window against the same timestamp it stores as
+  `createdAt`; a request that crosses the cutoff during validation is refused.
 - Only an effective final violation on an AC counted submission can be appealed;
   other pairs are 404 `finding-not-found`.
 - At most one appeal exists per pair, including resolved pairs. Repeated creation

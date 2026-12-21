@@ -1338,3 +1338,13 @@
 - **Rejected:** allowing overlapping refresh responses to replace a newer state.
 - **Validation:** all three new regression tests failed before the fix; all seven appeal UI tests passed after it. Full root gates and hosted CI are checked again before handoff.
 - **Not covered:** deployed walkthrough and independent human acceptance remain pending.
+
+## 2026-12-21 - T106 review: enforce the creation deadline atomically (Hoang)
+
+- **Tool:** Codex; one independent review agent identified the validation-to-insert cutoff gap.
+- **Task:** reject a request that crosses the seven-day deadline while its finding is validated.
+- **Kept:** existing migrations, early validation ordering and every existing test.
+- **Changed:** conditional INSERT uses one materialized server timestamp for both deadline validation and `created_at`; a missed deadline returns 409 without creating an event. Added `AppealDeadlineContractTest` and clarified the contract.
+- **Rejected:** a second independent time check followed by an unconditional INSERT, which retains the same race.
+- **Validation:** the new PostgreSQL regression delays the finding lookup past the cutoff; before the fix the API returned 201 instead of the required 409. After the fix it and all seven existing appeal contract tests passed.
+- **Not covered:** deployed acceptance remains pending.

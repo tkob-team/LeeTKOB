@@ -72,7 +72,10 @@ class AppealController {
     }
     String reason = reason(request == null ? null : request.reason());
     UUID id = UUID.randomUUID();
-    repository.create(id, submission, constraintCode, student, reason);
+    if (!repository.create(id, lab, submission, constraintCode, student, reason)) {
+      throw new ApiException(
+          ProblemType.APPEAL_WINDOW_CLOSED, "The seven-day appeal window has closed.");
+    }
     return response(
         201,
         repository.list(lab, submission).stream()
