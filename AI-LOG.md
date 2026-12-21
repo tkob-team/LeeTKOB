@@ -1420,3 +1420,12 @@
 - **Changed (follow-up):** `leetkob-load prepare` (admin and TA credentials from `-e`): the admin creates class `load-<UTC date time>` and assigns the TA, the TA creates the `lab-json` lab closing 31 Jan 2027 23:59 +07:00; prints only `CLASS_ID` and `LAB_ID`; tests for the requests it builds; README section 1 uses it (the `seed-load` step on the VM is unchanged). Checked once on the local stack.
 - **Not covered:** the deployed run with the real model; the local runs used `MODEL_OFF=1`, so the model and cost rows were 0; no 429 occurred locally, so the retry path is covered by the design (same key) but was not exercised end to end.
 - **By hand:** <SV viết>
+
+## 2026-12-22 - T164 deployment walkthrough handoff (B, Hoa)
+
+- Tool: Codex.
+- Task: prepare the criterion 2 live acceptance checklist for Hiep.
+- Kept: the six rubric steps, the published appeal contract, and separate terminal appeal decisions.
+- Changed: added explicit synthetic fixtures, expected errors, score transitions and evidence capture.
+- Rejected: reopening a rejected appeal or claiming the walkthrough was performed without deployment acceptance.
+- Validation: checked expectations against the PA5 rubric and API contracts. Live operator evidence pending.
