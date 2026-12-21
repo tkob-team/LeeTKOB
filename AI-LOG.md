@@ -1409,3 +1409,13 @@
 - **Not covered:** not deployed.
 - **Exception to `.github/`:** allowed by Hiep for this one change only: the `sandbox` job in `.github/workflows/ci.yml` now runs `-Dtest=DockerSandboxTest,DockerJudgeWallSandboxTest,JudgeWorkerRestartTest` (same step, same environment); nothing else in `.github/` changed (commit "ci(sandbox): run the wall-time cause test").
 - **By hand:** <SV viết>
+
+## 2026-12-21 - T102 step 1: load test as a container over the public URL (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (set the rubric requirements: container without mounts, 80 accounts in 10 s, 429 retries, report fields, read the model cost through a TA endpoint without a migration).
+- **Task:** turn the PA#5 load test into `load/run.mjs` plus `load/Dockerfile` that reach only the public URL, wait for the results through the student API, and report accepted, judged, errors by status, duplicates, p50/p95, queue drain time, submissions sent to the model and their cost.
+- **Kept:** `LoadAccountSeeder` and its password rule (the script derives the same HMAC passwords); the `seed-load` job; `scripts/submission-load.mjs` and `load/audit.sql`, now documented as the earlier method; every existing test; no migration, no dependency, no `.github/` change.
+- **Changed:** new read-only `GET /labs/{labId}/model-usage` for a TA of the lab's class (submissions, submissions sent to the model, model calls and attempts, cost in USD from `model_calls` and `checker_model_attempts`), contract `docs/contract/get-lab-model-usage.md` and `LabModelUsageContractTest`; `load/run.mjs` (sign-in before the timer, one request every 125 ms, one `Idempotency-Key` per student so retries after `Retry-After` can only replay, polling, reconciliation through receipt ids, `latestSubmissionId`, the TA queue and `model-usage`) with `load/run.test.mjs` (`node --test load/`); `load/Dockerfile` (official Node 22 Alpine image, user `node`); `load/README.md`; two local runs in `load/LOCAL-RESULT.md`.
+- **Rejected:** an SSH tunnel or a database query for the numbers (the rubric allows only the base URL and credentials); counting duplicates only from receipts (a retried request that created a second row would be missed, so the script also compares counts before and after through the API); adding the script to `make test` (would change the Makefile).
+- **Not covered:** the deployed run with the real model; the local runs used `MODEL_OFF=1`, so the model and cost rows were 0; no 429 occurred locally, so the retry path is covered by the design (same key) but was not exercised end to end.
+- **By hand:** <SV viết>
