@@ -1357,3 +1357,13 @@
 - **Changed:** key the inner appeals view by lab/submission so switching targets resets pending state, old data and errors. Added a fourth request-lifecycle regression; it failed before and passed after the fix. The new cutoff regression now models an already-passed early check against an expired persisted window instead of depending on a two-second wall-clock margin; the INSERT and all other queries remain real.
 - **Rejected:** resetting component state synchronously in an effect, and a timing-dependent cutoff test that could fail on an overloaded runner before reaching the code under test.
 - **Validation:** eight appeal UI tests passed; the deterministic PostgreSQL cutoff regression passed. Full gates and hosted CI follow.
+
+## 2026-12-21 - T159 evidence: one gitleaks false positive ignored (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (chose to ignore the finding by fingerprint).
+- **Task:** commit the filled-in `docs/pa5/rollback-check.md` and its six screenshots, then make the required `secrets` check pass.
+- **Kept:** the document and the screenshots as written by hand, including the class invite codes visible in two screenshots (reason in PR #128); the gitleaks version, command and rules of CI.
+- **Changed:** `.gitleaksignore` with one fingerprint and its reason. The finding was a false positive caused by output pasted into the docs: gitleaks 8.30.1 (`generic-api-key`) flagged `leetkob-api:<commit SHA>` from `docker image ls` at line 58 of `docs/pa5/rollback-check.md`. Run locally with the CI command in `zricethezav/gitleaks:v8.30.1`: 1 finding before, 0 after.
+- **Rejected:** editing the output of a command that was already run, because the record must show what the VM printed; closing PR #128 and redoing it on a new branch, because the scan covers all history and that would only move the same content.
+- **Not covered:** documentation and check configuration only; no code changed.
+- **By hand:** <SV viết>
