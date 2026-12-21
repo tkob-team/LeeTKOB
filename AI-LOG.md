@@ -1438,3 +1438,12 @@
 - Changed: added bounded best-effort OTLP export, timing and budget metrics, dashboard panels, alert template, and actual Cloud write-path evidence.
 - Rejected: logging raw prompts or claiming the synthetic connection probe was a deployed student trace. Alloy rejected the nested auth block and short fixture scrape interval; runtime logs caught both, and the corrected probe sent one span, one log and one metric sample.
 - Validation: local Java targeted tests 61/61, checker worker/OTLP tests 34/34, Alloy/Compose config and privacy filter checks passed. Full deployment acceptance remains for Hiep.
+
+## 2026-12-22 - T161 real Grafana Cloud alert drill (B, Hoa)
+
+- Tool: Codex using Grafana HTTP API.
+- Task: provision and read back the PA5 dashboard, rule and alert history.
+- Kept: 95% within 30 seconds SLO and privacy-restricted log pipeline.
+- Changed: provisioned the twelve-panel dashboard, added the SLO alert, and ran the monitor against an isolated disposable database; saved Cloud readback for the two alert transitions, Loki events and twelve synthetic Tempo spans.
+- Rejected: claiming VM acceptance from the local drill. The first alert API call returned 403 while folder permissions were synchronizing; a permission check and retry succeeded.
+- Validation: Grafana API confirmed the dashboard, alert firing and recovery, two matching log events and all twelve trace spans. Only synthetic data was used. VM/T102 and Viewer acceptance are still pending.

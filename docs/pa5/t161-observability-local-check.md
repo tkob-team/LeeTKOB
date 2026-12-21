@@ -40,16 +40,16 @@ it does not prove that a real submission's complete trace is queryable in the de
 ## Deployment acceptance handoff
 
 Hiep will deploy the reviewed changes with `COMPOSE_PROFILES=observe`, the seven Cloud settings,
-and `LEETKOB_OTLP_HTTP_ENDPOINT=http://alloy:4318/v1/traces`. Import the dashboard JSON and
-configure the SLO alert using the template or exact query in [operations](../../deploy/OPERATIONS.md).
+and `LEETKOB_OTLP_HTTP_ENDPOINT=http://alloy:4318/v1/traces`. The dashboard and rule already
+exist on the team stack; use the links in Cloud evidence below.
 
 Use a dedicated Viewer login and note a synthetic submission UUID. In Loki query
 `{job="leetkob"} | json | submission_id="<UUID>"`; in Tempo search the UUID without hyphens.
 Verify each stage, including model attempt model and cost, in the real trace. Run the T102 load
 scenario with the real model, observe the dashboard, and match an actual Grafana alert firing
 or recovery in Alert History with the SLO transition event. Record timestamps, screenshots,
-notification evidence and links under `docs/pa5/`. The deployment trace, imported dashboard,
-Viewer login, alert history and model spend are pending this operator check.
+notification evidence and links under `docs/pa5/`. The deployment trace, Viewer login, VM load/alert corroboration and actual model spend remain
+pending this operator check. The real Cloud dashboard and local controlled alert history are verified.
 
 ### Distributed trace exporter proof (2026-12-22 04:12:20 ICT)
 
@@ -64,3 +64,34 @@ ID (search in Tempo): `0bcc1683df0545749640e188d0e78051`.
 
 This exercises the trace encoding and actual export paths across the Java and Python components;
 production queue and model integration still need the operator's real submission walkthrough.
+
+## Grafana dashboard and real Cloud alert history (2026-12-22 ICT)
+
+API provisioning read back 12 dashboard panels from the live stack and the SLO rule with
+query `leetkob_judge_slo_ratio_15m`, condition C and no pending period. An isolated local
+PostgreSQL fixture loaded the real schema and ran the current `checker.operations.Monitor`.
+One synthetic judge job was queued 60 seconds earlier, then was completed within 10 seconds
+of its enqueue timestamp in the controlled fixture. Alloy scraped the actual monitor and
+forwarded its structured SLO transition logs to the real Cloud stack with the local-drill label.
+
+| Evidence | UTC | ICT |
+| --- | --- | --- |
+| Monitor SLO ratio 0.0, firing | 2026-12-21 21:18:18 | 2026-12-22 04:18:18 |
+| Grafana alert Normal -> Alerting | 2026-12-21 21:19:10 | 2026-12-22 04:19:10 |
+| Monitor SLO ratio 1.0, resolved | 2026-12-21 21:19:33 | 2026-12-22 04:19:33 |
+| Grafana alert Alerting -> Normal | 2026-12-21 21:20:10 | 2026-12-22 04:20:10 |
+
+The [sanitized API evidence](t161-grafana-api-evidence.json) contains the read-back dashboard
+panel titles, rule query, two Grafana Alert History transitions and values, matching Loki events,
+and the 12 spans read back from Tempo. This directly proves a real alert fired and recovered
+in Grafana Cloud during a controlled local drill. The test database, collector and isolated
+Docker network were removed after recovery. The deployment operator should still capture the
+actual VM trace and coordinated load-run dashboard screenshot for PA5.
+
+- Dashboard: https://fondmoss2861.grafana.net/d/leetkob-pa5-ops/leetkob-pa5-operations
+- Alert: https://fondmoss2861.grafana.net/alerting/grafana/leetkob-pa5-judge-slo/view
+- Synthetic 12-span trace ID: `0bcc1683df0545749640e188d0e78051`
+
+The dashboard was initially created but alert provisioning returned HTTP 403 before the folder
+permissions synchronized. Reading the folder permissions and retrying the same API operation
+succeeded. No changes were made to notification policies or contact points.

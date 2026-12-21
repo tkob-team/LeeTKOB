@@ -1,0 +1,179 @@
+{
+  "scope": "Local controlled fixture in disposable PostgreSQL; actual Grafana Cloud readback, no real submission or model call.",
+  "retrieved_utc": "2026-12-21T21:21:22.217901+00:00",
+  "dashboard": {
+    "uid": "leetkob-pa5-ops",
+    "url": "https://fondmoss2861.grafana.net/d/leetkob-pa5-ops/leetkob-pa5-operations",
+    "panel_titles": [
+      "HTTP request rate",
+      "HTTP error ratios",
+      "Submissions per minute",
+      "Pending jobs",
+      "Oldest unfinished job",
+      "Judge p95",
+      "Model attempts and failures (15m)",
+      "Model p95 latency",
+      "Unsure ratio (15m)",
+      "UTC daily model spend and cap",
+      "Highest lab spend / cap",
+      "Judge SLO (95% within 30s)"
+    ]
+  },
+  "slo_rule": {
+    "uid": "leetkob-pa5-judge-slo",
+    "query": "leetkob_judge_slo_ratio_15m",
+    "pending": "0s",
+    "condition": "C"
+  },
+  "grafana_alert_history": [
+    {
+      "time_utc": "2026-12-21T21:19:10+00:00",
+      "previous": "Normal",
+      "current": "Alerting",
+      "values": {
+        "A": 0,
+        "B": 0,
+        "C": 1
+      },
+      "environment": "local-drill"
+    },
+    {
+      "time_utc": "2026-12-21T21:20:10+00:00",
+      "previous": "Alerting",
+      "current": "Normal",
+      "values": {
+        "A": 1,
+        "B": 1,
+        "C": 0
+      },
+      "environment": "local-drill"
+    }
+  ],
+  "loki_monitor_events": [
+    {
+      "time_utc": "2026-12-21T21:18:18.244936+00:00",
+      "event": "judge_turnaround_slo",
+      "transition": "firing",
+      "ratio": 0,
+      "jobs": 1
+    },
+    {
+      "time_utc": "2026-12-21T21:19:33.915034+00:00",
+      "event": "judge_turnaround_slo",
+      "transition": "resolved",
+      "ratio": 1,
+      "jobs": 1
+    }
+  ],
+  "tempo_synthetic_trace": {
+    "trace_id": "0bcc1683df0545749640e188d0e78051",
+    "spans": [
+      {
+        "name": "submission.accept",
+        "service": "api",
+        "span_id": "C8wWg98FRXQ=",
+        "parent_span_id": null,
+        "duration_ms": 2418.488,
+        "model_attributes": {}
+      },
+      {
+        "name": "checker.constraint",
+        "service": "checker-worker",
+        "span_id": "MWxdV9PZQmA=",
+        "parent_span_id": "Y/siWONlRcI=",
+        "duration_ms": 17.0061,
+        "model_attributes": {}
+      },
+      {
+        "name": "checker.findings.persist",
+        "service": "checker-worker",
+        "span_id": "XfVqvSpLTEI=",
+        "parent_span_id": "Y/siWONlRcI=",
+        "duration_ms": 10.6011,
+        "model_attributes": {}
+      },
+      {
+        "name": "checker.grade",
+        "service": "checker-worker",
+        "span_id": "Y/siWONlRcI=",
+        "parent_span_id": "C8wWg98FRXQ=",
+        "duration_ms": 27.6072,
+        "model_attributes": {}
+      },
+      {
+        "name": "checker.hard_rule",
+        "service": "checker-worker",
+        "span_id": "RrHd6Bi3Qpg=",
+        "parent_span_id": "MWxdV9PZQmA=",
+        "duration_ms": 11.0561,
+        "model_attributes": {}
+      },
+      {
+        "name": "checker.semantic",
+        "service": "checker-worker",
+        "span_id": "3Gqk2bZUR/s=",
+        "parent_span_id": "MWxdV9PZQmA=",
+        "duration_ms": 2.2108,
+        "model_attributes": {}
+      },
+      {
+        "name": "model.attempt",
+        "service": "checker-worker",
+        "span_id": "PIvZ74o5QXk=",
+        "parent_span_id": "3Gqk2bZUR/s=",
+        "duration_ms": 8.0,
+        "model_attributes": {
+          "latency_ms": {
+            "stringValue": "8"
+          },
+          "model": {
+            "stringValue": "synthetic-provider"
+          },
+          "cost_usd": {
+            "stringValue": "0.0001"
+          }
+        }
+      },
+      {
+        "name": "judge.grade",
+        "service": "judge-worker",
+        "span_id": "RYRPz5T/TEc=",
+        "parent_span_id": "C8wWg98FRXQ=",
+        "duration_ms": 49.0168,
+        "model_attributes": {}
+      },
+      {
+        "name": "judge.queue.wait",
+        "service": "judge-worker",
+        "span_id": "lkDhiNDngFE=",
+        "parent_span_id": "C8wWg98FRXQ=",
+        "duration_ms": 12.0,
+        "model_attributes": {}
+      },
+      {
+        "name": "judge.verdict.persist",
+        "service": "judge-worker",
+        "span_id": "Elxt4GCKS1E=",
+        "parent_span_id": "RYRPz5T/TEc=",
+        "duration_ms": 4.026,
+        "model_attributes": {}
+      },
+      {
+        "name": "sandbox.compile",
+        "service": "judge-worker",
+        "span_id": "E4SEyfUHQZ8=",
+        "parent_span_id": "RYRPz5T/TEc=",
+        "duration_ms": 13.8669,
+        "model_attributes": {}
+      },
+      {
+        "name": "sandbox.run",
+        "service": "judge-worker",
+        "span_id": "wPqnHBHkS6k=",
+        "parent_span_id": "RYRPz5T/TEc=",
+        "duration_ms": 16.2563,
+        "model_attributes": {}
+      }
+    ]
+  }
+}
