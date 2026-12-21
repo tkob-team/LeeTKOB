@@ -2,6 +2,7 @@ import { Navigate, type RouteObject } from 'react-router';
 import { AdminClassPage } from '../features/admin/AdminClassPage';
 import { AdminClassesPage } from '../features/admin/AdminClassesPage';
 import { LoginPage } from '../features/auth/LoginPage';
+import { TaAppealsPage } from '../features/appeals/TaAppealsPage';
 import { CreateLabRoute } from '../features/lab-authoring/CreateLabRoute';
 import { StudentLabPage, StudentLabsPage } from '../features/lab-view/StudentLabPage';
 import { ReviewQueuePage } from '../features/review-queue/ReviewQueuePage';
@@ -53,6 +54,7 @@ export const routes: RouteObject[] = [
       { path: 'labs', element: <Navigate to="/ta/classes" replace /> },
       { path: 'classes/:classId/labs/new', element: <CreateLabRoute /> },
       { path: 'labs/:labId/review', element: <ReviewQueuePage /> },
+      { path: 'labs/:labId/appeals', element: <TaAppealsPage /> },
     ],
   },
   {

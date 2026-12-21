@@ -175,6 +175,11 @@ class SubmissionRepository {
                       ) lr on true
                       where lc.lab_id = l.id
                         and coalesce(lr.final_verdict, f.verdict) = 'violation'
+                        and not exists (
+                          select 1 from deduction_appeals a
+                          join appeal_resolutions ar on ar.appeal_id = a.id
+                          where a.submission_id = f.submission_id
+                            and a.constraint_code = f.constraint_code and ar.decision = 'accept')
                     ), 0::numeric))
                   end as score
                 from labs l
@@ -270,6 +275,11 @@ class SubmissionRepository {
             ) lr on true
             where lc.lab_id = ?
               and coalesce(lr.final_verdict, f.verdict) = 'violation'
+              and not exists (
+                select 1 from deduction_appeals a
+                join appeal_resolutions ar on ar.appeal_id = a.id
+                where a.submission_id = f.submission_id
+                  and a.constraint_code = f.constraint_code and ar.decision = 'accept')
             order by lc.ordinal, lc.code
             """)
         .params(submissionId, labId)

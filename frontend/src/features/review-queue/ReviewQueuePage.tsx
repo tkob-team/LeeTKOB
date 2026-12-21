@@ -337,7 +337,10 @@ function LabReviewQueue({ labId }: { labId: string }) {
           </div>
           {session?.role === 'ta' ? (
             queue.publishedAt ? (
-              <span className="lk-tag">Đã công bố lúc {formatDateTime(queue.publishedAt)}</span>
+              <div className="lk-row">
+                <span className="lk-tag">Đã công bố lúc {formatDateTime(queue.publishedAt)}</span>
+                <Link to={`/ta/labs/${labId}/appeals`}>Xử lý khiếu nại</Link>
+              </div>
             ) : (
               <div className="lk-row">
                 <Button

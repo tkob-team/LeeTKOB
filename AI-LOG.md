@@ -1307,3 +1307,14 @@
 - **Rejected:** a source for the manual-check rule, because none was given and none was found in the PA#3 or PA#4 feedback; adding the staging rule to the Permissions Never list, because that list names commands blocked by `.claude/settings.json` and `git add -A` is not blocked there. No requested rule was already in AGENTS.md.
 - **Not covered:** documentation only; the rules are instructions, not runtime checks.
 - **By hand:** <SV viết>
+
+## 2026-12-21 - T106: published deduction appeals (Hoang)
+
+- **Tool:** Codex.
+- **Task:** implement the first open Hoang-owned task from the local tracker: per-deduction appeals, the seven-day creation window, TA acceptance/rejection, terminal decisions and actor/time/reason audit. Implementation brief: `docs/operations/t106-ai-brief.md`.
+- **Kept:** original migrations, checker proposals, pre-Publish reviews, irreversible publication, existing tests, eval datasets, dependencies and CI. The tracker was read without editing it; its completion rule still requires a merge and green CI.
+- **Changed:** new V9 migration for immutable creation/resolution events (V8 reserved for T135 in the tracker); student and class-TA API contract and routes; accepted appeals excluded from both student score queries; Vietnamese student forms/history and TA resolution UI with confirmation; new backend contract tests and frontend interaction tests; the remaining tracker work recorded in `docs/operations/hoang-task-plan.md`.
+- **Rejected:** rewriting findings or pre-Publish reviews on acceptance; allowing a second appeal or reopening a resolution; student-provided timestamps or roles; taking V8, which the tracker assigns to the per-lab cost cap.
+- **Validation:** seven new PostgreSQL-backed contract tests cover access, stale-role claims, publication, expiry, accepted/rejected scores, immutable audit and concurrent writes; four UI interaction tests cover creation, expiry, failure/refresh and confirmed rejection. Root quality-gate results are recorded in `docs/operations/t106-validation.md`.
+- **Not covered:** a deployed PA5 walkthrough, merge/reviewer approval and hosted CI results are not established by local tests. No real account credentials or model calls were used. The local tracker remains open until merge and green CI.
+- **By hand:** Hoang authorized migration/CI edits, Docker, commits, branch pushes and PR creation in chat. Human product review and merge are pending.

@@ -3,6 +3,7 @@ import { api, ApiProblemError } from '../../api/client';
 import { problemFrom } from '../../api/problem-message';
 import type { ProblemDetails } from '../../api/problem';
 import { uuidV4 } from '../../api/uuid';
+import { StudentAppeals } from '../appeals/StudentAppeals';
 import { usePageTitle } from '../../app/usePageTitle';
 import { Button, FormField, JudgeResult, ProblemAlert, type JudgeCode } from '../../components/ui';
 import { formatDateTime } from '../lab-authoring/lab-api';
@@ -410,6 +411,15 @@ export function SubmitJudgePage() {
                   ))}
                 </ul>
               ) : null}
+              <StudentAppeals
+                key={`${labId}/${submissionId}`}
+                labId={labId}
+                submissionId={submissionId}
+                report={report}
+                onUpdated={(next) => {
+                  setPollView({ id: submissionId, report: next });
+                }}
+              />
             </div>
           ) : null}
           {report?.tests.length ? (
