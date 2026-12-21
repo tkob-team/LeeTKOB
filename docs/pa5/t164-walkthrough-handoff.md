@@ -46,3 +46,16 @@ Record UTC+07 timestamp, URL, commit, actual result for each step, any failure a
 or video reference. Capture Grafana trace/log link for one synthetic submission while rehearsing
 T160/T161. Update PA5.md with the continuous post-tag recording link. Until the operator completes
 this checklist, criterion 2's deployment acceptance is pending.
+
+## Related review evidence before handoff (2026-12-22 ICT)
+
+- PR #131: reviewed student status contract 1.5.0 and its optional `tests[].cause`. On the
+  T161 integration branch, `mvnw.cmd -B -ntp -Dtest=LimitCauseContractTest,DockerJudgeLimitCauseTest test`
+  completed at 04:23:45 ICT, 13 tests passed, zero failures/errors/skips. The deployment captions
+  still require the separate regression walkthrough above.
+- PR #124: read the AGENTS.md diff, including atomic commits, evidence for external configuration
+  and manual checks with timestamps, and preservation of existing tests. These rules guided the
+  T160/T161/T162/T164 work.
+- PR #132 (T102): `node --test load/run.test.mjs` ran local at approximately 04:11 ICT; 11 tests
+  passed. This checks the runner's pacing, credential derivation, retries, reports and prepare
+  command. The 80-student deployment load results belong in `load/RESULT.md` after Hiep runs it.
