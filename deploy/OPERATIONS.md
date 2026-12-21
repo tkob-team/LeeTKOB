@@ -85,3 +85,16 @@ avoiding interference with marking or real students. Select a trace in Tempo wit
 UUID and verify the request, queue, sandbox, checker and model spans with duration and cost.
 Finally validate the stack with the dedicated Viewer account and include the read-only access
 in the untracked ACCESS.md.
+
+For CLI provisioning of the Grafana dashboard and alert, create a temporary service account
+with Editor access in the intended stack. Keep its token in a private local file outside the
+repository. Run:
+
+```sh
+python deploy/grafana/provision.py --url https://<stack>.grafana.net --token-file <private-token-file>
+```
+
+If the stack contains multiple Prometheus data sources, pass the intended `--datasource-uid`.
+The script creates or updates only the dedicated `leetkob-pa5` folder and the two PA5 resources.
+It does not change contact points or notification policies or print the token. Revoke the
+short-lived token once the dashboard and alert are configured.

@@ -50,3 +50,17 @@ scenario with the real model, observe the dashboard, and match an actual Grafana
 or recovery in Alert History with the SLO transition event. Record timestamps, screenshots,
 notification evidence and links under `docs/pa5/`. The deployment trace, imported dashboard,
 Viewer login, alert history and model spend are pending this operator check.
+
+### Distributed trace exporter proof (2026-12-22 04:12:20 ICT)
+
+A temporary Java harness used the compiled `SubmissionSpan` implementation for six spans:
+request acceptance, measured queue wait, judge grading, sandbox compile/run, and verdict
+persistence. A Python harness used the actual checker `step` and `model_attempt` functions for
+six more spans: checker grading, constraint, hard rule, semantic analysis, model attempt, and
+finding persistence. Both used the same synthetic submission UUID and a fixed synthetic model
+cost, without calling a model. They sent OTLP to the local Alloy receiver using the real Cloud
+Tempo exporter. `otelcol_exporter_sent_spans_total` reached **12**. Synthetic distributed trace
+ID (search in Tempo): `0bcc1683df0545749640e188d0e78051`.
+
+This exercises the trace encoding and actual export paths across the Java and Python components;
+production queue and model integration still need the operator's real submission walkthrough.
