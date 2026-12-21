@@ -47,6 +47,9 @@ loki.process "safe_events" {
       duration_ms = "duration_ms",
       latency_ms = "latency_ms",
       cost_usd = "cost_usd",
+      transition = "transition",
+      ratio = "ratio",
+      jobs = "jobs",
     }
   }
   stage.labels {
@@ -58,12 +61,12 @@ loki.process "safe_events" {
   }
   stage.template {
     source = "safe_line"
-    template = `{"time":{{if regexMatch "^[0-9T:.+Z-]+$" (printf "%v" .time)}}{{printf "%q" .time}}{{else}}null{{end}},"level":{{if regexMatch "^(TRACE|DEBUG|INFO|WARN|ERROR)$" (printf "%v" .level)}}{{printf "%q" .level}}{{else}}"INFO"{{end}},"service":{{printf "%q" .service}},"event":{{printf "%q" .event}}{{if regexMatch "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" (printf "%v" .submission_id)}},"submission_id":{{printf "%q" .submission_id}}{{end}}{{if regexMatch "^[0-9]+$" (printf "%v" .grading_ms)}},"grading_ms":{{.grading_ms}}{{end}}{{if regexMatch "^[0-9]+$" (printf "%v" .duration_ms)}},"duration_ms":{{.duration_ms}}{{end}}{{if regexMatch "^[0-9]+$" (printf "%v" .latency_ms)}},"latency_ms":{{.latency_ms}}{{end}}{{if regexMatch "^[0-9]+([.][0-9]+)?$" (printf "%v" .cost_usd)}},"cost_usd":{{.cost_usd}}{{end}}}`
+    template = `{"time":{{if regexMatch "^[0-9T:.+Z-]+$" (printf "%v" .time)}}{{printf "%q" .time}}{{else}}null{{end}},"level":{{if regexMatch "^(TRACE|DEBUG|INFO|WARN|ERROR)$" (printf "%v" .level)}}{{printf "%q" .level}}{{else}}"INFO"{{end}},"service":{{printf "%q" .service}},"event":{{printf "%q" .event}}{{if regexMatch "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" (printf "%v" .submission_id)}},"submission_id":{{printf "%q" .submission_id}}{{end}}{{if regexMatch "^[0-9]+$" (printf "%v" .grading_ms)}},"grading_ms":{{.grading_ms}}{{end}}{{if regexMatch "^[0-9]+$" (printf "%v" .duration_ms)}},"duration_ms":{{.duration_ms}}{{end}}{{if regexMatch "^[0-9]+$" (printf "%v" .latency_ms)}},"latency_ms":{{.latency_ms}}{{end}}{{if regexMatch "^[0-9]+([.][0-9]+)?$" (printf "%v" .cost_usd)}},"cost_usd":{{.cost_usd}}{{end}}{{if regexMatch "^(firing|resolved)$" (printf "%v" .transition)}},"transition":{{printf "%q" .transition}}{{end}}{{if regexMatch "^[0-9]+([.][0-9]+)?$" (printf "%v" .ratio)}},"ratio":{{.ratio}}{{end}}{{if regexMatch "^[0-9]+$" (printf "%v" .jobs)}},"jobs":{{.jobs}}{{end}}}`
   }
   stage.output { source = "safe_line" }
   // Fail closed even if a malformed input makes the template stage fail.
   stage.match {
-    selector = `{job="leetkob"} !~ ` + `"^\\{\\\"time\\\":(null|\\\"[0-9T:.+Z-]+\\\"),\\\"level\\\":\\\"(TRACE|DEBUG|INFO|WARN|ERROR)\\\",\\\"service\\\":\\\"(api|judge-worker|checker-worker|observability)\\\",\\\"event\\\":\\\"[a-z_]+\\\"(,\\\"submission_id\\\":\\\"[0-9a-fA-F-]{36}\\\")?(,\\\"grading_ms\\\":[0-9]+)?(,\\\"duration_ms\\\":[0-9]+)?(,\\\"latency_ms\\\":[0-9]+)?(,\\\"cost_usd\\\":[0-9]+([.][0-9]+)?)?\\}$"`
+    selector = `{job="leetkob"} !~ ` + `"^\\{\\\"time\\\":(null|\\\"[0-9T:.+Z-]+\\\"),\\\"level\\\":\\\"(TRACE|DEBUG|INFO|WARN|ERROR)\\\",\\\"service\\\":\\\"(api|judge-worker|checker-worker|observability)\\\",\\\"event\\\":\\\"[a-z_]+\\\"(,\\\"submission_id\\\":\\\"[0-9a-fA-F-]{36}\\\")?(,\\\"grading_ms\\\":[0-9]+)?(,\\\"duration_ms\\\":[0-9]+)?(,\\\"latency_ms\\\":[0-9]+)?(,\\\"cost_usd\\\":[0-9]+([.][0-9]+)?)?(,\\\"transition\\\":\\\"(firing|resolved)\\\")?(,\\\"ratio\\\":[0-9]+([.][0-9]+)?)?(,\\\"jobs\\\":[0-9]+)?\\}$"`
     action = "drop"
   }
   stage.label_drop { values = ["filename", "stream"] }
@@ -96,5 +99,27 @@ prometheus.remote_write "cloud" {
       username = sys.env("GRAFANA_CLOUD_PROMETHEUS_USERNAME")
       password = sys.env("GRAFANA_CLOUD_TOKEN")
     }
+  }
+}
+
+// Internal OTLP HTTP receiver. No host port is published by Compose.
+otelcol.receiver.otlp "submission" {
+  http { endpoint = "0.0.0.0:4318" }
+  output { traces = [otelcol.processor.batch.submission.input] }
+}
+
+otelcol.processor.batch "submission" {
+  output { traces = [otelcol.exporter.otlp.tempo.input] }
+}
+
+otelcol.auth.basic "tempo" {
+  username = sys.env("GRAFANA_CLOUD_TEMPO_USERNAME")
+  password = sys.env("GRAFANA_CLOUD_TOKEN")
+}
+
+otelcol.exporter.otlp "tempo" {
+  client {
+    endpoint = sys.env("GRAFANA_CLOUD_TEMPO_ENDPOINT")
+    auth = otelcol.auth.basic.tempo.handler
   }
 }

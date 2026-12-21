@@ -8,6 +8,8 @@ from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from datetime import UTC, datetime
 
+from checker.otlp import model_attempt, step
+
 _context: ContextVar[dict[str, str] | None] = ContextVar("checker_trace", default=None)
 _model_observer: ContextVar[Callable[[dict[str, object]], None] | None] = ContextVar(
     "model_observer", default=None
@@ -21,7 +23,8 @@ def trace_constraint(submission_id: str, constraint_code: str) -> Iterator[None]
         {**previous, "submission_id": submission_id, "constraint_code": constraint_code}
     )
     try:
-        yield
+        with step(submission_id, "checker.constraint"):
+            yield
     finally:
         _context.reset(token)
 
@@ -33,7 +36,8 @@ def trace_submission(
     token = _context.set({"submission_id": submission_id, "attempt_id": str(uuid.uuid4())})
     observed = _model_observer.set(model_observer)
     try:
-        yield
+        with step(submission_id, "checker.grade"):
+            yield
     finally:
         _model_observer.reset(observed)
         _context.reset(token)
@@ -52,8 +56,11 @@ def log_event(event: str, *, level: str = "INFO", **fields: object) -> None:
         **fields,
     }
     observer = _model_observer.get()
-    if observer is not None and event == "model_attempt":
-        observer(entry)
+    if event == "model_attempt":
+        if observer is not None:
+            observer(entry)
+        if context is not None:
+            model_attempt(context["submission_id"], fields)
     # Telemetry failure must not invalidate a grading result.
     with suppress(OSError):
         print(json.dumps(entry), file=sys.stderr, flush=True)

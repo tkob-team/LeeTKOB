@@ -26,6 +26,7 @@ from psycopg.types.json import Jsonb
 from checker.cli import Constraint, Pair, decide, semantic_judge
 from checker.cost_cap import DbGate, daily_cap_from_env, lab_cost_cap_usd
 from checker.hard_rules import Evidence, RuleResult
+from checker.otlp import step
 from checker.semantic import Judgement, SemanticCase, SemanticJudge
 from checker.trace import log_event, trace_constraint, trace_submission
 
@@ -349,7 +350,8 @@ class CheckWorker:
             log_event("checker_claimed")
             try:
                 found = self.grade(claim)
-                outcome: Outcome = "completed" if self.complete(claim, found) else "lost"
+                with step(str(claim.submission_id), "checker.findings.persist"):
+                    outcome: Outcome = "completed" if self.complete(claim, found) else "lost"
             except Exception as error:
                 log_event("checker_failed", level="WARN", error_type=type(error).__name__)
                 raise
