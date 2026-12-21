@@ -72,6 +72,5 @@ whole file `test_g2_blank_evidence.py`: 15 passed.
 ## Not covered
 
 - The new captions were not checked on the deployment: this PR is not deployed yet.
-- `DockerJudgeWallSandboxTest` runs only where `JUDGE_SANDBOX_TESTS=1`. The CI `sandbox` job runs
-  `-Dtest=DockerSandboxTest,JudgeWorkerRestartTest` only, so CI does not run the new sandbox test
-  until that list in `.github/workflows/` is widened (out of scope here).
+- `DockerJudgeWallSandboxTest` runs only where `JUDGE_SANDBOX_TESTS=1`: locally, and in the CI
+  `sandbox` job, whose test list now includes it (the one `.github/` change of this PR).
