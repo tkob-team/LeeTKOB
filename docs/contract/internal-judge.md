@@ -12,7 +12,7 @@ the Docker grading adapter.
 | code | string | Exact C++17 source stored by the submission endpoint. |
 | leaseToken | UUID | New token on each claim. Used only to authorize a result write. |
 | verdict | enum | AC, WA, TLE, MLE, RE or CE. A sandbox or infrastructure failure is not a student verdict. |
-| tests | array | Consecutive one-based test numbers and run verdicts, in test order. Compilation failure has no test results. AC requires all reported tests to pass, and the grading adapter must report every configured test for an AC. |
+| tests | array | Consecutive one-based test numbers, run verdicts and optional limit causes (`{number, verdict, cause?}`), in test order. Compilation failure has no test results. AC requires all reported tests to pass, and the grading adapter must report every configured test for an AC. |
 
 For a run with failed tests, the overall verdict is the verdict of the first failed test in test order. A run with only passing tests has overall verdict AC. Compilation failure is CE and has an empty test list.
 
@@ -30,7 +30,10 @@ one MiB of combined stdout and stderr, and at most 16 tasks in its cgroup
 including the supervisor. The sandbox runs without a network, root
 privileges, bind mounts, socket access or service environment variables.
 CPU and wall exhaustion give TLE. A cgroup OOM kill gives MLE.
-Too much output or a failed program gives RE. The compiler's bounded
+Too much output or a failed program gives RE. Each test result also records the limit that
+ended it as `cause`: `cpu`, `wall`, `memory` or `output`, and none for AC, WA or a failed
+program. The verdict does not depend on the cause; the cause only tells TLE on CPU from TLE on
+the wall clock, and RE from output from a crash. The compiler's bounded
 failure gives CE. Infrastructure failures leave the job eligible for retry.
 
 ## Queue and recovery
