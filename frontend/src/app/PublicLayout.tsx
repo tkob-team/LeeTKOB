@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ThemeToggle } from './ThemeToggle';
+import { VersionFooter } from './version';
 
 /**
  * Frame of pages shown without the app header (login, 404): the same theme buttons
@@ -12,6 +13,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
         <ThemeToggle />
       </header>
       {children}
+      <VersionFooter />
     </div>
   );
 }

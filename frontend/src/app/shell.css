@@ -227,7 +227,7 @@ html {
 /* Login and 404 without the app header: the theme switch alone in the top right corner. */
 .lk-public {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto 1fr auto;
   min-height: 100vh;
 }
 .lk-public > main {
@@ -310,4 +310,16 @@ html {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* Page footer with the running commit (app/version.tsx), on every layout. */
+.lk-footer {
+  padding: var(--space-4);
+  text-align: center;
+  font-size: var(--small-font-size);
+  line-height: var(--small-line-height);
+  color: var(--ink-muted);
+}
+.lk-footer__commit {
+  font-family: var(--font-mono);
 }
