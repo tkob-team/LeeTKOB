@@ -143,6 +143,49 @@ class ReviewQueueRepository {
         .optional();
   }
 
+  /** Model use of one lab's submissions, read from what the checker stored. */
+  record ModelUsage(
+      long submissions,
+      long submissionsSentToModel,
+      long modelCalls,
+      BigDecimal modelCallCostUsd,
+      long attempts,
+      long attemptsWithoutPrice,
+      BigDecimal attemptCostUsd) {}
+
+  ModelUsage modelUsage(UUID labId) {
+    return jdbc.sql(
+            """
+            with lab_submissions as (select id from submissions where lab_id = :lab),
+            calls as (
+              select count(*) as calls, count(distinct c.submission_id) as submissions,
+                coalesce(sum(c.cost_usd), 0) as cost
+              from model_calls c join lab_submissions s on s.id = c.submission_id
+            ),
+            attempts as (
+              select count(*) as attempts,
+                count(*) filter (where a.estimated_cost_usd is null) as unpriced,
+                coalesce(sum(a.estimated_cost_usd), 0) as cost
+              from checker_model_attempts a join lab_submissions s on s.id = a.submission_id
+            )
+            select (select count(*) from lab_submissions) as submissions,
+              calls.submissions as sent, calls.calls, calls.cost as call_cost,
+              attempts.attempts, attempts.unpriced, attempts.cost as attempt_cost
+            from calls, attempts
+            """)
+        .param("lab", labId)
+        .query((rs, row) ->
+            new ModelUsage(
+                rs.getLong("submissions"),
+                rs.getLong("sent"),
+                rs.getLong("calls"),
+                rs.getBigDecimal("call_cost"),
+                rs.getLong("attempts"),
+                rs.getLong("unpriced"),
+                rs.getBigDecimal("attempt_cost")))
+        .single();
+  }
+
   Optional<Lab> labForTa(UUID labId, UUID taId) {
     return jdbc.sql(
             """

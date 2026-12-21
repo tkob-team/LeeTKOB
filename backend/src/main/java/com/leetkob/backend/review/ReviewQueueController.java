@@ -154,6 +154,31 @@ class ReviewQueueController {
     return review;
   }
 
+  /**
+   * {@code GET /labs/{labId}/model-usage}: how many of the lab's submissions reached the model and
+   * what the stored calls cost, as specified in docs/contract/get-lab-model-usage.md. Read-only.
+   */
+  @GetMapping("/labs/{labId}/model-usage")
+  ResponseEntity<Map<String, Object>> modelUsage(
+      @PathVariable String labId, @AuthenticationPrincipal Jwt jwt) {
+    UUID ta = requireTa(jwt);
+    UUID lab = parseUuid(labId);
+    repository
+        .labForTa(lab, ta)
+        .orElseThrow(() -> new ApiException(ProblemType.LAB_NOT_FOUND, "Lab not found."));
+    ReviewQueueRepository.ModelUsage usage = repository.modelUsage(lab);
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("labId", lab.toString());
+    body.put("submissions", usage.submissions());
+    body.put("submissionsSentToModel", usage.submissionsSentToModel());
+    body.put("modelCalls", usage.modelCalls());
+    body.put("modelCallCostUsd", usage.modelCallCostUsd());
+    body.put("modelAttempts", usage.attempts());
+    body.put("modelAttemptsWithoutPrice", usage.attemptsWithoutPrice());
+    body.put("modelAttemptCostUsd", usage.attemptCostUsd());
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body);
+  }
+
   private UUID requireTa(Jwt jwt) {
     UUID id = UUID.fromString(jwt.getSubject());
     String role =
