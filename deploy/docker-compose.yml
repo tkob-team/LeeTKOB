@@ -77,6 +77,8 @@ services:
     environment:
       <<: *database
       JUDGE_SANDBOX_PROXY: http://sandbox-proxy:8091
+      # Jobs graded at the same time: 1 or 2 (the proxy serves 2 sandbox operations at once).
+      JUDGE_CONCURRENCY: ${JUDGE_CONCURRENCY:-2}
 
   sandbox-proxy:
     image: leetkob-sandbox-proxy:${LEETKOB_TAG:-latest}
