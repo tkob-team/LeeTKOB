@@ -31,3 +31,23 @@ job and bringing the sample ratio back to 95% or more. Record the event timestam
 
 The recorded T100 drill is in
 [docs/operations/t100-alert-drill-2026-12-14.md](../docs/operations/t100-alert-drill-2026-12-14.md).
+
+## Grafana Cloud (T160)
+
+On the VM copy the names from `deploy/.env.example` into the existing private deployment
+file. Set `COMPOSE_PROFILES=observe` and the seven `GRAFANA_CLOUD_*` variables. Use a
+stack-scoped access policy with `logs:write`, `metrics:write` and `traces:write` only.
+Then run the regular `sh deploy/release.sh`. The API management endpoint is on the internal
+port 8081 and is not forwarded by the public proxy. Alloy scrapes that endpoint and the
+observability service every 30 seconds.
+
+The Docker JSON log driver attaches the Compose project and service as attributes. Alloy
+reads the host's Docker log directory in read-only mode, without granting Docker API access.
+It ships allowlisted structured events from the three application services and observability.
+It reconstructs each outgoing entry from bounded fields and drops messages, code, exceptions,
+and arbitrary metadata. Query Loki with `{job="leetkob"} | json | submission_id="<UUID>"`.
+The log history begins when the collector first starts.
+
+Create a separate grader account as Viewer through Grafana's user management. Record the
+login details in the private `ACCESS.md` and test with that account. Do not add credentials
+to Git. Deployment checks are listed in `docs/pa5/t160-grafana-local-check.md`.
