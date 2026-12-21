@@ -340,6 +340,7 @@ function LabReviewQueue({ labId }: { labId: string }) {
               <div className="lk-row">
                 <span className="lk-tag">Đã công bố lúc {formatDateTime(queue.publishedAt)}</span>
                 <Link to={`/ta/labs/${labId}/appeals`}>Xử lý khiếu nại</Link>
+                <Link to={`/ta/labs/${labId}/grades`}>Điều chỉnh điểm</Link>
               </div>
             ) : (
               <div className="lk-row">

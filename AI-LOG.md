@@ -1319,6 +1319,17 @@
 - **Not covered:** a deployed PA5 walkthrough, merge/reviewer approval and hosted CI results are not established by local tests. No real account credentials or model calls were used. The local tracker remains open until merge and green CI.
 - **By hand:** Hoang authorized migration/CI edits, Docker, commits, branch pushes and PR creation in chat. Human product review and merge are pending.
 
+## 2026-12-21 - T107: explicit published grade corrections (Hoang)
+
+- **Tool:** Codex.
+- **Task:** continue the next Hoang-owned task after T106: correct an individual published submission's grade with a required reason and show the result to its student. Brief saved before implementation: `docs/operations/t107-ai-brief.md`.
+- **Kept:** all existing tests, original findings/review/appeal audit events, the immutable publication timestamp, dependencies and CI. A resolved appeal is never reopened to correct a score.
+- **Changed:** append-only V10 grade adjustment events with previous/new scores, actor, reason and server time; class-TA grade list/correction API; a shared effective-score SQL expression for both student paths and the TA list; a consistent read snapshot for result/score/reason; Vietnamese correction UI, confirmation and history; student correction reason/time; contract and new backend/UI tests. Explicit corrections remain authoritative after a later appeal decision; the TA may append another correction. This rule is stated in the contract and UI.
+- **Rejected:** silently rounding a score with more than two decimal places; treating an explicit zero as absent; overwriting a rejected appeal or deleting a previous grade correction; automatically replacing an explicit score after an appeal.
+- **Validation:** five new PostgreSQL contract tests cover both score paths, audit immutability, role/class/ownership, before-Publish behavior, precision/range validation, zero and later appeal acceptance. Three UI tests cover correction/confirmation/history, validation/failure and the student's reason display. Root gate results: `docs/operations/t107-validation.md`.
+- **Not covered:** deployment, human acceptance of the correction policy and independent review/merge remain pending. The tracker still requires merge and green CI before Done.
+- **By hand:** Hoang authorized migration edits, Docker, commits, branch pushes and PR creation in chat; human product review remains pending.
+
 ## 2026-12-21 - T159: Version endpoint, release by commit and rollback (A, Hiep)
 
 - **Tool:** Claude Code; claude.ai as the planning session (set the scope from PA#5 criterion 1: version endpoint, footer, images tagged by commit, `release.sh` with `rollback`, runbook and a VM check sheet).
@@ -1328,6 +1339,16 @@
 - **Rejected:** fetching `/version` through the shared API client, because it sends the token and turns a 401 into a logout; fetching it from each layout, because existing tests count fetch calls on the login page; an automatic rollback when the check fails, because the request asked for a manual command.
 - **Not covered:** no run on the VM yet (`docs/pa5/rollback-check.md` is empty); `deploy/check-release.sh` is not run by CI, because `.github/` and the `Makefile` were out of scope; a rollback does not undo database migrations.
 - **By hand:** <SV viết>
+
+## 2026-12-21 - T107 independent review: accurate appeal confirmation and account label
+
+- **Tool:** Codex and one independent review agent, as requested by Hoang.
+- **Task:** refine the T106/T107 implementation before acceptance.
+- **Kept:** score-correction semantics, migrations and all existing tests.
+- **Changed:** the accept-appeal confirmation explains that a manual correction remains unchanged; the grade form labels the student UUID as an account identifier rather than a student number. Added `TaAppealsPage.adjustment.test.tsx` to verify the confirmation wording before sending any mutation.
+- **Rejected:** promising that every accepted appeal recalculates a score even when a manual correction overrides it.
+- **Validation:** the new UI regression passed. Full root gates and hosted CI are repeated after integrating the T106 review fixes.
+- **Not covered:** deployed acceptance and human review remain pending.
 
 ## 2026-12-21 - T106 review: prevent stale appeal refresh results (Hoang)
 

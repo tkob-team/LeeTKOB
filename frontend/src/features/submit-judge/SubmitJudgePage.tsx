@@ -4,6 +4,7 @@ import { problemFrom } from '../../api/problem-message';
 import type { ProblemDetails } from '../../api/problem';
 import { uuidV4 } from '../../api/uuid';
 import { StudentAppeals } from '../appeals/StudentAppeals';
+import { GradeAdjustmentNote } from '../grades/GradeAdjustmentNote';
 import { usePageTitle } from '../../app/usePageTitle';
 import { Button, FormField, JudgeResult, ProblemAlert, type JudgeCode } from '../../components/ui';
 import { formatDateTime } from '../lab-authoring/lab-api';
@@ -401,6 +402,7 @@ export function SubmitJudgePage() {
               <p>
                 Điểm cuối cùng: <strong>{report.score}/10</strong>
               </p>
+              <GradeAdjustmentNote adjustment={report.gradeAdjustment} />
               {report.deductions && report.deductions.length > 0 ? (
                 <ul>
                   {report.deductions.map((item) => (
