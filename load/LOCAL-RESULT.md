@@ -29,3 +29,122 @@ to 80 finished jobs. There were no extra submissions. Grading p95 was 783.7 ms.
 The same audit returned false while jobs were still running. After one receipt ID was
 replaced in a copy of the manifest, it returned false with 79 matches and one extra
 submission. These are local verification results.
+
+
+## Container run over the public route (T102 step 1, 21 Dec 2026)
+
+Commit `b51fd44` (branch `feat/t102-load-container`), image `leetkob-load` from `load/Dockerfile`.
+Run 1 started 22 Dec 2026, 00:30:29 ICT (17:30:29 UTC, 21 Dec); run 2 followed on the same lab.
+
+Environment: `deploy/docker-compose.yml` on this machine (WSL 2, Docker Desktop) as project
+`leetkob-t102` with PostgreSQL, API, judge worker, sandbox proxy, checker worker and nginx (`web`),
+without Caddy; one judge worker. **`MODEL_OFF=1`**: no model key was set, so the checker answers
+`unsure` for the semantic constraint without calling a model, and the model and cost rows are 0 by
+design. The container reached nginx as `http://web` on the stack network, the same path that
+Caddy forwards to on the deployment; it had no mount and no tunnel.
+
+Setup, all through the API except the seed job: `seed` for the admin and TA accounts; the admin
+created a class and assigned `ta1@leetkob.test`; `seed-load` created the 80 students (80 rows in
+`class_members`); the TA created the lab from `lab-json` (two tests, constraints C1 and C2).
+
+```sh
+docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
+  --network leetkob-t102_default \
+  -e BASE_URL -e LAB_ID -e LOAD_CLASS_ID -e LOAD_SEED_SECRET -e TA_EMAIL -e TA_PASSWORD \
+  leetkob-load:dev
+# BASE_URL=http://web, TA_EMAIL=ta1@leetkob.test; secrets came from the shell, not the command line.
+```
+
+### Run 1 (exit 0, 2 min 43 s)
+
+UTC start 2026-12-21T17:30:29.081Z, lab 7cf8937e-9a50-46b9-a0bf-8f8d944f5efb.
+
+| Measure | Value |
+| --- | --- |
+| Students (distinct accounts) | 80 |
+| Requests sent within the window | 80/80 (last sent at 9875 ms) |
+| Submissions accepted (201, or 200 replay) | 80 |
+| Responses by status | {"201":80} |
+| Students who retried after 429 or 5xx | 0 |
+| Final judge result (verdict) received | 80/80 |
+| Checker finished (TA queue no longer "reviewing") | 80/80 |
+| Verdicts | {"AC":80} |
+| Created twice (duplicates) | 0 |
+| Students whose count changed by other than 1 | 0 |
+| New submissions in the lab (model-usage) | 80 |
+| Submit → verdict p50 / p95 | 73077 ms / 136566 ms |
+| Queue drained (first send → last verdict) | 152992 ms |
+| Queue drained incl. checker (first send → last checked) | 153053 ms |
+| Submissions sent to the model | 0 |
+| Model calls / provider attempts | 0 / 0 (0 without price) |
+| Cost of those calls (USD, attempts / calls) | 0 / 0 |
+| Result | PASS |
+
+```json
+{
+  "utcStart": "2026-12-21T17:30:29.081Z",
+  "labId": "7cf8937e-9a50-46b9-a0bf-8f8d944f5efb",
+  "students": 80,
+  "windowMs": 10000,
+  "sentInWindow": 80,
+  "lastSendMs": 9875,
+  "accepted": 80,
+  "statuses": {
+    "201": 80
+  },
+  "studentsRetried": 0,
+  "judged": 80,
+  "checked": 80,
+  "verdicts": {
+    "AC": 80
+  },
+  "duplicates": 0,
+  "studentsNotExactlyOne": 0,
+  "latestSubmissionMismatches": 0,
+  "newSubmissions": 80,
+  "p50Ms": 73077,
+  "p95Ms": 136566,
+  "judgeDrainMs": 152992,
+  "checkerDrainMs": 153053,
+  "submissionsSentToModel": 0,
+  "modelCalls": 0,
+  "modelCallCostUsd": 0,
+  "modelAttempts": 0,
+  "modelAttemptsWithoutPrice": 0,
+  "modelAttemptCostUsd": 0,
+  "pollIntervalMs": 1000,
+  "failures": [],
+  "passed": true
+}
+```
+
+### Run 2 on the same lab (exit 0)
+
+| Measure | Value |
+| --- | --- |
+| Students (distinct accounts) | 80 |
+| Requests sent within the window | 80/80 (last sent at 9875 ms) |
+| Submissions accepted (201, or 200 replay) | 80 |
+| Responses by status | {"201":80} |
+| Students who retried after 429 or 5xx | 0 |
+| Final judge result (verdict) received | 80/80 |
+| Checker finished (TA queue no longer "reviewing") | 80/80 |
+| Verdicts | {"AC":80} |
+| Created twice (duplicates) | 0 |
+| Students whose count changed by other than 1 | 0 |
+| New submissions in the lab (model-usage) | 80 |
+| Submit → verdict p50 / p95 | 71501 ms / 134099 ms |
+| Queue drained (first send → last verdict) | 150516 ms |
+| Queue drained incl. checker (first send → last checked) | 150549 ms |
+| Submissions sent to the model | 0 |
+| Model calls / provider attempts | 0 / 0 (0 without price) |
+| Cost of those calls (USD, attempts / calls) | 0 / 0 |
+| Result | PASS |
+
+Run 2 measured itself against a baseline taken before its window: each of the 80 students gained
+exactly one submission, so the second run created no duplicate. Cross-check in the database after
+both runs: 160 submissions in the lab, 80 students, exactly 2 per student, 160 finished judge jobs.
+
+Latency is dominated by the queue: one judge worker grades the 80 submissions one after another
+(about 1.9 s each), so p95 is close to the drain time. These are local results; the deployed run
+with the real model is still to be done.

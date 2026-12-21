@@ -1,8 +1,99 @@
 # T102 load test runbook
 
+PA#5 criterion 4: 80 different student accounts each submit once to the same lab, all 80 within
+10 seconds, through the public URL. The test is a container (`load/Dockerfile`, script
+`load/run.mjs`, no dependencies) that needs no mount and no SSH tunnel: it only reaches the
+network and reads the base URL and the credentials it needs from environment variables.
+
+## 1. Prepare the class, the 80 accounts and the lab (once per run)
+
+There is no self-registration, so the class and its accounts are created on purpose:
+
+1. Sign in as the `ADMIN` account, create a class (`POST /api/classes`, or the admin page), assign
+   a TA to it (`POST /api/classes/{classId}/tas`), and note `CLASS_ID`.
+2. On the VM, create the 80 students of that class with the one-shot `seed-load` job
+   (`LoadAccountSeeder`). Choose a random seed secret of at least 32 characters, keep it outside
+   Git, and type it without echo. Student `i` is `load-<CLASS_ID>-<i>@leetkob.test`; its password
+   is `hex(HMAC-SHA256(secret, email))`, so the load container derives it from the same secret. A
+   repeated run only checks the existing accounts.
+
+   ```sh
+   export LOAD_SEED_CLASS_ID=CLASS_ID
+   read -rs LOAD_SEED_SECRET; export LOAD_SEED_SECRET
+   docker compose -f deploy/docker-compose.yml --profile load run --rm seed-load
+   unset LOAD_SEED_SECRET
+   ```
+
+3. Sign in as that TA and create a fresh lab in the class with the body printed by
+   `docker run --rm leetkob-load lab-json` (`POST /api/classes/{CLASS_ID}/labs`). Its two tests
+   match the program every student submits (a hand-written insertion sort), and it has a semantic
+   constraint, so each accepted submission goes on to the checker and the model. Note `LAB_ID`.
+   A TA may create at most 10 labs per hour.
+
+## 2. Run
+
+```sh
+docker build -t leetkob-load load
+export BASE_URL=https://<domain> LAB_ID=<lab uuid> LOAD_CLASS_ID=<class uuid> TA_EMAIL=<ta email>
+read -rs LOAD_SEED_SECRET; export LOAD_SEED_SECRET
+read -rs TA_PASSWORD; export TA_PASSWORD
+docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
+  -e BASE_URL -e LAB_ID -e LOAD_CLASS_ID -e LOAD_SEED_SECRET -e TA_EMAIL -e TA_PASSWORD \
+  leetkob-load > load/RESULT.md
+unset LOAD_SEED_SECRET TA_PASSWORD
+```
+
+`-e NAME` without a value passes the variable from the shell, so no secret appears in the
+command line or the shell history (it is in the container's environment while it runs, and
+`--rm` removes the container afterwards). The container runs as the `node` user and
+prints no credential. Optional: `LOAD_STUDENTS` (default 80), `LOAD_WINDOW_SECONDS` (10),
+`LOAD_DEADLINE_SECONDS` (840: the run ends and reports before the 15-minute stop),
+`LOAD_POLL_SECONDS` (1).
+
+What it does:
+
+1. Signs in the TA and the 80 students before the timer starts.
+2. Reads a baseline: the lab's model use (`GET /api/labs/{labId}/model-usage`,
+   [contract](../docs/contract/get-lab-model-usage.md)) and each student's submissions in the TA
+   review queue (`includeEarlier=true`), so a second run on the same lab is measured on its own.
+3. Sends request `i` at `i × 10 s / 80` (the last at 9.875 s). Each student uses one
+   `Idempotency-Key` for all its attempts: a 429 is retried after `Retry-After`, a 5xx or a network
+   error after 1 s, and a retry can only replay the first receipt, never add a submission.
+4. Polls `GET /api/labs/{labId}/submissions/{id}` as each student until it has a verdict, then the
+   TA queue until no submission of the run is still `reviewing` (the checker has finished).
+5. Reconciles through the API: distinct receipt ids, each student's `latestSubmissionId` in
+   `GET /api/student/labs`, each student's count in the queue (must grow by exactly 1) and the
+   lab's submission total from `model-usage`.
+
+The report is a Markdown table followed by the same numbers as JSON: accepted submissions,
+submissions with a final verdict, responses by status, duplicates, submit-to-verdict p50/p95 (from
+sending the request to the poll that saw the verdict, so up to one poll interval late), queue drain
+time (first request to the last verdict, and to the last checker result), submissions sent to the
+model, model calls and provider attempts, and their cost in USD. Exit code 0 means every check
+passed, 1 a check failed, 2 the run could not start.
+
+## 3. Limits that apply during the run
+
+- **Submission intake (`T128`):** one unfinished submission per student and 5 per minute per lab;
+  the run sends one per student, and a 429 is retried after `Retry-After`.
+- **Login lock (`T129`):** 5 failed sign-ins per `(email, IP)` and 20 per IP in 15 minutes. A wrong
+  `LOAD_SEED_SECRET` fails 80 sign-ins, so the run stops at the first failure.
+- **Lab creation (`#107`):** 10 labs per hour per TA.
+
+Tests of the script: `node --test load/`.
+
+---
+
+# Earlier method (replaced): SSH tunnel and SQL audit
+
+The section below is the PA#5 draft driver `scripts/submission-load.mjs`, which reached the
+private nginx through an SSH tunnel and was reconciled with `load/audit.sql` on the VM. The
+container above replaces it; this text is kept for the record of the November local runs in
+`load/LOCAL-RESULT.md`.
+
 Agree on a test window with the deployment operator (**only after `2026-12-09 22:00 ICT`** and after `T145` / PR `#112` is deployed so `load/RESULT.md` measures the lab-scoped `counted_submissions` CTE). Use an empty lab in a dedicated synthetic class and leave the lab open long enough for the load and judge queue drain.
 
-## 1. Creating the dedicated class, 80 student accounts, and lab
+### 1. Creating the dedicated class, 80 student accounts, and lab
 
 Because self-registration and CSV roster import (`T147`–`T149`) are not implemented yet, create the dedicated class and seed its 80 student accounts explicitly before running `--pa5-load`:
 
@@ -18,14 +109,14 @@ docker compose -f deploy/docker-compose.yml --profile load run --rm seed-load
 
 3. Sign in as that class's TA and create a fresh empty lab in the dedicated class with a test case matching `int main() { return 0; }` (`expectedOutput` empty or matching your configured fixture), and record `LAB_UUID`.
 
-## 2. Rate limits and operational constraints (`#107`, `T128`, `T129`)
+### 2. Rate limits and operational constraints (`#107`, `T128`, `T129`)
 
 - **Lab creation limit (`#107`):** A TA can create at most **10 labs per hour** (in-memory per API instance, `429 + Retry-After`). Do not recreate more than 10 throwaway labs in one hour under the same TA.
 - **Status streams (`#107`):** Each student keeps at most **3 open SSE streams**. `scripts/submission-load.mjs` does not open SSE streams; keep browser tabs closed for seeded accounts during the run.
 - **Submission intake limit (`T128`):** Each student has at most **1 in-flight submission** and **5 submissions per minute per lab**. `--pa5-load` submits exactly 1 time per distinct student across 80 accounts; use a fresh lab (or wait for all previous jobs to finish and clear the 1-minute window) before rerunning.
 - **Login lock (`T129`):** Failed logins lock at **5 failures per `(email, IP)`** and **20 failures per IP** per 15 minutes (`429 + Retry-After`). Successful sign-ins are not rate-limited, so double-check that `LOAD_SEED_SECRET` matches the VM before launching `--seed-class` to avoid locking `127.0.0.1` over the SSH tunnel.
 
-## 3. Tunneling to private nginx and running `--pa5-load`
+### 3. Tunneling to private nginx and running `--pa5-load`
 
 On the VM, find the deployed nginx container address on the Compose default
 network. The public ports belong to Caddy, so use the private nginx address for
