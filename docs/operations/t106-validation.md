@@ -39,6 +39,16 @@ make test SERVICES=backend
 The clean V9 backend run finished at 19:45:24 UTC+07:00: 242 tests,
 zero failures/errors and the same 26 pre-existing opt-in skips.
 
+## Independent review follow-up
+
+After integrating main's T159 change and the independent review refinements,
+all four root gates passed again at approximately 20:12:25 UTC+07:00.
+Backend: 245 tests, zero failures/errors, 26 existing opt-in skips; checker:
+333 passed; frontend: 515 passed in 78 files. The additional regressions cover
+stale/overlapping refreshes, navigation/unmount and atomic deadline admission.
+The cutoff reproduction returned 201 before the fix and 409 afterward, with
+no event created. Four lifecycle regressions also failed before their fixes.
+
 ## Remaining acceptance evidence
 
 Hosted CI, independent PR review, merge and a deployed two-student walkthrough
