@@ -1420,3 +1420,12 @@
 - **Changed (follow-up):** `leetkob-load prepare` (admin and TA credentials from `-e`): the admin creates class `load-<UTC date time>` and assigns the TA, the TA creates the `lab-json` lab closing 31 Jan 2027 23:59 +07:00; prints only `CLASS_ID` and `LAB_ID`; tests for the requests it builds; README section 1 uses it (the `seed-load` step on the VM is unchanged). Checked once on the local stack.
 - **Not covered:** the deployed run with the real model; the local runs used `MODEL_OFF=1`, so the model and cost rows were 0; no 429 occurred locally, so the retry path is covered by the design (same key) but was not exercised end to end.
 - **By hand:** <SV viết>
+
+## 2026-12-22 - T162 sandbox incident post-mortem draft (B, Hoa)
+
+- Tool: Codex.
+- Task: prepare the sandbox exit 137 post-mortem with auditable incident times.
+- Kept: the two CI diagnostic runs, existing T153 root cause and independent OOM classification.
+- Changed: organized evidence into seven sections and added a read-only aggregate query for the operator.
+- Rejected: assuming every infrastructure failure on the VM is an OOM incident or inventing affected-student counts.
+- Validation: checked first-attempt workflow timestamps and PR merge times against GitHub; VM impact and recovery evidence remain pending.
