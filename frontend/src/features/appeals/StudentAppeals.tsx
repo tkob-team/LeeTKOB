@@ -18,6 +18,9 @@ interface Props {
 export function StudentAppeals({ labId, submissionId, report, onUpdated }: Props) {
   const [appeals, setAppeals] = useState<Appeal[]>();
   const [problem, setProblem] = useState<ProblemDetails>();
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshBusy = useRef(false);
+  const activeRequest = useRef<AbortController | null>(null);
   const update = useRef(onUpdated);
   useEffect(() => {
     update.current = onUpdated;
@@ -25,31 +28,47 @@ export function StudentAppeals({ labId, submissionId, report, onUpdated }: Props
   const path = `/labs/${labId}/submissions/${submissionId}`;
   useEffect(() => {
     const abort = new AbortController();
+    activeRequest.current = abort;
+    refreshBusy.current = false;
     api
       .request<Appeal[]>(path + '/appeals', { signal: abort.signal })
       .then((items) => {
         if (abort.signal.aborted) return;
         setAppeals(items);
+        setRefreshing(false);
       })
       .catch((cause: unknown) => {
         if (!abort.signal.aborted) setProblem(problemFrom(cause));
       });
     return () => {
-      abort.abort();
+      activeRequest.current?.abort();
+      activeRequest.current = null;
     };
   }, [path]);
 
   async function refresh() {
+    if (refreshBusy.current) return;
+    activeRequest.current?.abort();
+    const abort = new AbortController();
+    activeRequest.current = abort;
+    refreshBusy.current = true;
+    setRefreshing(true);
     setProblem(undefined);
     try {
       const [items, latest] = await Promise.all([
-        api.request<Appeal[]>(path + '/appeals'),
-        api.request<VerdictReport>(path),
+        api.request<Appeal[]>(path + '/appeals', { signal: abort.signal }),
+        api.request<VerdictReport>(path, { signal: abort.signal }),
       ]);
+      if (abort.signal.aborted) return;
       setAppeals(items);
       update.current(latest);
     } catch (cause) {
-      setProblem(problemFrom(cause));
+      if (!abort.signal.aborted) setProblem(problemFrom(cause));
+    } finally {
+      if (!abort.signal.aborted) {
+        refreshBusy.current = false;
+        setRefreshing(false);
+      }
     }
   }
 
@@ -57,7 +76,9 @@ export function StudentAppeals({ labId, submissionId, report, onUpdated }: Props
   return (
     <section className="lk-stack" aria-label="Khiếu nại khoản trừ">
       <h3>Khiếu nại khoản trừ</h3>
-      <Button onClick={() => void refresh()}>Cập nhật khiếu nại và điểm</Button>
+      <Button disabled={refreshing} onClick={() => void refresh()}>
+        Cập nhật khiếu nại và điểm
+      </Button>
       <p>Gửi trong 7 ngày kể từ khi công bố điểm. Mỗi khoản trừ chỉ được khiếu nại một lần.</p>
       {Number.isFinite(closes) ? (
         <p>Hạn khiếu nại: {formatDateTime(new Date(closes).toISOString())}</p>
@@ -75,7 +96,13 @@ export function StudentAppeals({ labId, submissionId, report, onUpdated }: Props
                 deduction={deduction}
                 closes={closes}
                 onCreated={(item) => {
-                  setAppeals((current) => [...(current ?? []), item]);
+                  if (!activeRequest.current) return;
+                  activeRequest.current.abort();
+                  refreshBusy.current = false;
+                  setRefreshing(false);
+                  setAppeals((current) =>
+                    current?.some((a) => a.id === item.id) ? current : [...(current ?? []), item],
+                  );
                 }}
               />
             );

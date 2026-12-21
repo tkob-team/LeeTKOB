@@ -1328,3 +1328,13 @@
 - **Rejected:** fetching `/version` through the shared API client, because it sends the token and turns a 401 into a logout; fetching it from each layout, because existing tests count fetch calls on the login page; an automatic rollback when the check fails, because the request asked for a manual command.
 - **Not covered:** no run on the VM yet (`docs/pa5/rollback-check.md` is empty); `deploy/check-release.sh` is not run by CI, because `.github/` and the `Makefile` were out of scope; a rollback does not undo database migrations.
 - **By hand:** <SV viết>
+
+## 2026-12-21 - T106 review: prevent stale appeal refresh results (Hoang)
+
+- **Tool:** Codex, with one independent review agent requested by Hoang.
+- **Task:** review and refine T106/T107 before human acceptance.
+- **Kept:** all existing tests and API behavior.
+- **Changed:** cancel superseded reads; allow one refresh at a time; discard results after unmount; cancel an outdated refresh after a successful creation and avoid duplicate appeal rows. Added `StudentAppeals.refresh.test.tsx`.
+- **Rejected:** allowing overlapping refresh responses to replace a newer state.
+- **Validation:** all three new regression tests failed before the fix; all seven appeal UI tests passed after it. Full root gates and hosted CI are checked again before handoff.
+- **Not covered:** deployed walkthrough and independent human acceptance remain pending.
