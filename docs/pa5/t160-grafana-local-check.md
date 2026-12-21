@@ -32,3 +32,22 @@ emitted entries and no record from excluded sources. This is local pipeline evid
 - Submit synthetic C++ code and search its UUID across API, judge and checker in Loki.
 - Verify Viewer login, no secrets or student identifiers in exported data, and record sanitized
   screenshots under `docs/pa5/`. The local token is not used or exposed by this test.
+
+## Cloud write-path smoke (2026-12-22 04:05:18 ICT)
+
+A disposable Alloy v1.23.0 container received the private Grafana variables through the
+untracked local env file. Only synthetic telemetry was sent, under `leetkob-local-probe`.
+The probe used a fixture log, a single allowlisted process CPU metric, and a synthetic trace.
+The collector reported:
+
+| Signal | Counter / response | Result |
+| --- | --- | --- |
+| Loki | `loki_write_request_duration_seconds_count`, `status_code="204"` | 1 |
+| Loki | `loki_write_sent_entries_total` | 1 |
+| Prometheus | `prometheus_remote_storage_samples_total` | 1 |
+| Prometheus | `prometheus_remote_storage_samples_failed_total` | 0 |
+| Prometheus | `prometheus_remote_storage_samples_retried_total` | 0 |
+
+Synthetic submission UUID: `876a1c7f-30b4-4694-bd3b-c1c0374794bc`.
+The token never appears in the output. These counters prove cloud write-path connectivity
+from the local fixture; the deployment log correlation and Viewer read access are pending.
