@@ -1,0 +1,32 @@
+{
+  "uid": "leetkob-pa5-judge-slo",
+  "title": "LeeTKOB judge turnaround SLO",
+  "ruleGroup": "LeeTKOB PA5",
+  "folderUID": "REPLACE_WITH_FOLDER_UID",
+  "condition": "C",
+  "for": "0s",
+  "noDataState": "NoData",
+  "execErrState": "Error",
+  "labels": {"service": "leetkob", "severity": "warning"},
+  "annotations": {"summary": "Fewer than 95% of eligible judge submissions finished within 30 seconds in the 15-minute cohort."},
+  "data": [
+    {
+      "refId": "A",
+      "relativeTimeRange": {"from": 900, "to": 0},
+      "datasourceUid": "REPLACE_WITH_PROMETHEUS_UID",
+      "model": {"refId": "A", "expr": "leetkob_judge_slo_ratio_15m", "instant": true, "range": false, "datasource": {"type": "prometheus", "uid": "REPLACE_WITH_PROMETHEUS_UID"}}
+    },
+    {
+      "refId": "B",
+      "relativeTimeRange": {"from": 0, "to": 0},
+      "datasourceUid": "__expr__",
+      "model": {"refId": "B", "type": "reduce", "expression": "A", "reducer": "last", "datasource": {"type": "__expr__", "uid": "__expr__"}}
+    },
+    {
+      "refId": "C",
+      "relativeTimeRange": {"from": 0, "to": 0},
+      "datasourceUid": "__expr__",
+      "model": {"refId": "C", "type": "threshold", "expression": "B", "datasource": {"type": "__expr__", "uid": "__expr__"}, "conditions": [{"evaluator": {"type": "lt", "params": [0.95]}, "operator": {"type": "and"}}]}
+    }
+  ]
+}

@@ -1429,3 +1429,12 @@
 - Changed: added a profile-controlled Alloy service, allowlisted log reconstruction, private API Prometheus endpoint, two scrape targets and local verification evidence.
 - Rejected: mounting the Docker socket into Alloy or sending complete application messages to Loki.
 - Validation: Alloy validation, Compose configuration, backend compile, Checkstyle and Spotless passed; two synthetic events survived the privacy-filter fixture. VM and Viewer checks remain pending.
+
+## 2026-12-22 - T161 trace, dashboard and SLO (B, Hoa)
+
+- Tool: Codex.
+- Task: connect the request, queue, judge, checker and model attempts using OTLP trace IDs and provide dashboard/alert definitions.
+- Kept: existing 95%/30-second SLO and database-backed model attempt accounting.
+- Changed: added bounded best-effort OTLP export, timing and budget metrics, dashboard panels, alert template, and actual Cloud write-path evidence.
+- Rejected: logging raw prompts or claiming the synthetic connection probe was a deployed student trace. Alloy rejected the nested auth block and short fixture scrape interval; runtime logs caught both, and the corrected probe sent one span, one log and one metric sample.
+- Validation: local Java targeted tests 61/61, checker worker/OTLP tests 34/34, Alloy/Compose config and privacy filter checks passed. Full deployment acceptance remains for Hiep.
