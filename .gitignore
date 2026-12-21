@@ -5,3 +5,8 @@ out/
 
 # Held-out run key file (copy of marking.env.example with the key)
 marking.env
+
+# deploy/release.sh state on the VM: current and previous release tags, and the release log
+deploy/release.state
+deploy/release.state.tmp
+deploy/release.log

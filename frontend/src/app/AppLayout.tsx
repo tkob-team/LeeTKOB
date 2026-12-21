@@ -3,6 +3,7 @@ import { Link, matchPath, Outlet, useLocation, useNavigate } from 'react-router'
 import { Button } from '../components/ui';
 import { homePath, useAuth } from './auth-context';
 import { ThemeToggle } from './ThemeToggle';
+import { VersionFooter } from './version';
 
 export interface NavItem {
   to: string;
@@ -76,6 +77,7 @@ export function AppLayout({ width, roleLabel, nav, children }: AppLayoutProps) {
         </div>
       </header>
       <main className={`lk-page lk-page--${width}`}>{children ?? <Outlet />}</main>
+      <VersionFooter />
     </div>
   );
 }
