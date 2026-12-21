@@ -1,6 +1,6 @@
 # Contract: human review gate and lab publication
 
-Status: 1.1.1 (API hardening). This contract implements FAQ-08 through FAQ-12. The existing
+Status: 1.1.2 (T106 appeals). This contract implements FAQ-08 through FAQ-12. The existing
 review queue contract remains the source for selecting the counted submission.
 
 The gate has three public HTTP interfaces:
@@ -102,6 +102,10 @@ current verdict is `violation` is deducted once. The latest TA decision override
 proposal for every finding, whether or not the finding was queued. A finding without a TA decision
 keeps the checker proposal. A non-AC counted submission has score 0.
 
+After publication, an accepted [appeal](appeals.md) excludes its deduction from
+the effective score and student deduction list. Pending/rejected appeals do not.
+This does not reopen this review gate or modify its original audit events.
+
 Before publication, student interfaces expose no findings. After publication, students read their
 final score and final `violation` deductions through `GET /labs/{labId}/submissions/{submissionId}`
 (for their counted submission, defined in [get-student-judge-status.md](get-student-judge-status.md))
@@ -147,3 +151,4 @@ publication columns. Publishing never rewrites a checker proposal.
 | 1.0.0 | PA#04 human review gate, pass sampling and Publish. |
 | 1.1.0 | T133 allows TA decisions on every counted finding and uses the latest decision for final scoring, while queue membership still controls the mandatory Publish gate. |
 | 1.1.1 | Small patch: size limits on `reason` and `evidence`, and no control characters in them (400). No change to any other rule. |
+| 1.1.2 | Documents the separate post-Publish appeal correction without changing the pre-Publish review gate (T106). |

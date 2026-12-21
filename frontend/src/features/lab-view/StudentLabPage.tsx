@@ -16,6 +16,7 @@ import {
   useToast,
 } from '../../components/ui';
 import type { VerdictReport } from '../submit-judge/verdict-events';
+import { StudentAppeals } from '../appeals/StudentAppeals';
 import {
   formatDateTime,
   formatDeduction,
@@ -408,6 +409,18 @@ export function StudentLabPage() {
                 : 'Bài được tính không đạt AC nên điểm là 0/10.'}
             </p>
           )}
+          {status?.latestSubmissionId ? (
+            <StudentAppeals
+              key={`${labId}/${status.latestSubmissionId}`}
+              labId={labId}
+              submissionId={status.latestSubmissionId}
+              report={publishedResult}
+              onUpdated={(next) => {
+                setPublishedResult(next);
+                setStatus((current) => (current ? { ...current, score: next.score } : current));
+              }}
+            />
+          ) : null}
         </section>
       ) : null}
 

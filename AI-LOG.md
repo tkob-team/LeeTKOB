@@ -1308,6 +1308,17 @@
 - **Not covered:** documentation only; the rules are instructions, not runtime checks.
 - **By hand:** <SV viết>
 
+## 2026-12-21 - T106: published deduction appeals (Hoang)
+
+- **Tool:** Codex.
+- **Task:** implement the first open Hoang-owned task from the local tracker: per-deduction appeals, the seven-day creation window, TA acceptance/rejection, terminal decisions and actor/time/reason audit. Implementation brief: `docs/operations/t106-ai-brief.md`.
+- **Kept:** original migrations, checker proposals, pre-Publish reviews, irreversible publication, existing tests, eval datasets, dependencies and CI. The tracker was read without editing it; its completion rule still requires a merge and green CI.
+- **Changed:** new V9 migration for immutable creation/resolution events (V8 reserved for T135 in the tracker); student and class-TA API contract and routes; accepted appeals excluded from both student score queries; Vietnamese student forms/history and TA resolution UI with confirmation; new backend contract tests and frontend interaction tests; the remaining tracker work recorded in `docs/operations/hoang-task-plan.md`.
+- **Rejected:** rewriting findings or pre-Publish reviews on acceptance; allowing a second appeal or reopening a resolution; student-provided timestamps or roles; taking V8, which the tracker assigns to the per-lab cost cap.
+- **Validation:** seven new PostgreSQL-backed contract tests cover access, stale-role claims, publication, expiry, accepted/rejected scores, immutable audit and concurrent writes; four UI interaction tests cover creation, expiry, failure/refresh and confirmed rejection. Root quality-gate results are recorded in `docs/operations/t106-validation.md`.
+- **Not covered:** a deployed PA5 walkthrough, merge/reviewer approval and hosted CI results are not established by local tests. No real account credentials or model calls were used. The local tracker remains open until merge and green CI.
+- **By hand:** Hoang authorized migration/CI edits, Docker, commits, branch pushes and PR creation in chat. Human product review and merge are pending.
+
 ## 2026-12-21 - T159: Version endpoint, release by commit and rollback (A, Hiep)
 
 - **Tool:** Claude Code; claude.ai as the planning session (set the scope from PA#5 criterion 1: version endpoint, footer, images tagged by commit, `release.sh` with `rollback`, runbook and a VM check sheet).
@@ -1317,6 +1328,35 @@
 - **Rejected:** fetching `/version` through the shared API client, because it sends the token and turns a 401 into a logout; fetching it from each layout, because existing tests count fetch calls on the login page; an automatic rollback when the check fails, because the request asked for a manual command.
 - **Not covered:** no run on the VM yet (`docs/pa5/rollback-check.md` is empty); `deploy/check-release.sh` is not run by CI, because `.github/` and the `Makefile` were out of scope; a rollback does not undo database migrations.
 - **By hand:** <SV viết>
+
+## 2026-12-21 - T106 review: prevent stale appeal refresh results (Hoang)
+
+- **Tool:** Codex, with one independent review agent requested by Hoang.
+- **Task:** review and refine T106/T107 before human acceptance.
+- **Kept:** all existing tests and API behavior.
+- **Changed:** cancel superseded reads; allow one refresh at a time; discard results after unmount; cancel an outdated refresh after a successful creation and avoid duplicate appeal rows. Added `StudentAppeals.refresh.test.tsx`.
+- **Rejected:** allowing overlapping refresh responses to replace a newer state.
+- **Validation:** all three new regression tests failed before the fix; all seven appeal UI tests passed after it. Full root gates and hosted CI are checked again before handoff.
+- **Not covered:** deployed walkthrough and independent human acceptance remain pending.
+
+## 2026-12-21 - T106 review: enforce the creation deadline atomically (Hoang)
+
+- **Tool:** Codex; one independent review agent identified the validation-to-insert cutoff gap.
+- **Task:** reject a request that crosses the seven-day deadline while its finding is validated.
+- **Kept:** existing migrations, early validation ordering and every existing test.
+- **Changed:** conditional INSERT uses one materialized server timestamp for both deadline validation and `created_at`; a missed deadline returns 409 without creating an event. Added `AppealDeadlineContractTest` and clarified the contract.
+- **Rejected:** a second independent time check followed by an unconditional INSERT, which retains the same race.
+- **Validation:** the new PostgreSQL regression delays the finding lookup past the cutoff; before the fix the API returned 201 instead of the required 409. After the fix it and all seven existing appeal contract tests passed.
+- **Not covered:** deployed acceptance remains pending.
+
+## 2026-12-21 - T106 review follow-up: route changes and deterministic cutoff regression
+
+- **Tool:** Codex and the same independent review agent.
+- **Task:** address the review agent's follow-up on request lifecycle and regression reliability.
+- **Kept:** the cutoff regression's 409 and zero-created-events assertions, real PostgreSQL insertion and every pre-existing test.
+- **Changed:** key the inner appeals view by lab/submission so switching targets resets pending state, old data and errors. Added a fourth request-lifecycle regression; it failed before and passed after the fix. The new cutoff regression now models an already-passed early check against an expired persisted window instead of depending on a two-second wall-clock margin; the INSERT and all other queries remain real.
+- **Rejected:** resetting component state synchronously in an effect, and a timing-dependent cutoff test that could fail on an overloaded runner before reaching the code under test.
+- **Validation:** eight appeal UI tests passed; the deterministic PostgreSQL cutoff regression passed. Full gates and hosted CI follow.
 
 ## 2026-12-21 - T159 evidence: one gitleaks false positive ignored (A, Hiep)
 

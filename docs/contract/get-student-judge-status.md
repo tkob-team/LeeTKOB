@@ -1,8 +1,11 @@
 # Student submission and polling
 
-Status: 1.3.1 (T133). Owner of this flow: Hoà. Version 1.3.0 adds published lab scores and final
+Status: 1.3.2 (T106). Owner of this flow: Hoà. Version 1.3.0 adds published lab scores and final
 deductions after TA publication (T120). Version 1.3.1 applies the latest TA decision to every
 finding, including findings that were not in the mandatory review queue.
+Version 1.3.2 excludes deductions with accepted [appeals](appeals.md) from both
+published score paths and the student's effective deduction list. Rejected and
+pending appeals keep the deduction. Original findings and review events remain unchanged.
 
 ## GET /student/labs
 
@@ -76,6 +79,7 @@ slots are occupied.
 | 1.2.0 | Adds authenticated SSE verdict snapshots. Existing JSON responses and counted-submission rules remain available for polling fallback. |
 | 1.3.0 | Adds `published` and `score` to `GET /student/labs` and `publishedAt`, `score`, `deductions` to `GET /labs/{labId}/submissions/{submissionId}` only after publication for the counted submission (T120). |
 | 1.3.1 | Uses the latest TA decision for every finding in both published score paths, including findings outside the mandatory review queue (T133). |
+| 1.3.2 | Accepted per-deduction appeals remove their deduction from both score paths and the student deduction list (T106; `AppealContractTest`). |
 
 ## Contract tests
 

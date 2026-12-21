@@ -1,0 +1,23 @@
+# Hoang's tracker tasks
+
+Source: `LeeTKOB-tracker.xlsx`, sheet `Việc`, inspected 2026-12-21 (Asia/Ho_Chi_Minh).
+The workbook remains unchanged. Completion means merged into `main`, green CI and an evidence link.
+
+| Order | Task | Acceptance criteria | State |
+| --- | --- | --- | --- |
+| 1 | T106 | Per-deduction appeals within seven days of Publish; TA accepts/rejects with reason; no reopening; pre-Publish and ownership guards; actor/time/reason audit; student and TA UI | Implemented locally; pending review, CI, merge and deployment |
+| 2 | T107 | TA adjusts a published submission's score with a reason; student sees the new score | Pending T106 |
+| 3 | T132 | IDOR/BFLA matrix for every ID endpoint: other student, other-class TA, absent UUID, malformed UUID; contract statuses | Pending |
+| 4 | T165 | CI rejects unapproved modifications to existing tests | Pending |
+| 5 | T108 | One required approval and stale-approval dismissal on main | Deferred by tracker until after PA5 submission |
+| 6 | T104 | After opening, constraints cannot be added or penalties increased; history and rechecking | Pending |
+| 7 | T110 | Deployed TA/student E2E through creation, submission, checking, review, Publish and appeal | Pending deployment |
+| 8 | T147 | Student registration, fixed STUDENT role, login-equivalent limits, invitation join | Pending |
+| 9 | T148 | Admin provisions TA with a temporary password shown once and mandatory first-login change | Pending |
+
+Review assignments, not implementation ownership: T159, T162, T163, T135,
+T166 and T156. Review artifacts when available; never self-approve a PR or
+claim another person's implementation is complete without evidence.
+
+PA5 work takes priority. T132/T165 are scheduled after PA5 submission;
+T104/T110/T147/T148 are optional PA6 work according to the tracker.

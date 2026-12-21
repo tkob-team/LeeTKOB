@@ -65,6 +65,23 @@ const BY_TYPE: Record<string, Message> = {
     title: 'Lab đã được công bố',
     detail: 'Không thể thay đổi quyết định duyệt sau khi đã công bố điểm.',
   },
+  'lab-not-published': {
+    title: 'Lab chưa công bố điểm',
+    detail: 'Khiếu nại mở sau khi công bố điểm.',
+  },
+  'appeal-window-closed': {
+    title: 'Đã hết hạn khiếu nại',
+    detail: 'Chỉ được gửi trong 7 ngày kể từ khi công bố điểm.',
+  },
+  'appeal-already-exists': {
+    title: 'Khoản trừ đã được khiếu nại',
+    detail: 'Mỗi khoản trừ chỉ được khiếu nại một lần.',
+  },
+  'appeal-already-resolved': {
+    title: 'Khiếu nại đã được xử lý',
+    detail: 'Không thể mở lại khiếu nại.',
+  },
+  'appeal-not-found': { title: 'Không tìm thấy khiếu nại' },
   'finding-not-found': {
     title: 'Không tìm thấy mục cần duyệt',
     detail: 'Mục này không tồn tại hoặc không thuộc bài được tính.',
