@@ -43,6 +43,17 @@ def trace_submission(
         _context.reset(token)
 
 
+@contextmanager
+def trace_phase(name: str) -> Iterator[None]:
+    """Trace a worker-only stage while leaving standalone checker invocations unchanged."""
+    context = _context.get()
+    if context is None:
+        yield
+    else:
+        with step(context["submission_id"], name):
+            yield
+
+
 def log_event(event: str, *, level: str = "INFO", **fields: object) -> None:
     context = _context.get()
     if context is None and "submission_id" not in fields:
