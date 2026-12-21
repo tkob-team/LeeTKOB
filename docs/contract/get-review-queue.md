@@ -1,6 +1,6 @@
 # Contract: `GET /labs/{labId}/review-queue`
 
-Status: 1.3.2 (T133). Source of truth for this endpoint: code and tests must follow this file. Product rules come from the FAQ (FAQ-02 counted submission, FAQ-08 what students see, FAQ-09 unsure and FAQ-10 TA corrections) and [PA3 data boundaries](pa3-boundaries.md) (who writes `findings`).
+Status: 1.4.0 (red team follow-up). Source of truth for this endpoint: code and tests must follow this file. Product rules come from the FAQ (FAQ-02 counted submission, FAQ-08 what students see, FAQ-09 unsure and FAQ-10 TA corrections) and [PA3 data boundaries](pa3-boundaries.md) (who writes `findings`).
 
 The TA review queue lists, for one lab, the counted submission of every student with the
 checker's verdict for each constraint, so a TA can review violations and unsure verdicts
@@ -129,6 +129,7 @@ Cache-Control: no-store
 | `items[].submittedAt`   | string         | RFC 3339 UTC, millisecond precision.                                                                                                                                                                                                                                           |
 | `items[].judgeStatus`   | string         | `queued`, `grading` or `completed`, as in the student polling contract.                                                                                                                                                                                                        |
 | `items[].verdict`       | string or null | Test verdict: AC, WA, TLE, MLE, RE, CE; null until judged.                                                                                                                                                                                                                     |
+| `items[].limitCause`   | string         | Optional *(1.4.0)*. The sandbox limit behind the first failed test: `cpu` or `wall` (TLE), `memory` (MLE), `output` (RE). Omitted when no limit ended a test, while not judged, and for results stored before 1.4.0. |
 | `items[].reviewStatus`  | string         | `reviewing` while the submission is not judged yet, or is AC and some constraint has no finding yet ("đang soát" in the UI); `checked` when every constraint has a finding; `not_checked` when the test verdict is not AC (the checker only runs on AC, so no findings exist). |
 | `items[].needsReview`   | boolean        | True when any constraint has `needsReview: true`.                                                                                                                                                                                                                              |
 | `items[].constraints[]` | array          | Every constraint of the lab in `ordinal` order, also while reviewing.                                                                                                                                                                                                          |
@@ -144,6 +145,19 @@ Cache-Control: no-store
 | `…review`               | object or null | Latest TA review event for this finding (`id`, `decision`, `finalVerdict`, `evidence`, `reason`, `reviewedAt`), or null when undecided. It may be present when `needsReview` is false because FAQ-10 permits a TA to correct any counted finding before Publish. *(1.3.2)* |
 
 The response never includes the source code, test input or output, or a publish action.
+
+An item whose first failed test hit the wall limit *(1.4.0)*; the other item fields are as in the
+example above:
+
+```json
+{
+  "submissionId": "6f1c2d3e-4a5b-4c6d-8e7f-8091a2b3c4d5",
+  "judgeStatus": "completed",
+  "verdict": "TLE",
+  "limitCause": "wall",
+  "reviewStatus": "not_checked"
+}
+```
 
 ### Errors (RFC 9457)
 
@@ -190,6 +204,7 @@ The rules of [the intake contract](post-labs-submissions.md#7-changing-this-cont
 | 1.3.0   | Added `publishedAt`, `reviewSampled`, `pendingReviews` and `items[].constraints[].review` (latest TA decision) for the TA review and publish UI (T120).                                                                               |
 | 1.3.1   | Orders submissions with undecided queued findings before submissions whose queued findings already have TA decisions, so pending work remains reachable across pages (T120).                                                |
 | 1.3.2   | Documents that an unqueued counted finding may have a latest TA review under FAQ-10; queue membership still determines pending mandatory review work (T133). |
+| 1.4.0   | Optional `items[].limitCause` (`cpu`, `wall`, `memory`, `output`) so the TA sees which limit gave a TLE or RE (red team D-01b, D-02; `LimitCauseContractTest`). Added field only. |
 
 ## 8. Contract tests this file requires
 
@@ -209,6 +224,7 @@ The rules of [the intake contract](post-labs-submissions.md#7-changing-this-cont
 | `oneStudentWithThreeAcSubmissionsHasOneCountedAndTwoEarlier` | One student, three AC submissions: one `counted: true`, two `counted: false`; a TA of another class still gets 404 `lab-not-found`.                                                       |
 | `invalidIncludeEarlierIsRejected`                            | Section 2: 400 `invalid-request` for values other than `true`/`false`.                                                                                                                    |
 | `undecidedQueuedSubmissionComesBeforeReviewedQueuedSubmissionAcrossPages` | Section 5: an undecided queued submission stays ahead of a reviewed queued submission across page boundaries.                                                            |
+| `LimitCauseContractTest.taQueueNamesTheLimitOfTheFirstFailedTestOnly` | 1.4.0: `limitCause` of the first failed test; omitted for a result without causes. |
 
 ## 9. Scope
 

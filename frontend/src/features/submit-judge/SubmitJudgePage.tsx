@@ -12,7 +12,7 @@ import { submissionLabel } from '../review-queue/review-queue';
 import { CopyIdButton } from './CopyIdButton';
 import { StatementLink } from './StatementLink';
 import { readVerdictEvents, type VerdictReport } from './verdict-events';
-import { verdictCaption } from './verdict-text';
+import { overallCause, verdictCaption } from './verdict-text';
 
 const MAX_CODE_BYTES = 65_536;
 const RETRY_MS = 1000;
@@ -99,11 +99,14 @@ export function SubmitJudgePage() {
       : null
     : selectedLab?.latestVerdict;
   usePageTitle('Nộp bài');
-  // CPU limit of each lab, read from GET /labs/{labId} only when a TLE needs it.
-  const [cpuLimits, setCpuLimits] = useState<Record<string, number>>({});
+  // CPU and wall limits of each lab, read from GET /labs/{labId} only when a TLE needs them.
+  const [cpuLimits, setCpuLimits] = useState<
+    Record<string, { cpuTimeMs: number; wallTimeMs?: number }>
+  >({});
   const needsCpuLimit =
     report?.verdict === 'TLE' || report?.tests.some((test) => test.verdict === 'TLE') === true;
-  const cpuTimeMs = cpuLimits[labId];
+  const cpuTimeMs = cpuLimits[labId]?.cpuTimeMs;
+  const wallTimeMs = cpuLimits[labId]?.wallTimeMs;
   const waiting = report?.status !== 'completed' && !view?.problem;
   const previousPending =
     submissionId !== null && !selectedLab?.latestVerdict && report?.status !== 'completed';
@@ -197,11 +200,16 @@ export function SubmitJudgePage() {
     if (!needsCpuLimit || !labId || cpuTimeMs !== undefined) return;
     const abort = new AbortController();
     api
-      .request<{ cpuTimeMs: number }>(`/labs/${encodeURIComponent(labId)}`, {
+      .request<{ cpuTimeMs: number; wallTimeMs?: number }>(`/labs/${encodeURIComponent(labId)}`, {
         signal: abort.signal,
       })
       .then((lab) => {
-        if (!abort.signal.aborted) setCpuLimits((known) => ({ ...known, [labId]: lab.cpuTimeMs }));
+        if (!abort.signal.aborted) {
+          setCpuLimits((known) => ({
+            ...known,
+            [labId]: { cpuTimeMs: lab.cpuTimeMs, wallTimeMs: lab.wallTimeMs },
+          }));
+        }
       })
       .catch(() => {
         // The caption then reads without the number.
@@ -386,7 +394,7 @@ export function SubmitJudgePage() {
                 <>
                   Kết quả chung <JudgeResult code={report.verdict} size="large" />
                   <span className="lk-result__caption">
-                    {verdictCaption(report.verdict, cpuTimeMs)}
+                    {verdictCaption(report.verdict, cpuTimeMs, overallCause(report), wallTimeMs)}
                   </span>
                 </>
               ) : (

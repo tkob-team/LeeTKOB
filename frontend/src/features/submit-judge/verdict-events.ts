@@ -9,11 +9,17 @@ export interface PublishedDeduction {
   reason: string;
 }
 
+/**
+ * Sandbox limit that ended a test (docs/contract/get-student-judge-status.md); absent when no
+ * limit did, and in results stored before the field existed.
+ */
+export type LimitCause = 'cpu' | 'wall' | 'memory' | 'output';
+
 export interface VerdictReport {
   status: 'queued' | 'grading' | 'completed';
   counted: boolean;
   verdict: JudgeCode | null;
-  tests: { number: number; verdict: JudgeCode }[];
+  tests: { number: number; verdict: JudgeCode; cause?: LimitCause }[];
   publishedAt?: string;
   score?: number;
   deductions?: PublishedDeduction[];

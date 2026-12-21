@@ -1,5 +1,7 @@
 package com.leetkob.backend.judge;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
@@ -22,13 +24,47 @@ public interface JudgeQueue {
     CE
   }
 
-  /** Student-visible result for one test, with a one-based index. */
-  record TestResult(int number, Verdict verdict) {
+  /** Which sandbox limit ended a test run; stored with the test result and shown to its owner. */
+  enum LimitCause {
+    @JsonProperty("cpu")
+    CPU(Verdict.TLE),
+    @JsonProperty("wall")
+    WALL(Verdict.TLE),
+    @JsonProperty("memory")
+    MEMORY(Verdict.MLE),
+    @JsonProperty("output")
+    OUTPUT(Verdict.RE);
+
+    private final Verdict verdict;
+
+    LimitCause(Verdict verdict) {
+      this.verdict = verdict;
+    }
+
+    /** The verdict a test ended by this limit receives. */
+    Verdict verdict() {
+      return verdict;
+    }
+  }
+
+  /**
+   * Student-visible result for one test, with a one-based index. {@code cause} names the limit that
+   * ended the run, when one did; results stored before it existed have none.
+   */
+  record TestResult(
+      int number, Verdict verdict, @JsonInclude(JsonInclude.Include.NON_NULL) LimitCause cause) {
     public TestResult {
       if (number < 1 || verdict == Verdict.CE) {
         throw new IllegalArgumentException("A test requires a positive index and a run verdict.");
       }
       Objects.requireNonNull(verdict);
+      if (cause != null && cause.verdict() != verdict) {
+        throw new IllegalArgumentException("A limit cause must match the test verdict.");
+      }
+    }
+
+    public TestResult(int number, Verdict verdict) {
+      this(number, verdict, null);
     }
   }
 

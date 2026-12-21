@@ -28,6 +28,7 @@ class ReviewQueueRepository {
       Instant submittedAt,
       String judgeStatus,
       String verdict,
+      String limitCause,
       String code,
       String text,
       BigDecimal deduction,
@@ -95,6 +96,9 @@ class ReviewQueueRepository {
              when j.lease_expires_at > statement_timestamp() then 'grading'
              else 'queued' end as judge_status,
         j.result ->> 'verdict' as verdict,
+        (select t ->> 'cause'
+         from jsonb_array_elements(j.result -> 'tests') with ordinality as e(t, n)
+         where t ->> 'verdict' <> 'AC' order by n limit 1) as limit_cause,
         lc.code, lc.text, lc.deduction,
         f.verdict as finding_verdict, f.source, f.evidence::text as evidence,
         f.reason, f.unsure_cause,
@@ -200,6 +204,7 @@ class ReviewQueueRepository {
                 rs.getTimestamp("submitted_at").toInstant(),
                 rs.getString("judge_status"),
                 rs.getString("verdict"),
+                rs.getString("limit_cause"),
                 rs.getString("code"),
                 rs.getString("text"),
                 rs.getBigDecimal("deduction"),

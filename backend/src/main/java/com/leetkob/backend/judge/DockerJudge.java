@@ -1,6 +1,7 @@
 package com.leetkob.backend.judge;
 
 import com.leetkob.backend.judge.JudgeQueue.Claim;
+import com.leetkob.backend.judge.JudgeQueue.LimitCause;
 import com.leetkob.backend.judge.JudgeQueue.Result;
 import com.leetkob.backend.judge.JudgeQueue.TestResult;
 import com.leetkob.backend.judge.JudgeQueue.Verdict;
@@ -68,19 +69,30 @@ final class DockerJudge implements JudgeWorker.Judge {
       requireLease(claim);
       var execution = sandbox.run(compiled.stdout(), test.input(), test.cpuMs(), test.memoryMb());
       sandboxEvent(claim, results.size() + 1, execution.outcome());
+      LimitCause cause = limitCause(execution.outcome());
       Verdict verdict =
           switch (execution.outcome()) {
             case OK -> compareOutput(execution.stdout(), test.expected()) ? Verdict.AC : Verdict.WA;
-            case CPU, WALL -> Verdict.TLE;
-            case MEMORY -> Verdict.MLE;
-            case OUTPUT, PROGRAM_ERROR -> Verdict.RE;
+            case CPU, WALL, MEMORY, OUTPUT -> cause.verdict();
+            case PROGRAM_ERROR -> Verdict.RE;
           };
-      results.add(new TestResult(results.size() + 1, verdict));
+      results.add(new TestResult(results.size() + 1, verdict, cause));
       if (overall == Verdict.AC) {
         overall = verdict;
       }
     }
     return new Result(overall, results);
+  }
+
+  /** The limit behind a sandbox outcome, or null when no limit ended the run. */
+  static LimitCause limitCause(DockerSandbox.Outcome outcome) {
+    return switch (outcome) {
+      case CPU -> LimitCause.CPU;
+      case WALL -> LimitCause.WALL;
+      case MEMORY -> LimitCause.MEMORY;
+      case OUTPUT -> LimitCause.OUTPUT;
+      case OK, PROGRAM_ERROR -> null;
+    };
   }
 
   private static void sandboxEvent(Claim claim, int test, DockerSandbox.Outcome outcome) {

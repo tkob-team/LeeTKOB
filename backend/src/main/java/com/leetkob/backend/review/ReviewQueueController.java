@@ -111,6 +111,10 @@ class ReviewQueueController {
     item.put("submittedAt", TIME.format(row.submittedAt()));
     item.put("judgeStatus", row.judgeStatus());
     item.put("verdict", row.verdict());
+    if (row.limitCause() != null) {
+      // Limit behind the first failed test (cpu, wall, memory, output); absent otherwise.
+      item.put("limitCause", row.limitCause());
+    }
     item.put("constraints", new ArrayList<Map<String, Object>>());
     return item;
   }

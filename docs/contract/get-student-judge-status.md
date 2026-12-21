@@ -1,6 +1,6 @@
 # Student submission and polling
 
-Status: 1.4.0 (T107). Owner of this flow: Hoà. Version 1.3.0 adds published lab scores and final
+Status: 1.5.0 (red team follow-up). Owner of this flow: Hoà. Version 1.3.0 adds published lab scores and final
 deductions after TA publication (T120). Version 1.3.1 applies the latest TA decision to every
 finding, including findings that were not in the mandatory review queue.
 Version 1.3.2 excludes deductions with accepted [appeals](appeals.md) from both
@@ -10,6 +10,8 @@ Version 1.4.0 applies the latest explicit [grade adjustment](grade-adjustments.m
 in both score paths. A published counted result includes the latest
 `gradeAdjustment: {score, reason, adjustedAt}` when present; otherwise the field
 is omitted. The effective deduction list remains independent of a manual score.
+Version 1.5.0 adds an optional `cause` to each test result: the sandbox limit that ended the run.
+Verdicts and scores do not change.
 
 ## GET /student/labs
 
@@ -46,7 +48,8 @@ The response uses `Cache-Control: no-store` and contains:
 | `status` | `queued` until claimed, `grading` with a live lease, `completed` once a result is stored. An expired claim is queued again. |
 | `counted` | True for the latest submission received before the deadline for that lab and student, independent of its verdict. Equal receipt timestamps are ordered by submission ID. |
 | `verdict` | Null while queued or grading. Otherwise AC, WA, TLE, MLE, RE or CE. |
-| `tests` | Ordered `{number, verdict}` objects. Empty before completion or on CE. |
+| `tests` | Ordered `{number, verdict, cause?}` objects. Empty before completion or on CE. |
+| `tests[].cause` | Optional *(1.5.0)*. The sandbox limit that ended this test: `cpu` or `wall` (verdict TLE), `memory` (MLE), `output` (RE: more than 1 MiB of stdout and stderr together). Absent when no limit ended the run (AC, WA, an RE from the program itself) and in results stored before 1.5.0. A client that does not know the field can ignore it. |
 | `publishedAt` | RFC 3339 UTC publication timestamp; present only when the lab is published and `counted` is true. *(1.3.0)* |
 | `score` | Final score `max(0, 10 - sum(deduction))` (or `0` for non-AC); present only when the lab is published and `counted` is true. *(1.3.0)* |
 | `deductions` | Final `violation` deductions (`{code, text, deduction, evidence, reason}`); present only when the lab is published and `counted` is true, and empty for non-AC submissions. *(1.3.0)* |
@@ -58,6 +61,17 @@ counted submission. The latest TA decision overrides the checker proposal for ev
 including a finding that was not queued; without a TA decision the checker proposal remains final.
 Rejected proposals, `unsure`, pass sampling, `reviewerId` and audit events remain omitted. A later
 on-time WA is counted even if an earlier attempt was AC.
+Example of `tests` for a program that sleeps past the wall limit on test 2 and writes more than
+1 MiB on test 3 (overall verdict TLE, the verdict of the first failed test):
+
+```json
+"tests": [
+  { "number": 1, "verdict": "AC" },
+  { "number": 2, "verdict": "TLE", "cause": "wall" },
+  { "number": 3, "verdict": "RE", "cause": "output" }
+]
+```
+
 The judge hands off successful AC results as specified in
 [PA3 data boundaries](pa3-boundaries.md). The submission POST and its replay
 behavior remain defined in [the intake contract](post-labs-submissions.md).
@@ -85,6 +99,7 @@ slots are occupied.
 | 1.3.1 | Uses the latest TA decision for every finding in both published score paths, including findings outside the mandatory review queue (T133). |
 | 1.3.2 | Accepted per-deduction appeals remove their deduction from both score paths and the student deduction list (T106; `AppealContractTest`). |
 | 1.4.0 | Explicit grade corrections override computed scores in both paths; the submission result exposes the latest correction reason and time (T107; `GradeAdjustmentContractTest`). |
+| 1.5.0 | Adds optional `tests[].cause` (`cpu`, `wall`, `memory`, `output`) so a sleeping program is not reported as a CPU overrun and too much output is not reported as a crash (red team D-01b, D-02; `LimitCauseContractTest`). Added field only. |
 
 ## Contract tests
 
@@ -99,4 +114,6 @@ slots are occupied.
 | `latestCountsEvenWhenAnEarlierSubmissionWasAccepted` | Polling: counted rule and omitted fields. |
 | `strangersAndWrongLabsDoNotRevealSubmissions` | Polling: 404, 403, 401. |
 | `unqueuedFindingsUseTheLatestTaDecisionInBothStudentScorePaths` | The latest TA decision overrides an unqueued finding in both the lab list score and final deduction details. |
+| `LimitCauseContractTest.studentSeesTheLimitBehindEachFailedTest` | 1.5.0: `tests[].cause` for `cpu`, `wall`, `memory`, `output`; absent for AC and for an RE without a limit. |
+| `LimitCauseContractTest.resultWithoutCausesKeepsItsShapeForTheStudent` | 1.5.0: a result stored without causes has no `cause`. |
 | Stream tests | Initial and terminal snapshots, disconnected or expired JWT handling, authorization, and nginx buffering header. |
