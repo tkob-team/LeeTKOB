@@ -17,6 +17,11 @@ FROM eclipse-temurin:25-jre AS api
 RUN useradd --system --uid 10002 --home-dir /app leetkob
 WORKDIR /app
 COPY --from=build /app.jar /app/app.jar
+# Shown by GET /version; deploy/release.sh passes the commit it builds and the build time.
+# Declared after the jar so a new commit does not invalidate the layers above.
+ARG GIT_SHA=unknown
+ARG BUILT_AT=unknown
+ENV GIT_SHA=${GIT_SHA} BUILT_AT=${BUILT_AT}
 USER leetkob
 ENV LOGGING_STRUCTURED_FORMAT_CONSOLE=logstash
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]

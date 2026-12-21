@@ -1,7 +1,11 @@
 # Public deployment of LeetKOB on one Linux VM. Runbook: README.md, "Deployment runbook".
 #
-#   docker compose -f deploy/docker-compose.yml --profile build build   # all images + sandbox
-#   docker compose -f deploy/docker-compose.yml up -d
+#   sh deploy/release.sh             # build the checked-out commit, start it, check /api/version
+#   sh deploy/release.sh rollback    # start the previous release's images again
+#
+# Images built here are tagged ${LEETKOB_TAG:-latest}; release.sh sets LEETKOB_TAG to the commit
+# SHA and, once /api/version reports it, also tags those images `latest`, so a plain
+# `docker compose -f deploy/docker-compose.yml up -d` keeps the running release.
 #
 # Values come from deploy/.env (copy deploy/.env.example; never commit it). Every service lists
 # its variables explicitly; no service loads the whole file, so GEMINI_API_KEY reaches only
@@ -10,6 +14,11 @@
 # `edge` network. PostgreSQL, the API and the workers stay on the internal network.
 
 name: leetkob
+
+# Commit and build time shown by GET /version (deploy/backend.Dockerfile, set by release.sh).
+x-version: &version
+  GIT_SHA: ${GIT_SHA:-unknown}
+  BUILT_AT: ${BUILT_AT:-unknown}
 
 x-database: &database
   DB_URL: jdbc:postgresql://postgres:5432/leetkob
@@ -33,11 +42,12 @@ services:
       retries: 20
 
   api:
-    image: leetkob-api:latest
+    image: leetkob-api:${LEETKOB_TAG:-latest}
     build:
       context: ../backend
       dockerfile: ../deploy/backend.Dockerfile
       target: api
+      args: *version
     restart: unless-stopped
     depends_on:
       postgres:
@@ -50,11 +60,12 @@ services:
       SERVER_FORWARD_HEADERS_STRATEGY: native
 
   judge-worker:
-    image: leetkob-judge-worker:latest
+    image: leetkob-judge-worker:${LEETKOB_TAG:-latest}
     build:
       context: ../backend
       dockerfile: ../deploy/backend.Dockerfile
       target: judge-worker
+      args: *version
     command: ['judge-worker']
     restart: unless-stopped
     depends_on:
@@ -68,11 +79,12 @@ services:
       JUDGE_SANDBOX_PROXY: http://sandbox-proxy:8091
 
   sandbox-proxy:
-    image: leetkob-sandbox-proxy:latest
+    image: leetkob-sandbox-proxy:${LEETKOB_TAG:-latest}
     build:
       context: ../backend
       dockerfile: ../deploy/backend.Dockerfile
       target: sandbox-proxy
+      args: *version
     command: ['sandbox-proxy']
     restart: unless-stopped
     networks: [sandbox-control]
@@ -90,7 +102,7 @@ services:
       JUDGE_SANDBOX_SCOPE: ${COMPOSE_PROJECT_NAME:-leetkob}
 
   checker-worker:
-    image: leetkob-checker:latest
+    image: leetkob-checker:${LEETKOB_TAG:-latest}
     build:
       context: ../checker
     command: ['worker', '--lease-seconds', '600']
@@ -108,7 +120,7 @@ services:
       MODEL_OFF: ${MODEL_OFF:-}
 
   observability:
-    image: leetkob-checker:latest
+    image: leetkob-checker:${LEETKOB_TAG:-latest}
     profiles: ['observe']
     entrypoint: ['/app/.venv/bin/python', '-m', 'checker.operations']
     restart: unless-stopped
@@ -121,7 +133,7 @@ services:
       - '127.0.0.1:${OPERATIONS_PORT:-9108}:9108'
 
   web:
-    image: leetkob-web:latest
+    image: leetkob-web:${LEETKOB_TAG:-latest}
     build:
       context: ../frontend
       dockerfile: ../deploy/web.Dockerfile
@@ -158,7 +170,7 @@ services:
       - edge
 
   seed-load:
-    image: leetkob-api:latest
+    image: leetkob-api:${LEETKOB_TAG:-latest}
     profiles: ['load']
     command: ['seed-load']
     restart: 'no'
@@ -172,7 +184,7 @@ services:
 
   # One-shot jobs and build-only images; not started by `up`.
   seed:
-    image: leetkob-api:latest
+    image: leetkob-api:${LEETKOB_TAG:-latest}
     profiles: ['seed']
     command: ['seed']
     restart: 'no'
