@@ -369,6 +369,39 @@ network. `web` serves the frontend build and proxies `/api/` to the API on the s
 PostgreSQL (persistent volume `pgdata`), `web`, `api`, `judge-worker` and `checker-worker` have
 no published port.
 
+Deploy and roll back with one command each, from the clone on the VM:
+
+```sh
+git pull --ff-only && sh deploy/release.sh   # deploy the checked-out commit
+sh deploy/release.sh rollback                # go back to the previous release
+```
+
+`release.sh` builds the images of the checked-out commit and tags them with its full SHA
+(`leetkob-api:<sha>`, and the same for `judge-worker`, `sandbox-proxy`, `checker`, `web`), runs
+`up -d` on that tag, then waits until `GET /api/version` reports the same SHA
+([contract](docs/contract/get-version.md)); the page footer shows its first 7 characters. Only then
+does it tag the images `latest` and record the release in `deploy/release.state` on the VM
+(`current=` and `previous=`, not in Git; every run also appends a line to `deploy/release.log`).
+`rollback` starts the `previous` tag without building, checks `/api/version` again and swaps the
+two lines, so a second `rollback` returns to the release it left. It refuses when no previous
+release is recorded. The first `release.sh` run keeps the images that ran before it as
+`pre-release`; they predate `/api/version`, so a rollback to them only waits for the site to
+answer. A rollback does not undo database migrations: Flyway skips migrations newer than the code,
+so an older API starts on a newer schema, which works as long as no migration dropped or renamed
+what the older code reads. Set `RELEASE_URL=https://tkob-leetkob.duckdns.org` to make the check go
+through the public address with curl instead of asking nginx inside the `web` container.
+`sh deploy/check-release.sh` tests the script with fake `docker` and `git` commands and expects
+`PASS: release tags by commit, checks /api/version and rolls back to the previous tag`.
+
+Where each environment's configuration lives (names only in Git, values never):
+
+| Environment | Configuration | Values |
+| --- | --- | --- |
+| Production (the VM) | [deploy/docker-compose.yml](deploy/docker-compose.yml), [deploy/Caddyfile](deploy/Caddyfile), [deploy/nginx.conf](deploy/nginx.conf), [deploy/security-headers.conf](deploy/security-headers.conf) | `deploy/.env` on the VM only (`chmod 600`), names in [deploy/.env.example](deploy/.env.example); release tags in `deploy/release.state` |
+| Development (one machine) | [backend/src/main/resources/application.properties](backend/src/main/resources/application.properties) (defaults), `VITE_API_BASE_URL` for the frontend | untracked `.env` exported by your launcher, names in [.env.example](.env.example) |
+| Checks and CI | Testcontainers database, fake JWT key in the tests; workflows in `.github/workflows/` | GitHub Actions secrets `GEMINI_API_KEY`, `GEMINI_API_KEY_RELEASE` (names only) |
+| Held-out marking run | [marking.env.example](marking.env.example) | untracked `marking.env` (see "Held-out run (marking)") |
+
 | Service | Image | Receives |
 | --- | --- | --- |
 | `postgres` | `postgres:17-alpine` | `DB_USER`, `DB_PASSWORD` |
@@ -454,7 +487,8 @@ nano deploy/.env                              # LEETKOB_DOMAIN, ACME_EMAIL, DB_*
 docker compose -f deploy/docker-compose.yml --profile build build
 ```
 
-`--profile build` builds the configured sandbox image (default `leetkob-sandbox:pa3`) from
+This first build tags the images `latest` (version `unknown`) so the check of step 3 can run;
+step 4 builds again with the commit. `--profile build` builds the configured sandbox image (default `leetkob-sandbox:pa3`) from
 `sandbox/` on the VM's existing daemon. The private proxy starts sandbox containers
 and is the only service that mounts the daemon socket. It checks that the selected image
 is available before the worker takes jobs.
@@ -487,7 +521,7 @@ print("OK:", r.text)
 ### 4. Start and seed
 
 ```sh
-docker compose -f deploy/docker-compose.yml up -d
+sh deploy/release.sh
 docker compose -f deploy/docker-compose.yml ps
 read -rs SEED_ADMIN_PASSWORD; read -rs SEED_TA_PASSWORD; read -rs SEED_STUDENT_PASSWORD
 export SEED_ADMIN_PASSWORD SEED_TA_PASSWORD SEED_STUDENT_PASSWORD
@@ -505,20 +539,28 @@ The seed creates `admin@leetkob.test`, `ta1@leetkob.test`, `ta2@leetkob.test`,
 "Lớp thử nghiệm 2" (ta2), and no lab. Each password needs 12 characters to 72 bytes. A second
 run creates nothing and keeps existing passwords (`accountsCreated=0 classesCreated=0`).
 
-### 5. Update to a new version
+### 5. Update to a new version, or go back to the previous one
 
 ```sh
 git pull --ff-only
-docker compose -f deploy/docker-compose.yml --profile build build
-docker compose -f deploy/docker-compose.yml up -d
+sh deploy/release.sh
+curl -s https://tkob-leetkob.duckdns.org/api/version   # {"commit":"<sha of HEAD>","builtAt":"..."}
 ```
 
 The API applies new Flyway migrations at start. If `sandbox/` or `DockerSandbox` changed,
-run the check of step 3 again.
+run the check of step 3 again. If the new release misbehaves, or `release.sh` stops with
+`/api/version reports '…' instead of …`, go back to the previous release:
+
+```sh
+sh deploy/release.sh rollback
+cat deploy/release.state                                # current= is the release now running
+```
+
+The recorded rollback drill is in [docs/pa5/rollback-check.md](docs/pa5/rollback-check.md).
 
 When moving from the HTTP-only deployment to HTTPS (T109): open TCP 443 in the Security Group,
 add `LEETKOB_DOMAIN=tkob-leetkob.duckdns.org` (and optionally `ACME_EMAIL`) to `deploy/.env`,
-then run the three commands above. `web` gives up port 80 and `caddy` takes 80 and 443; the
+then run the commands above. `web` gives up port 80 and `caddy` takes 80 and 443; the
 DNS name must already point at the VM. Check:
 
 ```sh
