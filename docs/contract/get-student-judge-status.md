@@ -1,11 +1,15 @@
 # Student submission and polling
 
-Status: 1.3.2 (T106). Owner of this flow: Hoà. Version 1.3.0 adds published lab scores and final
+Status: 1.4.0 (T107). Owner of this flow: Hoà. Version 1.3.0 adds published lab scores and final
 deductions after TA publication (T120). Version 1.3.1 applies the latest TA decision to every
 finding, including findings that were not in the mandatory review queue.
 Version 1.3.2 excludes deductions with accepted [appeals](appeals.md) from both
 published score paths and the student's effective deduction list. Rejected and
 pending appeals keep the deduction. Original findings and review events remain unchanged.
+Version 1.4.0 applies the latest explicit [grade adjustment](grade-adjustments.md)
+in both score paths. A published counted result includes the latest
+`gradeAdjustment: {score, reason, adjustedAt}` when present; otherwise the field
+is omitted. The effective deduction list remains independent of a manual score.
 
 ## GET /student/labs
 
@@ -80,6 +84,7 @@ slots are occupied.
 | 1.3.0 | Adds `published` and `score` to `GET /student/labs` and `publishedAt`, `score`, `deductions` to `GET /labs/{labId}/submissions/{submissionId}` only after publication for the counted submission (T120). |
 | 1.3.1 | Uses the latest TA decision for every finding in both published score paths, including findings outside the mandatory review queue (T133). |
 | 1.3.2 | Accepted per-deduction appeals remove their deduction from both score paths and the student deduction list (T106; `AppealContractTest`). |
+| 1.4.0 | Explicit grade corrections override computed scores in both paths; the submission result exposes the latest correction reason and time (T107; `GradeAdjustmentContractTest`). |
 
 ## Contract tests
 

@@ -105,6 +105,8 @@ keeps the checker proposal. A non-AC counted submission has score 0.
 After publication, an accepted [appeal](appeals.md) excludes its deduction from
 the effective score and student deduction list. Pending/rejected appeals do not.
 This does not reopen this review gate or modify its original audit events.
+An explicit post-Publish [grade adjustment](grade-adjustments.md) overrides the
+computed score; it never changes the deduction list or the pre-Publish gate.
 
 Before publication, student interfaces expose no findings. After publication, students read their
 final score and final `violation` deductions through `GET /labs/{labId}/submissions/{submissionId}`

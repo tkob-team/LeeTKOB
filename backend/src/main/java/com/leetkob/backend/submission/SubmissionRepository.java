@@ -1,6 +1,7 @@
 package com.leetkob.backend.submission;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.leetkob.backend.grade.PublishedGradeSql;
 import com.leetkob.backend.judge.JudgeQueue;
 import com.leetkob.backend.problem.ApiException;
 import com.leetkob.backend.problem.ProblemType;
@@ -14,6 +15,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -52,6 +55,8 @@ class SubmissionRepository {
   record Deduction(
       String code, String text, BigDecimal deduction, List<Evidence> evidence, String reason) {}
 
+  record GradeAdjustment(BigDecimal score, String reason, String adjustedAt) {}
+
   record Status(
       UUID id,
       String status,
@@ -60,7 +65,8 @@ class SubmissionRepository {
       List<JudgeQueue.TestResult> tests,
       @JsonInclude(JsonInclude.Include.NON_NULL) String publishedAt,
       @JsonInclude(JsonInclude.Include.NON_NULL) BigDecimal score,
-      @JsonInclude(JsonInclude.Include.NON_NULL) List<Deduction> deductions) {}
+      @JsonInclude(JsonInclude.Include.NON_NULL) List<Deduction> deductions,
+      @JsonInclude(JsonInclude.Include.NON_NULL) GradeAdjustment gradeAdjustment) {}
 
   private final JdbcClient jdbc;
   private final JsonMapper json;
@@ -159,29 +165,7 @@ class SubmissionRepository {
                   case when j.finished_at is not null then j.result ->> 'verdict' end
                     as latest_verdict,
                   l.published_at is not null as published,
-                  case
-                    when l.published_at is null or latest.id is null then null
-                    when j.result ->> 'verdict' <> 'AC' or j.result ->> 'verdict' is null then 0::numeric
-                    else greatest(0::numeric, 10::numeric - coalesce((
-                      select sum(lc.deduction)
-                      from lab_constraints lc
-                      join findings f on f.submission_id = latest.id and f.constraint_code = lc.code
-                      left join lateral (
-                        select r.final_verdict
-                        from finding_reviews r
-                        where r.submission_id = f.submission_id and r.constraint_code = f.constraint_code
-                        order by r.reviewed_at desc, r.id desc
-                        limit 1
-                      ) lr on true
-                      where lc.lab_id = l.id
-                        and coalesce(lr.final_verdict, f.verdict) = 'violation'
-                        and not exists (
-                          select 1 from deduction_appeals a
-                          join appeal_resolutions ar on ar.appeal_id = a.id
-                          where a.submission_id = f.submission_id
-                            and a.constraint_code = f.constraint_code and ar.decision = 'accept')
-                    ), 0::numeric))
-                  end as score
+                  case when l.published_at is null then null else %s end as score
                 from labs l
                 join class_members m on m.class_id = l.class_id
                 left join counted_submissions latest
@@ -189,7 +173,8 @@ class SubmissionRepository {
                 left join judge_jobs j on j.submission_id = latest.id
                 where m.user_id = :student
                 order by l.opens_at desc, l.id
-                """))
+                """
+                    .formatted(PublishedGradeSql.score("latest.id", "l.id"))))
         .param("student", studentId)
         .query((row, number) ->
             new StudentLab(
@@ -204,6 +189,7 @@ class SubmissionRepository {
         .list();
   }
 
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   Optional<Status> status(UUID labId, UUID submissionId, UUID studentId) {
     return jdbc.sql(
             CountedSubmissionSql.withCountedSubmissionsForLab(
@@ -232,19 +218,21 @@ class SubmissionRepository {
           String publishedAt = null;
           BigDecimal score = null;
           List<Deduction> deductions = null;
+          GradeAdjustment adjustment = null;
           if (counted && publishedAtTs != null) {
             publishedAt = TIME.format(publishedAtTs.toInstant());
             if (result != null && result.verdict() == JudgeQueue.Verdict.AC) {
               deductions = finalDeductions(labId, submissionId);
-              BigDecimal total =
-                  deductions.stream()
-                      .map(Deduction::deduction)
-                      .reduce(BigDecimal.ZERO, BigDecimal::add);
-              score = BigDecimal.TEN.subtract(total).max(BigDecimal.ZERO);
             } else {
               deductions = List.of();
-              score = BigDecimal.ZERO;
             }
+            score =
+                jdbc.sql("select " + PublishedGradeSql.score(":submission", ":lab"))
+                    .param("submission", submissionId)
+                    .param("lab", labId)
+                    .query(BigDecimal.class)
+                    .single();
+            adjustment = latestAdjustment(submissionId).orElse(null);
           }
           return new Status(
               row.getObject("id", UUID.class),
@@ -254,8 +242,24 @@ class SubmissionRepository {
               result == null ? List.of() : result.tests(),
               publishedAt,
               score,
-              deductions);
+              deductions,
+              adjustment);
         })
+        .optional();
+  }
+
+  private Optional<GradeAdjustment> latestAdjustment(UUID submission) {
+    return jdbc.sql(
+            """
+            select score, reason, adjusted_at from grade_adjustments
+            where submission_id = ? order by id desc limit 1
+            """)
+        .param(submission)
+        .query((row, index) ->
+            new GradeAdjustment(
+                row.getBigDecimal("score"),
+                row.getString("reason"),
+                TIME.format(row.getTimestamp("adjusted_at").toInstant())))
         .optional();
   }
 

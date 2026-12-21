@@ -3,6 +3,7 @@ import { AdminClassPage } from '../features/admin/AdminClassPage';
 import { AdminClassesPage } from '../features/admin/AdminClassesPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { TaAppealsPage } from '../features/appeals/TaAppealsPage';
+import { TaGradesPage } from '../features/grades/TaGradesPage';
 import { CreateLabRoute } from '../features/lab-authoring/CreateLabRoute';
 import { StudentLabPage, StudentLabsPage } from '../features/lab-view/StudentLabPage';
 import { ReviewQueuePage } from '../features/review-queue/ReviewQueuePage';
@@ -55,6 +56,7 @@ export const routes: RouteObject[] = [
       { path: 'classes/:classId/labs/new', element: <CreateLabRoute /> },
       { path: 'labs/:labId/review', element: <ReviewQueuePage /> },
       { path: 'labs/:labId/appeals', element: <TaAppealsPage /> },
+      { path: 'labs/:labId/grades', element: <TaGradesPage /> },
     ],
   },
   {
