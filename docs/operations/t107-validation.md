@@ -18,6 +18,12 @@ lint, formatting and type checks. Backend: 247 tests, zero failures/errors,
 26 existing opt-in skips. Checker: 333 passed. Frontend: 502 passed in 77 files.
 No existing tests were modified or disabled. CI's sandbox check remains separate.
 
+After merging the updated T106 branch, which includes main's T159 version/footer
+change, all four root gates passed again at approximately 19:58 UTC+07:00.
+Integrated backend: 249 tests, zero failures/errors and 26 opt-in skips; checker:
+333 passed; frontend: 514 passed in 78 files. The additional version/footer tests
+come from the teammate's merged T159 change.
+
 Five new backend tests cover score/metadata visibility, zero and fractional
 scores, range/precision/reason validation, publication, role/class/ownership
 guards, immutable history and a later accepted appeal preserving an explicit
@@ -25,5 +31,6 @@ correction. The seven T106 appeal tests continue to pass. Three new UI tests
 cover save/confirmation/history, failure and precision checks, and student reason
 display. No real model call or deployment credential was needed.
 
-The work is intended as a separate PR following T106. Hosted CI, independent
-review, merge and deployed walkthrough remain pending; the tracker is unchanged.
+The work is [PR #127](https://github.com/tkob-team/LeeTKOB/pull/127), following
+[T106 #126](https://github.com/tkob-team/LeeTKOB/pull/126). Hosted CI, independent
+review, merge and deployed walkthrough remain pending for T107; the tracker is unchanged.
