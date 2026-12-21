@@ -1398,3 +1398,13 @@
 - **Rejected:** none.
 - **Not covered:** documentation only; no code changed. A migration that drops or renames a column has not been rolled back across, because none exists yet.
 - **By hand:** <SV viết>
+
+## 2026-12-21 - Red team follow-up: limit cause per test (D-01b, D-02) (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (chose to fix the diagnosis without changing verdicts, scores or the schema, and listed the scope).
+- **Task:** act on the red team report of AWAD-2Vinh-1Duong about our deployment: report which limit ended a test, and record all 14 scenarios with what was fixed and what was not.
+- **Kept:** the verdict set and scores; the `judge_jobs` schema (no migration); every existing test; `.github/`, dependencies and the checker; the old captions for results stored without a cause.
+- **Changed:** `JudgeQueue.TestResult` gets an optional `cause` (`cpu`, `wall`, `memory`, `output`) that must match the verdict, set by `DockerJudge` and stored in the existing result JSON; the student status returns `tests[].cause` and the TA review queue `items[].limitCause` (first failed test), both optional; the submit page says "Quá giới hạn thời gian thực (<wallTimeMs> ms)" and "Vượt giới hạn đầu ra 1 MiB"; contracts get-student-judge-status 1.5.0, get-review-queue 1.4.0 and internal-judge; `docs/pa5/red-team-followup.md`. New tests: `DockerJudgeLimitCauseTest`, `LimitCauseContractTest`, `DockerJudgeWallSandboxTest` (the report's sleep program in the real sandbox gives TLE with `cause: "wall"`; passed locally with `JUDGE_SANDBOX_TESTS=1`), `SubmitJudgePage.limit-cause.test.tsx`. The external report was read only; none of its scripts were run.
+- **Rejected:** new verdict codes for wall time or output (would change scores and every client); a migration with a cause column (the result is already JSON); showing the cause in the TA page UI, because only the student captions were asked for; the guard changes suggested for TV-03, TV-04 and TV-05, because they held on the deployment and each needs its own eval run (reasons in the follow-up document).
+- **Not covered:** not deployed; the CI `sandbox` job does not run `DockerJudgeWallSandboxTest`, because its test list is in `.github/`, which was out of scope.
+- **By hand:** <SV viết>
