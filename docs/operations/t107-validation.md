@@ -24,6 +24,12 @@ Integrated backend: 249 tests, zero failures/errors and 26 opt-in skips; checker
 333 passed; frontend: 514 passed in 78 files. The additional version/footer tests
 come from the teammate's merged T159 change.
 
+Following the independent review refinements, all four gates passed again at
+approximately 20:12:25 UTC+07:00: backend 250 tests, zero failures/errors and
+26 existing opt-in skips; checker 333 passed; frontend 519 passed in 80 files.
+See [the independent review record](t106-t107-independent-review.md) for the
+findings, fixes, regressions and re-review boundary.
+
 Five new backend tests cover score/metadata visibility, zero and fractional
 scores, range/precision/reason validation, publication, role/class/ownership
 guards, immutable history and a later accepted appeal preserving an explicit
