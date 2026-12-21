@@ -1388,3 +1388,13 @@
 - **Rejected:** editing the output of a command that was already run, because the record must show what the VM printed; closing PR #128 and redoing it on a new branch, because the scan covers all history and that would only move the same content.
 - **Not covered:** documentation and check configuration only; no code changed.
 - **By hand:** <SV viết>
+
+## 2026-12-21 - T159 evidence, run 2: rollback between two releases across migrations (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (asked for the run-2 record to replace the "Not covered" section).
+- **Task:** add the second release and rollback run on the VM to `docs/pa5/rollback-check.md`, with its six screenshots.
+- **Kept:** the run-1 record and the run-2 text and screenshots as written by hand, word for word; the `secrets` check with no new exception.
+- **Changed:** the "Not covered" section of `docs/pa5/rollback-check.md` replaced by the run-2 record (`ac28c64` → `149c529` with V9 → rollback → redeploy, then `e9edc67` with V10 → rollback → redeploy); six screenshots `t159-4` to `t159-9`. The file of `t159-8` had a double dot before `.png` and was renamed to the name its link uses; its content is unchanged.
+- **Rejected:** none.
+- **Not covered:** documentation only; no code changed. A migration that drops or renames a column has not been rolled back across, because none exists yet.
+- **By hand:** <SV viết>
