@@ -1,0 +1,2 @@
+# Commit SHA in `docker image ls` output (leetkob-api:<sha>) pasted into docs/pa5/rollback-check.md, not a secret; approved by Hiep 21/12.
+d27e3312ee0383001c983c597cd7f99534ab91dc:docs/pa5/rollback-check.md:generic-api-key:58
