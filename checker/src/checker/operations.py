@@ -11,7 +11,7 @@ from typing import Any
 
 import psycopg
 
-from checker.cost_cap import CALL_ESTIMATE_USD, daily_cap_from_env
+from checker.cost_cap import CALL_ESTIMATE_USD, CAP_FLOOR_USD, daily_cap_from_env
 from checker.worker import conninfo_from_env
 
 TARGET = 0.95
@@ -29,6 +29,16 @@ with judge as (
 ), model as (
   select latency_ms, estimated_cost_usd, outcome from checker_model_attempts
   where occurred_at >= statement_timestamp() - interval '15 minutes'
+), lab_spend as (
+  select s.lab_id, sum(coalesce(a.estimated_cost_usd, %(estimate)s)) as spend
+  from checker_model_attempts a join submissions s on s.id = a.submission_id
+  group by s.lab_id
+), lab_budgets as (
+  select spend / greatest(%(floor)s, 2 * %(estimate)s *
+    (select count(*) from class_members m join users u on u.id = m.user_id
+      where m.class_id = l.class_id and u.role = 'STUDENT') *
+    (select count(*) from lab_constraints c where c.lab_id = l.id)) as ratio
+  from lab_spend join labs l on l.id = lab_spend.lab_id
 )
 select
   (select count(*) from judge_jobs where finished_at is null
@@ -52,7 +62,8 @@ select
     where occurred_at >= statement_timestamp() - interval '15 minutes'),
   (select percentile_cont(0.95) within group (order by wait_seconds) from judge),
   (select percentile_cont(0.95) within group (order by grading_ms) / 1000 from judge),
-  (select count(*) from submissions where submitted_at >= statement_timestamp() - interval '1 minute'),
+  (select count(*) from submissions
+    where submitted_at >= statement_timestamp() - interval '1 minute'),
   (select coalesce(extract(epoch from statement_timestamp() - min(enqueued_at)), 0)
     from judge_jobs where finished_at is null),
   (select coalesce(extract(epoch from statement_timestamp() - min(enqueued_at)), 0)
@@ -62,7 +73,10 @@ select
     and verdict = 'unsure'),
   (select coalesce(sum(coalesce(estimated_cost_usd, %(estimate)s)), 0)
     from checker_model_attempts
-    where occurred_at >= date_trunc('day', statement_timestamp() at time zone 'utc') at time zone 'utc')
+    where occurred_at >= date_trunc('day', statement_timestamp() at time zone 'utc')
+      at time zone 'utc'),
+  (select count(*) from model where outcome not in ('answered', 'timeout')),
+  (select max(ratio) from lab_budgets)
 """
 
 Metric = int | float | None
@@ -79,7 +93,9 @@ class Monitor:
         with psycopg.connect(**{**self._conninfo, "connect_timeout": 5}) as connection:
             connection.execute("set transaction read only")
             connection.execute("set local statement_timeout = '5s'")
-            row = connection.execute(_METRICS, {"estimate": CALL_ESTIMATE_USD}).fetchone()
+            row = connection.execute(
+                _METRICS, {"estimate": CALL_ESTIMATE_USD, "floor": CAP_FLOOR_USD}
+            ).fetchone()
         if row is None:
             return
         (
@@ -105,6 +121,8 @@ class Monitor:
             finding_count,
             unsure_count,
             daily_spend,
+            model_errors,
+            max_lab_cap_ratio,
         ) = row
         ratio = fast / eligible if eligible else None
         self.metrics = {
@@ -137,6 +155,10 @@ class Monitor:
                 else None,
                 "model_daily_spend_usd": float(daily_spend),
                 "model_daily_cap_usd": daily_cap_from_env(),
+                "model_errors_15m": model_errors,
+                "model_max_lab_cap_ratio": (
+                    float(max_lab_cap_ratio) if max_lab_cap_ratio is not None else None
+                ),
             }
         )
         previous = self.state
