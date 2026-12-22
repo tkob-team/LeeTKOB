@@ -13,7 +13,7 @@ inputs:
 
 outputs:
   cache-hit:
-    description: "'true' when the exact key was restored."
+    description: "'true' only when the exact key was restored; 'false' after a restore-keys match."
     value: ${{ steps.save.outputs.cache-hit || steps.restore.outputs.cache-hit }}
 
 runs:
@@ -26,7 +26,10 @@ runs:
         java-version: '25'
         show-download-progress: ${{ inputs.show-download-progress }}
 
-    # Bump the -vN suffix to force a fresh cache without changing the POM or wrapper.
+    # Bump the -vN suffix to force a new exact key without changing the POM or wrapper. That
+    # alone no longer gives a fresh cache: a missed key restores the newest "maven-<os>-" cache
+    # through restore-keys. To start from an empty repository, also change the prefix: use a
+    # new one (e.g. "maven2-") in this key and in restore-keys of both cache steps below.
     # v2 was saved by the first run of PR #44; v3 re-warms it with the download count fixed.
     - name: Compute Maven cache key
       id: key
@@ -44,6 +47,11 @@ runs:
           ~/.m2/repository
           ~/.m2/wrapper
         key: ${{ steps.key.outputs.key }}
+        # A changed POM or wrapper starts from the newest older cache, so maven-deps downloads
+        # only what is missing instead of everything (Maven Central answered 429 after #134).
+        # cache-hit stays 'false' on such a partial match: maven-deps still runs its download
+        # step, and actions/cache saves the result under the new key at the end of the job.
+        restore-keys: maven-${{ runner.os }}-
 
     - name: Restore Maven cache (restore only)
       id: restore
@@ -54,6 +62,8 @@ runs:
           ~/.m2/repository
           ~/.m2/wrapper
         key: ${{ steps.key.outputs.key }}
+        # Same fallback as above; these jobs only read the cache and never save it.
+        restore-keys: maven-${{ runner.os }}-
 
     # count-maven-downloads compares file lists: a timestamp marker counted 0 files on the
     # cold first run of PR #44, so file times cannot tell downloaded files apart.
