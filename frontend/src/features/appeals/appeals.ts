@@ -7,6 +7,8 @@ export interface Appeal {
   createdAt: string;
   status: 'pending' | 'accepted' | 'rejected';
   reviewerId: string | null;
+  /** Display name of the reviewer (appeals.md 1.1.0); null when the account has none. */
+  reviewerName?: string | null;
   resolutionReason: string | null;
   resolvedAt: string | null;
   constraintText: string;

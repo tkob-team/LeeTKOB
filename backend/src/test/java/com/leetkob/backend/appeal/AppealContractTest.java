@@ -1,5 +1,7 @@
 package com.leetkob.backend.appeal;
 
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -199,6 +201,44 @@ class AppealContractTest {
     create(student, "C1", "Pass").andExpect(status().isNotFound());
     jdbc.sql("update judge_jobs set result = '{\"verdict\":\"WA\",\"tests\":[]}'::jsonb").update();
     create(student, "C2", "Non AC").andExpect(status().isNotFound());
+  }
+
+  @Test
+  void reviewerNameIsTheDisplayNameOfTheReviewerAndNullWhilePending() throws Exception {
+    jdbc.sql("update users set display_name = 'Trợ giảng An' where id = ?").param(ta).update();
+    publish("now()");
+    String accepted = appeal("C1");
+    String rejected = appeal("C2");
+    for (String path : List.of("/labs/" + lab + "/appeals", base() + "/appeals")) {
+      boolean student = path.startsWith(base());
+      mvc.perform(get(path).with(student ? actor(this.student, "STUDENT") : actor(ta, "TA")))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$[0].status").value("pending"))
+          .andExpect(jsonPath("$[0]", hasKey("reviewerName")))
+          .andExpect(jsonPath("$[0].reviewerName").value(nullValue()))
+          .andExpect(jsonPath("$[0].reviewerId").value(nullValue()));
+    }
+    resolve(accepted, ta, "accept", "Allowed call")
+        .andExpect(jsonPath("$.status").value("accepted"))
+        .andExpect(jsonPath("$.reviewerId").value(ta.toString()))
+        .andExpect(jsonPath("$.reviewerName").value("Trợ giảng An"));
+    resolve(rejected, ta, "reject", "Still a violation")
+        .andExpect(jsonPath("$.status").value("rejected"))
+        .andExpect(jsonPath("$.reviewerId").value(ta.toString()))
+        .andExpect(jsonPath("$.reviewerName").value("Trợ giảng An"));
+    mvc.perform(get("/labs/" + lab + "/appeals").with(actor(ta, "TA")))
+        .andExpect(jsonPath("$[0].reviewerName").value("Trợ giảng An"))
+        .andExpect(jsonPath("$[1].reviewerName").value("Trợ giảng An"));
+  }
+
+  @Test
+  void reviewerWithoutDisplayNameHasOnlyAnId() throws Exception {
+    publish("now()");
+    resolve(appeal("C1"), ta, "accept", "Allowed call")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.reviewerId").value(ta.toString()))
+        .andExpect(jsonPath("$", hasKey("reviewerName")))
+        .andExpect(jsonPath("$.reviewerName").value(nullValue()));
   }
 
   private void publish(String time) {

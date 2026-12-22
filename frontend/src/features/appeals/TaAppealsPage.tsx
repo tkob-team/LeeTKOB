@@ -161,7 +161,7 @@ function ResolutionForm({
       ) : (
         <>
           <p>Lý do xử lý: {item.resolutionReason}</p>
-          <p>Người xử lý: {item.reviewerId}</p>
+          <p>Người xử lý: {item.reviewerName ?? item.reviewerId}</p>
           {item.resolvedAt ? <p>Đã xử lý: {formatDateTime(item.resolvedAt)}</p> : null}
         </>
       )}
