@@ -1,6 +1,7 @@
 # Contract: published deduction appeals (T106)
 
-Version: 1.0.0. Complements `human-gate.md` without reopening the pre-Publish gate.
+Version: 1.1.0. Complements `human-gate.md` without reopening the pre-Publish gate.
+1.1.0 adds `reviewerName` to each record.
 
 ## Access and errors
 
@@ -58,7 +59,9 @@ score. The TA can append another correction; neither action reopens an appeal.
 
 Each record contains `id`, `submissionId`, `constraintCode`, `studentId`, `reason`,
 `createdAt`, `status` (`pending`, `accepted`, `rejected`), `reviewerId`,
-`resolutionReason` and `resolvedAt` (the last three null while pending).
+`reviewerName`, `resolutionReason` and `resolvedAt` (the last four null while pending).
+`reviewerName` is the current `users.display_name` of `reviewerId`; it is also null when
+that account has no display name.
 Times are RFC 3339 UTC. Students see only their own records (A2), never another
 student's appeals, checker proposals or review history.
 

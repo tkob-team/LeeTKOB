@@ -28,6 +28,7 @@ class AppealRepository {
       Instant createdAt,
       String status,
       UUID reviewerId,
+      String reviewerName,
       String resolutionReason,
       Instant resolvedAt,
       String constraintText,
@@ -147,7 +148,7 @@ class AppealRepository {
   List<Appeal> list(UUID lab, UUID submission) {
     return jdbc.sql(
             """
-            select a.*, r.reviewer_id, r.reason as resolution_reason, r.resolved_at,
+            select a.*, r.reviewer_id, u.display_name as reviewer_name, r.reason as resolution_reason, r.resolved_at,
               case r.decision when 'accept' then 'accepted' when 'reject' then 'rejected'
                 else 'pending' end as status,
               lc.text as constraint_text, lc.deduction, coalesce(lr.evidence, f.evidence)::text as evidence,
@@ -162,6 +163,7 @@ class AppealRepository {
               order by fr.reviewed_at desc, fr.id desc limit 1
             ) lr on true
             left join appeal_resolutions r on r.appeal_id = a.id
+            left join users u on u.id = r.reviewer_id
             where s.lab_id = :lab and (cast(:submission as uuid) is null or a.submission_id = :submission)
             order by a.created_at, a.id
             """)
@@ -177,6 +179,7 @@ class AppealRepository {
                 row.getTimestamp("created_at").toInstant(),
                 row.getString("status"),
                 row.getObject("reviewer_id", UUID.class),
+                row.getString("reviewer_name"),
                 row.getString("resolution_reason"),
                 row.getTimestamp("resolved_at") == null
                     ? null
