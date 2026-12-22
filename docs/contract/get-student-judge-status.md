@@ -1,6 +1,6 @@
 # Student submission and polling
 
-Status: 1.5.0 (red team follow-up). Owner of this flow: Hoà. Version 1.3.0 adds published lab scores and final
+Status: 1.6.0 (labs by class). Owner of this flow: Hoà. Version 1.3.0 adds published lab scores and final
 deductions after TA publication (T120). Version 1.3.1 applies the latest TA decision to every
 finding, including findings that were not in the mandatory review queue.
 Version 1.3.2 excludes deductions with accepted [appeals](appeals.md) from both
@@ -12,6 +12,8 @@ in both score paths. A published counted result includes the latest
 is omitted. The effective deduction list remains independent of a manual score.
 Version 1.5.0 adds an optional `cause` to each test result: the sandbox limit that ended the run.
 Verdicts and scores do not change.
+Version 1.6.0 adds `classId` to each lab of `GET /student/labs`, so a client can group the list by
+class. The labs listed, their order and their scores do not change.
 
 ## GET /student/labs
 
@@ -22,6 +24,7 @@ current member of are never listed. The response uses `Cache-Control: no-store`.
 | Field | Meaning |
 | --- | --- |
 | `id` | Lab UUID |
+| `classId` | UUID of the lab's class, one of the classes in the student's `GET /classes` ([classes](classes.md)). *(1.6.0)* |
 | `title` | Lab title; a legacy lab can have a null title. |
 | `latestSubmissionId` | The student's latest submission received before the deadline (the counted one, FAQ-02); null when there is none. |
 | `opensAt`, `dueAt` | RFC 3339 UTC with milliseconds (`2026-12-01T16:59:59.000Z`). Present also for a lab that has not opened yet. *(1.1.0)* |
@@ -100,6 +103,7 @@ slots are occupied.
 | 1.3.2 | Accepted per-deduction appeals remove their deduction from both score paths and the student deduction list (T106; `AppealContractTest`). |
 | 1.4.0 | Explicit grade corrections override computed scores in both paths; the submission result exposes the latest correction reason and time (T107; `GradeAdjustmentContractTest`). |
 | 1.5.0 | Adds optional `tests[].cause` (`cpu`, `wall`, `memory`, `output`) so a sleeping program is not reported as a CPU overrun and too much output is not reported as a crash (red team D-01b, D-02; `LimitCauseContractTest`). Added field only. |
+| 1.6.0 | `GET /student/labs` adds `classId` so the student page groups labs by class (`SubmissionStatusContractTest.labListNamesTheClassOfEachLab`). Added field only. |
 
 ## Contract tests
 
@@ -111,6 +115,7 @@ slots are occupied.
 | `labListCarriesTimesAndTheLatestVerdict` | `opensAt`/`dueAt` format; `latestVerdict` null while queued or grading, then the verdict of the latest on-time submission (not an earlier AC); no statement or findings. |
 | `labNotOpenYetListsItsTimesButNotItsStatement` | A lab not open yet is listed with its times and no statement; `GET /labs/{labId}` still answers 409 `lab-not-open`. |
 | `studentOfAnotherClassDoesNotSeeTheLab` | A student of another class sees only their own class's labs. |
+| `labListNamesTheClassOfEachLab` | 1.6.0: a student of two classes gets the right `classId` for each lab, newest `opensAt` first across classes; a lab of a third class is not listed. |
 | `latestCountsEvenWhenAnEarlierSubmissionWasAccepted` | Polling: counted rule and omitted fields. |
 | `strangersAndWrongLabsDoNotRevealSubmissions` | Polling: 404, 403, 401. |
 | `unqueuedFindingsUseTheLatestTaDecisionInBothStudentScorePaths` | The latest TA decision overrides an unqueued finding in both the lab list score and final deduction details. |

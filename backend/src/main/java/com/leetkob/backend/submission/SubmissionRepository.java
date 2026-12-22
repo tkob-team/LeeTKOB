@@ -32,12 +32,13 @@ class SubmissionRepository {
       UUID id, UUID labId, UUID studentId, String code, int sizeBytes, Instant submittedAt) {}
 
   /**
-   * A lab in the student's lab list (get-student-judge-status.md 1.1.0). Times are RFC 3339 UTC
+   * A lab in the student's lab list (get-student-judge-status.md 1.6.0). Times are RFC 3339 UTC
    * with milliseconds; {@code latestVerdict} is the judge verdict of the latest on-time submission,
    * null while it is queued or grading or when there is none. The statement is never included.
    */
   record StudentLab(
       UUID id,
+      UUID classId,
       String title,
       UUID latestSubmissionId,
       String opensAt,
@@ -161,7 +162,7 @@ class SubmissionRepository {
     return jdbc.sql(
             CountedSubmissionSql.withCountedSubmissionsForStudent(
                 """
-                select l.id, l.title, l.opens_at, l.due_at, latest.id as latest_submission,
+                select l.id, l.class_id, l.title, l.opens_at, l.due_at, latest.id as latest_submission,
                   case when j.finished_at is not null then j.result ->> 'verdict' end
                     as latest_verdict,
                   l.published_at is not null as published,
@@ -179,6 +180,7 @@ class SubmissionRepository {
         .query((row, number) ->
             new StudentLab(
                 row.getObject("id", UUID.class),
+                row.getObject("class_id", UUID.class),
                 row.getString("title"),
                 row.getObject("latest_submission", UUID.class),
                 TIME.format(row.getTimestamp("opens_at").toInstant()),
