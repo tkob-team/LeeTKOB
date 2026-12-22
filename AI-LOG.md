@@ -1515,6 +1515,7 @@
 - **Not covered:** the post-mortem link points to a file that PR #133 adds and is not on `main` yet; every `TODO(T163)` in `PA5.md` and `load/RESULT.md`.
 - **Changed (follow-up):** the load command in `PA5.md` and `load/README.md` writes `load-report.md` (new `/load-report.md` in `.gitignore`), because writing `load/RESULT.md` would overwrite the hand-written analysis; `PA5.md` fills the lab and class of run 1 and points to ACCESS.md for the TA and seed credentials; `load/RESULT.md` notes that a repeated run on the same lab sends the same 80 variants and reuses verdicts, so a model measurement needs a new lab from `prepare`; two "Feedback addressed" rows checked in the code first (PA#3: per-lab cost cap in `checker/src/checker/cost_cap.py` and `docs/pa4/cost-cap.md`, panel "Highest lab spend / cap" in `deploy/grafana/pa5-dashboard.json`; PA#4: PR #120 / T146, the eval gate scripts in the key paths of `scripts/eval-gate-decide.sh`), and the exact-wording TODO removed; `deploy/OPERATIONS.md` calls the SLO the PA#5 SLO with a link to `PA5.md`, numbers unchanged; the ruleset was exported again with a GET after Hiep limited `allowed_merge_methods` to `merge` (`updated_at` 2026-12-22T05:54:29Z), and `PA5.md` section 1 says so.
 - **Changed (results):** merged `origin/main` with #133 (the post-mortem link now resolves). `load/RESULT.md`: runs 2 (13:09:08 +07, lab of run 1) and 3 (14:13:31 +07, new lab `00d0813e…`, `LOAD_WINDOW_SECONDS=8`, the official run) copied from the two reports; a "Measured by the server" table from `judge_jobs` (spread, p50, p95, drain for runs 1 to 3, numbers given by Hiep from the database); the slow WSL clock on the laptop (60.00 s counted for 65.30 s real, 65.05 s before run 3; the VM counts correctly), which makes the script's times about 7–9% low and pushed the spread of runs 1 and 2 past 10 s, and which was found by comparing the script's p95 with the server's; what saturated first (judge, then the checker at 15 model calls per minute, cap not reached) and the VM resources during run 3. `PA5.md`: load command for run 3 with `-e LOAD_WINDOW_SECONDS=9`, alert evaluated every minute, the infrastructure-failure alert, the SLO alert that fired in run 2 (log 13:09:59 / 13:24:30, Grafana 13:11:10 / 13:25:10), and the real submission `33e0c108…` (12 log events, 16 spans, model attempt 1 `server_error`, attempt 2 `answered` USD 0.000326). 13 screenshots of 2026-12-22 copied unchanged from the Windows Screenshots folder into `docs/pa5/t163-*.png` after opening each one (no token, email or password visible) and linked. The post-mortem's metric row now dates the metric from commit `367d207` (PR #50, merged 2026-11-29), checked with `git log -S`; T100 is only evidence.
+- **Changed (model cost):** the production model is `gemini-3.5-flash-lite` (`GEMINI_MODEL`, README "Model in use"). The real cost of one 80-submission lab is USD 0.026079: run 3 had 80 model calls and 91 provider attempts (11 without a price), read from the system's numbers (`GET /labs/{labId}/model-usage` in the run 3 report), not estimated.
 - **By hand:** <SV viết>
 
 ## 2026-12-22 - Review sample from the TA page (A, Hiep)
@@ -1525,4 +1526,28 @@
 - **Changed:** new test file `ReviewQueuePage.sample.test.tsx` committed first, red (10 of 16 failed; the 6 "does not sample" cases passed already). `ReviewQueuePage.tsx` then sends the POST only for a TA when the lab has ended (`provisional: false`), `reviewSampled` is `false` and the lab is unpublished, and reloads the queue when it is done. On 409 `review-not-ready` it shows "Đang chờ chấm và soát xong mọi bài trước khi lấy mẫu" without a red alert and asks again at the next 15 s refresh. A network error or 5xx shows a short message with "Thử lại" and is sent again only from that button. A 401/403/404 is shown like a queue error and never sent again. Only one request runs at a time, and leaving the page or changing lab aborts it. While the sample is missing the page shows the sampling state instead of "0 mục chưa duyệt". One whole-flow test covers: ended lab, automatic sample, review of the sampled pass, publish. A refresh is counted by successful reads rather than by response identity, because an identical response object did not re-render. The student and TA appeal views render constraint text with `MarkdownInline`, as the review queue does (new test, red before the fix).
 - **Rejected:** renaming the student button "Cập nhật khiếu nại và điểm" to "Tải lại trạng thái". Six assertions in `StudentAppeals.test.tsx` and `StudentAppeals.refresh.test.tsx` name the old label, and AGENTS.md forbids editing an existing test, so it waits for an approved exception.
 - **Not covered:** no run against the deployment; the endpoint scan was done by reading the source, not by recording the network.
+- **By hand:** <SV viết>
+
+## 2026-12-22 - T164: PA#5 walkthrough result (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the Result section, the screenshot times, the PA5.md changes and the new AGENTS.md rule).
+- **Task:** record the six-step walkthrough Hiep ran on the deployment on 2026-12-22, and the PR #131 regression checks, in `docs/pa5/t164-walkthrough-handoff.md`; update `PA5.md` and `AGENTS.md`.
+- **Kept:** the six steps and their expected results as written; every source screenshot unchanged (copied, never edited or deleted).
+- **Changed:** a "Result" section covers lab `507df5c2…` on `661d012`. It records:
+  - the 409 `lab-not-published` at 12:44 and publication at 14:45;
+  - student 1 at 10/10 and student 2 at 5/10, then 8/10 after C1 was rejected and C2 accepted at 14:48;
+  - the 404 `submission-not-found` at 14:52;
+  - TLE "Quá giới hạn thời gian thực (3000 ms)" and RE "Vượt giới hạn đầu ra 1 MiB" at 12:42;
+  - the defect: the TA page never requested the review sample, so it was requested by hand for that lab and fixed in PR #141;
+  - the UI-only recheck on `350bdb8`, lab `b6bfa998…`, published at 15:17.
+
+  The outdated "not been run" and "pending" sentences now point to the result. 17 screenshots were opened one by one and copied to `docs/pa5/t164-*.png`; no token, email or password is visible, and the console shots show only the code that reads the session. `PA5.md`:
+  - The SLO alert resolved at 13:24, when the 80 submissions left the 15-minute window, not when the queue drained at 13:11.
+  - The version check is `/api/version` against `git rev-parse 'pa5^{commit}'`.
+  - The load test ran on `661d012`. `git diff --stat 661d012..origin/main` shows no change in `backend/`, `checker/` or Compose files. Besides `frontend/` and documentation, it also lists `deploy/grafana/`, the CI Maven cache action and `.gitignore`, so the text names them.
+  - A walkthrough item was added to section 6.
+
+  `AGENTS.md`: a user flow's endpoint needs a UI caller and a whole-flow UI test, because a script call does not replace the UI walkthrough.
+- **Rejected:** writing that only the UI and documentation changed after `661d012`, because the diff also has Grafana provisioning, CI and `.gitignore` changes.
+- **Not covered:** no screenshot of step 1 or of the live status change in step 2 (the video covers them); the video link is still a TODO; nothing was run against the deployment by Claude Code.
 - **By hand:** <SV viết>
