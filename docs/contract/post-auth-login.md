@@ -107,7 +107,8 @@ Every error is `application/problem+json` with `type`, `title`, `status`, `detai
 
 `users.email` (unique, nullable), `users.password_hash` (BCrypt, nullable), `users.role` and
 `users.display_name`, from migrations V2 and V4. This endpoint only reads `users`. Accounts and
-their password hashes are created outside this contract (seed scripts for now).
+their password hashes are created outside this contract: by [`POST /admin/users`](admin-users.md) and
+the seed scripts.
 
 ## 6. Changing this contract
 
@@ -143,7 +144,8 @@ with a fixed clock: the pair lock opens after 15 minutes, `Retry-After` counts d
 
 ## 8. Scope
 
-- **No account creation, password change or reset.** Those are later contracts.
+- **No account creation, password change or reset.** Creation is [`POST /admin/users`](admin-users.md);
+  password change and reset are later contracts.
 - **A guesser who spreads attempts for one email over many addresses is not stopped by the pair
   lock**; each address still has the address limit. That is the price of not letting one address
   lock an account for everyone.
