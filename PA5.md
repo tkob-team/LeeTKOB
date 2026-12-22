@@ -197,7 +197,7 @@ Local runs: [load/LOCAL-RESULT.md](load/LOCAL-RESULT.md).
   `lab-not-published`; step 6 (student 1 with student 2's submission) is 404 `submission-not-found`.
 
 - Post-mortem: [docs/postmortem/2026-12-09-sandbox-exit-137.md](docs/postmortem/2026-12-09-sandbox-exit-137.md).
-- Video: TODO(T163): link.
+- Video of the six steps: recorded after the tag `pa5`; its link is added here on `main`.
 
 ## 7. Feedback addressed
 
