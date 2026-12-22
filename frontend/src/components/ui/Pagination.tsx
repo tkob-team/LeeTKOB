@@ -8,7 +8,7 @@ export interface PaginationProps {
   paging: Pick<Paging<unknown>, 'page' | 'pageCount' | 'total' | 'setPage'>;
 }
 
-/** "Trang trước · Trang 2/5 · 47 mục · Trang sau"; nothing when the list fits on one page. */
+/** "Trang 2/5 · 47 mục", "Trang trước", "Trang sau"; nothing when the list fits on one page. */
 export function Pagination({ label, paging }: PaginationProps) {
   const { page, pageCount, total, setPage } = paging;
   const previous = useRef<HTMLButtonElement>(null);
@@ -26,32 +26,34 @@ export function Pagination({ label, paging }: PaginationProps) {
   if (pageCount <= 1) return null;
 
   return (
-    <nav className="lk-row" aria-label={`Phân trang: ${label}`}>
-      <Button
-        ref={previous}
-        aria-label={`Trang trước: ${label}`}
-        disabled={page === 0}
-        onClick={() => {
-          pressed.current = 'previous';
-          setPage(page - 1);
-        }}
-      >
-        Trang trước
-      </Button>
+    <nav className="lk-pagination" aria-label={`Phân trang: ${label}`}>
       <span aria-live="polite">
         Trang {page + 1}/{pageCount} · {total} mục
       </span>
-      <Button
-        ref={next}
-        aria-label={`Trang sau: ${label}`}
-        disabled={page + 1 >= pageCount}
-        onClick={() => {
-          pressed.current = 'next';
-          setPage(page + 1);
-        }}
-      >
-        Trang sau
-      </Button>
+      <div className="lk-pagination__buttons">
+        <Button
+          ref={previous}
+          aria-label={`Trang trước: ${label}`}
+          disabled={page === 0}
+          onClick={() => {
+            pressed.current = 'previous';
+            setPage(page - 1);
+          }}
+        >
+          Trang trước
+        </Button>
+        <Button
+          ref={next}
+          aria-label={`Trang sau: ${label}`}
+          disabled={page + 1 >= pageCount}
+          onClick={() => {
+            pressed.current = 'next';
+            setPage(page + 1);
+          }}
+        >
+          Trang sau
+        </Button>
+      </div>
     </nav>
   );
 }

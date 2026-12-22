@@ -115,3 +115,13 @@ describe('Pagination with usePaging', () => {
     expect(screen.getByRole('navigation', { name: 'Phân trang: Danh sách B' })).toBeVisible();
   });
 });
+
+it('puts the position first, then the previous and the next button in tab order', () => {
+  render(<List list={items(25)} />);
+  const bar = screen.getByRole('navigation', { name: 'Phân trang: Danh sách A' });
+  expect(bar).toHaveClass('lk-pagination');
+  expect(bar).toHaveTextContent(/^Trang 1\/3 · 25 mụcTrang trướcTrang sau$/);
+  expect(within(bar).getAllByRole('button')).toEqual([previous(), next()]);
+  expect(previous().parentElement).toHaveClass('lk-pagination__buttons');
+  expect(within(bar).getByText('Trang 1/3 · 25 mục')).toHaveAttribute('aria-live', 'polite');
+});
