@@ -43,6 +43,10 @@ const BY_TYPE: Record<string, Message> = {
     title: 'Sinh viên đã có bài nộp, chưa gỡ được',
     detail: 'Chỉ gỡ được sinh viên chưa nộp bài nào trong lớp.',
   },
+  'email-already-exists': {
+    title: 'Email này đã có tài khoản',
+    detail: 'Dùng email khác. Tài khoản đang có không thay đổi.',
+  },
   'lab-not-found': {
     title: 'Không tìm thấy lab',
     detail: 'Lab không tồn tại hoặc không thuộc lớp của bạn.',
@@ -150,6 +154,8 @@ const FIELD_LABEL: Record<string, string> = {
   deduction: 'Khoản trừ',
   email: 'Email',
   password: 'Mật khẩu',
+  displayName: 'Tên hiển thị',
+  role: 'Vai trò',
   labId: 'Lab',
   name: 'Tên lớp',
   inviteCode: 'Mã mời',
@@ -172,6 +178,8 @@ const FIELD_RULE: Record<string, string> = {
   text: 'Nhập nội dung ràng buộc, tối đa 2000 ký tự.',
   email: 'Nhập email hợp lệ.',
   password: 'Nhập mật khẩu (tối đa 72 byte).',
+  displayName: 'Nhập tên hiển thị, tối đa 100 ký tự.',
+  role: 'Chọn vai trò trợ giảng hoặc sinh viên.',
   labId: 'Chọn một lab.',
   name: 'Nhập tên lớp, tối đa 200 ký tự.',
   inviteCode: 'Mã mời gồm đúng 32 ký tự (chữ, số, - và _).',

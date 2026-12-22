@@ -598,6 +598,18 @@ a.lk-btn {
   flex: 0 0 auto;
 }
 
+/* A value to copy (new account): wraps instead of widening the page on a phone. */
+.lk-credential {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.lk-credential > .lk-mono {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* InviteCode: the button keeps the width of its longest label (labels share one grid cell). */
 .lk-swap {
   display: inline-grid;

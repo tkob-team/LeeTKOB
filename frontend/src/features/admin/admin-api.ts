@@ -40,6 +40,45 @@ export function submittedLabel(member: Pick<AdminMember, 'submissionCount' | 'su
     : `${String(member.submittedLabCount)} lab · ${times}`;
 }
 
+/** 201 body of POST /admin/users (docs/contract/admin-users.md); the password is sent only here. */
+export interface CreatedAccount {
+  id: string;
+  email: string;
+  displayName: string;
+  role: 'TA' | 'STUDENT';
+  temporaryPassword: string;
+}
+
+/** Problem type of an account refused because its email is taken (admin-users.md). */
+export const EMAIL_EXISTS = 'urn:leetkob:problem:email-already-exists';
+
+export const DISPLAY_NAME_MAX = 100;
+
+/** The new-account form; `role` is empty until one is chosen. */
+export interface AccountForm {
+  email: string;
+  displayName: string;
+  role: '' | CreatedAccount['role'];
+}
+
+/** Vietnamese message for each field the server would refuse; empty when the form is valid. */
+export function accountErrors({ email, displayName, role }: AccountForm) {
+  const errors: Partial<Record<keyof AccountForm, string>> = {};
+  const address = email.trim();
+  const name = displayName.trim();
+  if (address.length === 0) errors.email = 'Nhập email.';
+  else if (address.length > 254) errors.email = 'Email tối đa 254 ký tự.';
+  else if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(address)) {
+    errors.email = 'Nhập email có dạng ten@truong.edu.vn.';
+  }
+  if (name.length === 0) errors.displayName = 'Nhập tên hiển thị.';
+  else if (name.length > DISPLAY_NAME_MAX) {
+    errors.displayName = `Tên hiển thị tối đa ${String(DISPLAY_NAME_MAX)} ký tự.`;
+  }
+  if (!role) errors.role = 'Chọn vai trò.';
+  return errors;
+}
+
 /** Names are stripped and must contain 1–200 characters (classes.md). */
 export const CLASS_NAME_MAX = 200;
 
