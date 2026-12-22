@@ -1420,3 +1420,12 @@
 - **Changed (follow-up):** `leetkob-load prepare` (admin and TA credentials from `-e`): the admin creates class `load-<UTC date time>` and assigns the TA, the TA creates the `lab-json` lab closing 31 Jan 2027 23:59 +07:00; prints only `CLASS_ID` and `LAB_ID`; tests for the requests it builds; README section 1 uses it (the `seed-load` step on the VM is unchanged). Checked once on the local stack.
 - **Not covered:** the deployed run with the real model; the local runs used `MODEL_OFF=1`, so the model and cost rows were 0; no 429 occurred locally, so the retry path is covered by the design (same key) but was not exercised end to end.
 - **By hand:** <SV viết>
+
+## 2026-12-22 - T160 Grafana Cloud collector (B, Hoa)
+
+- Tool: Codex.
+- Task: configure Compose-based Grafana Cloud log and metrics collection.
+- Kept: existing structured events, private operations endpoint, release script entry point.
+- Changed: added a profile-controlled Alloy service, allowlisted log reconstruction, private API Prometheus endpoint, two scrape targets and local verification evidence.
+- Rejected: mounting the Docker socket into Alloy or sending complete application messages to Loki.
+- Validation: Alloy validation, Compose configuration, backend compile, Checkstyle and Spotless passed; two synthetic events survived the privacy-filter fixture. VM and Viewer checks remain pending.
