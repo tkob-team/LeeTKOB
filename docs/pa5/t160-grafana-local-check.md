@@ -51,3 +51,13 @@ The collector reported:
 Synthetic submission UUID: `876a1c7f-30b4-4694-bd3b-c1c0374794bc`.
 The token never appears in the output. These counters prove cloud write-path connectivity
 from the local fixture; the deployment log correlation and Viewer read access are pending.
+
+## Deployment follow-up, 2026-12-22
+
+The deployment operator reported a completed submission at approximately 12:24 ICT on build
+`661d012`. At follow-up the public `/api/version` returned that commit. Using the stack API,
+Loki returned 12 events for submission `33e0c108-78b6-479e-9539-2f8d8ceb2ab1`, covering API,
+judge worker, and checker worker. The [sanitized deployment evidence](t160-t161-deployment-telemetry-api.json)
+contains those events and the matching Tempo trace. The Grafana folder grants Viewer View
+permission as verified through the folder permissions API; actual marking account login and
+Explore permissions still require acceptance by the dedicated user.

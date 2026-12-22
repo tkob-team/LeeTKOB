@@ -1,0 +1,43 @@
+{
+  "captured_utc": "2026-12-22T06:10:12.739129+00:00",
+  "dashboard": {
+    "uid": "leetkob-pa5-ops",
+    "panel_count": 13,
+    "new_panel": {
+      "id": 13,
+      "title": "Judge infrastructure failures (15m)",
+      "query": "max(leetkob_judge_infrastructure_failures_15m{job=\"observability\"})"
+    }
+  },
+  "infrastructure_alert": {
+    "uid": "leetkob-pa5-judge-infra-failures",
+    "title": "LeeTKOB judge infrastructure failures",
+    "condition": "C",
+    "query": "max(leetkob_judge_infrastructure_failures_15m{job=\"observability\"})",
+    "evaluator": {
+      "params": [
+        0
+      ],
+      "type": "gt"
+    },
+    "pending": "0s",
+    "no_data_state": "NoData"
+  },
+  "query_result": [
+    {
+      "metric": {},
+      "value": [
+        1797919810.737,
+        "0"
+      ]
+    }
+  ],
+  "slo_rule_uid": "leetkob-pa5-judge-slo",
+  "evaluation": {
+    "captured_utc": "2026-12-22T06:11:14.178891+00:00",
+    "group_interval_seconds": 60,
+    "state": "inactive",
+    "health": "ok",
+    "instances": []
+  }
+}

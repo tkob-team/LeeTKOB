@@ -1,0 +1,256 @@
+{
+  "captured_utc": "2026-12-22T06:10:42.791089+00:00",
+  "operator": "Lê Tấn Hiệp",
+  "deployment_commit_reported_by_operator": "661d012",
+  "submission_id": "33e0c108-78b6-479e-9539-2f8d8ceb2ab1",
+  "trace_id": "33e0c10878b6479e95392f8d8ceb2ab1",
+  "loki_query_window_utc": [
+    "2026-12-22T05:15:00Z",
+    "2026-12-22T05:45:00Z"
+  ],
+  "loki_events": [
+    {
+      "time": "2026-12-22T05:24:21.47721444Z",
+      "level": "INFO",
+      "service": "judge-worker",
+      "event": "judge_claimed",
+      "submission_id": "33e0c108-78b6-479e-9539-2f8d8ceb2ab1"
+    },
+    {
+      "time": "2026-12-22T05:24:21.900183431Z",
+      "level": "INFO",
+      "service": "api",
+      "event": "submission_queued",
+      "submission_id": "33e0c108-78b6-479e-9539-2f8d8ceb2ab1"
+    },
+    {
+      "time": "2026-12-22T05:24:24.027638587Z",
+      "level": "INFO",
+      "service": "judge-worker",
+      "event": "sandbox_compile",
+      "submission_id": "33e0c108-78b6-479e-9539-2f8d8ceb2ab1"
+    },
+    {
+      "time": "2026-12-22T05:24:24.481805021Z",
+      "level": "INFO",
+      "service": "judge-worker",
+      "event": "sandbox_run",
+      "submission_id": "33e0c108-78b6-479e-9539-2f8d8ceb2ab1"
+    },
+    {
+      "time": "2026-12-22T05:24:24.870613592Z",
+      "level": "INFO",
+      "service": "judge-worker",
+      "event": "sandbox_run",
+      "submission_id": "33e0c108-78b6-479e-9539-2f8d8ceb2ab1"
+    },
+    {
+      "time": "2026-12-22T05:24:24.924661611Z",
+      "level": "INFO",
+      "service": "judge-worker",
+      "event": "judge_verdict_saved",
+      "submission_id": "33e0c108-78b6-479e-9539-2f8d8ceb2ab1",
+      "grading_ms": 3406
+    },
+    {
+      "time": "2026-12-22T05:24:26.334788014Z",
+      "level": "INFO",
+      "service": "checker-worker",
+      "event": "checker_claimed",
+      "submission_id": "33e0c108-78b6-479e-9539-2f8d8ceb2ab1"
+    },
+    {
+      "time": "2026-12-22T05:24:26.379756287Z",
+      "level": "INFO",
+      "service": "checker-worker",
+      "event": "constraint_decided",
+      "submission_id": "33e0c108-78b6-479e-9539-2f8d8ceb2ab1"
+    },
+    {
+      "time": "2026-12-22T05:24:27.595826752Z",
+      "level": "INFO",
+      "service": "checker-worker",
+      "event": "model_attempt",
+      "submission_id": "33e0c108-78b6-479e-9539-2f8d8ceb2ab1",
+      "latency_ms": 1136
+    },
+    {
+      "time": "2026-12-22T05:24:35.015459957Z",
+      "level": "INFO",
+      "service": "checker-worker",
+      "event": "model_attempt",
+      "submission_id": "33e0c108-78b6-479e-9539-2f8d8ceb2ab1",
+      "latency_ms": 4557,
+      "cost_usd": 0.000326
+    },
+    {
+      "time": "2026-12-22T05:24:35.019668805Z",
+      "level": "INFO",
+      "service": "checker-worker",
+      "event": "constraint_decided",
+      "submission_id": "33e0c108-78b6-479e-9539-2f8d8ceb2ab1"
+    },
+    {
+      "time": "2026-12-22T05:24:35.0713933Z",
+      "level": "INFO",
+      "service": "checker-worker",
+      "event": "checker_finished",
+      "submission_id": "33e0c108-78b6-479e-9539-2f8d8ceb2ab1",
+      "duration_ms": 8737
+    }
+  ],
+  "tempo_spans": [
+    {
+      "name": "submission.accept",
+      "service": "api",
+      "span_id": "M+DBCHi2R54=",
+      "parent_span_id": null,
+      "duration_ms": 554.939859,
+      "attributes": {}
+    },
+    {
+      "name": "checker.constraint",
+      "service": "checker-worker",
+      "span_id": "HpLweH2dQsM=",
+      "parent_span_id": "+zIfemDnSHU=",
+      "duration_ms": 27.039662,
+      "attributes": {}
+    },
+    {
+      "name": "checker.constraint",
+      "service": "checker-worker",
+      "span_id": "Ac3cThDrSxA=",
+      "parent_span_id": "+zIfemDnSHU=",
+      "duration_ms": 8637.563937,
+      "attributes": {}
+    },
+    {
+      "name": "checker.findings.persist",
+      "service": "checker-worker",
+      "span_id": "jU0QSQGiTvw=",
+      "parent_span_id": "+zIfemDnSHU=",
+      "duration_ms": 51.159726,
+      "attributes": {}
+    },
+    {
+      "name": "checker.grade",
+      "service": "checker-worker",
+      "span_id": "+zIfemDnSHU=",
+      "parent_span_id": "M+DBCHi2R54=",
+      "duration_ms": 8738.100349,
+      "attributes": {}
+    },
+    {
+      "name": "checker.hard_rule",
+      "service": "checker-worker",
+      "span_id": "MCf9ra5bQfA=",
+      "parent_span_id": "HpLweH2dQsM=",
+      "duration_ms": 25.267827,
+      "attributes": {}
+    },
+    {
+      "name": "checker.hard_rule",
+      "service": "checker-worker",
+      "span_id": "UIqdFbuORgk=",
+      "parent_span_id": "Ac3cThDrSxA=",
+      "duration_ms": 0.026685,
+      "attributes": {}
+    },
+    {
+      "name": "checker.semantic",
+      "service": "checker-worker",
+      "span_id": "GyEmTlSpS3k=",
+      "parent_span_id": "Ac3cThDrSxA=",
+      "duration_ms": 8637.176169,
+      "attributes": {}
+    },
+    {
+      "name": "model.attempt",
+      "service": "checker-worker",
+      "span_id": "AZh41D6gQ34=",
+      "parent_span_id": "GyEmTlSpS3k=",
+      "duration_ms": 1136.042305,
+      "attributes": {
+        "latency_ms": {
+          "stringValue": "1136"
+        },
+        "model": {
+          "stringValue": "gemini-3.5-flash-lite"
+        },
+        "outcome": {
+          "stringValue": "server_error"
+        }
+      }
+    },
+    {
+      "name": "model.attempt",
+      "service": "checker-worker",
+      "span_id": "d0Ur0Nw4Ts8=",
+      "parent_span_id": "GyEmTlSpS3k=",
+      "duration_ms": 4557.050974,
+      "attributes": {
+        "latency_ms": {
+          "stringValue": "4557"
+        },
+        "model": {
+          "stringValue": "gemini-3.5-flash-lite"
+        },
+        "outcome": {
+          "stringValue": "answered"
+        },
+        "cost_usd": {
+          "stringValue": "0.000326"
+        }
+      }
+    },
+    {
+      "name": "judge.grade",
+      "service": "judge-worker",
+      "span_id": "1gWIp9cyRfg=",
+      "parent_span_id": "M+DBCHi2R54=",
+      "duration_ms": 3457.026913,
+      "attributes": {}
+    },
+    {
+      "name": "judge.queue.wait",
+      "service": "judge-worker",
+      "span_id": "lTkvjYzrKrE=",
+      "parent_span_id": "M+DBCHi2R54=",
+      "duration_ms": 121.622,
+      "attributes": {}
+    },
+    {
+      "name": "judge.verdict.persist",
+      "service": "judge-worker",
+      "span_id": "7Yku6ZyBS7g=",
+      "parent_span_id": "1gWIp9cyRfg=",
+      "duration_ms": 46.023184,
+      "attributes": {}
+    },
+    {
+      "name": "sandbox.compile",
+      "service": "judge-worker",
+      "span_id": "3+29S2v1Rdw=",
+      "parent_span_id": "1gWIp9cyRfg=",
+      "duration_ms": 2524.299859,
+      "attributes": {}
+    },
+    {
+      "name": "sandbox.run",
+      "service": "judge-worker",
+      "span_id": "v5krAwQ/SHE=",
+      "parent_span_id": "1gWIp9cyRfg=",
+      "duration_ms": 446.506912,
+      "attributes": {}
+    },
+    {
+      "name": "sandbox.run",
+      "service": "judge-worker",
+      "span_id": "E5tbJ6U5QDc=",
+      "parent_span_id": "1gWIp9cyRfg=",
+      "duration_ms": 381.687726,
+      "attributes": {}
+    }
+  ],
+  "scope": "Grafana Cloud API readback of the deployed submission identified by the operator. Only allowlisted fields were exported; no student names, code, prompts or credentials."
+}

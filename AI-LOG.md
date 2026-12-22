@@ -1429,6 +1429,7 @@
 - Changed: added a profile-controlled Alloy service, allowlisted log reconstruction, private API Prometheus endpoint, two scrape targets and local verification evidence.
 - Rejected: mounting the Docker socket into Alloy or sending complete application messages to Loki.
 - Validation: Alloy validation, Compose configuration, backend compile, Checkstyle and Spotless passed; two synthetic events survived the privacy-filter fixture. VM and Viewer checks remain pending.
+- **By hand:** Hoa created the Grafana Cloud stack and the write-only Alloy access policy, supplied the endpoint and instance IDs, chose a local untracked env file for development, and requested the example env names. Hoa later reported inviting Hiep into the stack as Editor.
 
 ## 2026-12-22 - T161 trace, dashboard and SLO (B, Hoa)
 
@@ -1438,6 +1439,7 @@
 - Changed: added bounded best-effort OTLP export, timing and budget metrics, dashboard panels, alert template, and actual Cloud write-path evidence.
 - Rejected: logging raw prompts or claiming the synthetic connection probe was a deployed student trace. Alloy rejected the nested auth block and short fixture scrape interval; runtime logs caught both, and the corrected probe sent one span, one log and one metric sample.
 - Validation: local Java targeted tests 61/61, checker worker/OTLP tests 34/34, Alloy/Compose config and privacy filter checks passed. Full deployment acceptance remains for Hiep.
+- **By hand:** Hoa supplied the PA5 rubric, authorized separate task branches and incremental commits, and chose API-based configuration while keeping the deployment walkthrough with Hiep.
 
 ## 2026-12-22 - T161 real Grafana Cloud alert drill (B, Hoa)
 
@@ -1447,6 +1449,7 @@
 - Changed: provisioned the twelve-panel dashboard, added the SLO alert, and ran the monitor against an isolated disposable database; saved Cloud readback for the two alert transitions, Loki events and twelve synthetic Tempo spans.
 - Rejected: claiming VM acceptance from the local drill. The first alert API call returned 403 while folder permissions were synchronizing; a permission check and retry succeeded.
 - Validation: Grafana API confirmed the dashboard, alert firing and recovery, two matching log events and all twelve trace spans. Only synthetic data was used. VM/T102 and Viewer acceptance are still pending.
+- **By hand:** Hoa created and supplied a temporary Grafana service account token in a local file, explicitly requested CLI/API provisioning, and asked for separate Viewer invitation instructions instead of sharing personal login credentials.
 
 ## 2026-12-22 - T164 deployment walkthrough handoff (B, Hoa)
 
@@ -1456,6 +1459,7 @@
 - Changed: added explicit synthetic fixtures, expected errors, score transitions and evidence capture.
 - Rejected: reopening a rejected appeal or claiming the walkthrough was performed without deployment acceptance.
 - Validation: checked expectations against the PA5 rubric and API contracts. Live operator evidence pending.
+- **By hand:** Hoa supplied the PA5 rubric and explicitly assigned the live walkthrough to Hiep. The checklist records operator steps and local regression results instead of claiming a manual VM run by Hoa.
 
 ## 2026-12-22 - T102 step 2: two grading slots and 80 code variants (A, Hiep)
 
@@ -1480,6 +1484,26 @@
 - **Probe:** draft PR #139 (closed, not merged) added one XML comment to `backend/pom.xml`. Its maven-deps job ([run 50972426228](https://github.com/tkob-team/LeeTKOB/actions/runs/50972426228/job/157360823558)) logged "Cache hit for restore-key: maven-Linux-10e49d08…-v3" and "Cache restored from key: maven-Linux-10e49d08…-v3", 827 Maven files after the restore and the Maven 3.10.0 wrapper found in the cache (no zip download); the download step ran because the exact key missed, downloaded 0 files, and "Cache saved with key: maven-Linux-f026a726…-v3". PR #138 itself (no POM change) hits the exact key.
 - **Not covered:** the four `make` commands were not run for this change (it touches only the composite action, which `make` does not read); CI runs them.
 - **By hand:** <SV viết>
+
+## 2026-12-22 - T162 sandbox incident post-mortem draft (B, Hoa)
+
+- Tool: Codex.
+- Task: prepare the sandbox exit 137 post-mortem with auditable incident times.
+- Kept: the two CI diagnostic runs, existing T153 root cause and independent OOM classification.
+- Changed: organized evidence into seven sections and added a read-only aggregate query for the operator.
+- Rejected: assuming every infrastructure failure on the VM is an OOM incident or inventing affected-student counts.
+- Validation: checked first-attempt workflow timestamps and PR merge times against GitHub; VM impact and recovery evidence remain pending.
+- **By hand:** Hoa supplied the rubric, relayed Hiep's review and the read-only VM impact query results, and requested the post-mortem follow-up. The VM query was performed by Hiep.
+
+## 2026-12-22 - T162 review follow-up and production observability (B, Hoa)
+
+- **Tool:** Codex, Grafana HTTP API and GitHub CLI.
+- **Task:** resolve Hiep's requested changes on PR #133, and verify the actual deployed submission and infrastructure-failure monitoring.
+- **Kept:** all AI-LOG entries from both merge parents, the CI-scoped incident evidence, and the existing production turnaround SLO.
+- **Changed:** merged `main` without rebasing and resolved the AI-LOG conflict; recorded named follow-up owners/statuses, the 0-row VM query over 21 jobs, detection delay and removal of the temporary diagnostic step; added the infrastructure-failure panel and separate alert template with Cloud API readback; recorded 12 deployed Loki events and 16 Tempo spans for Hiep's submission.
+- **Rejected:** attributing production failures without evidence, treating a healthy production metric as evidence of a firing infrastructure alert, and claiming the dedicated Viewer login was tested before the account was available.
+- **Validation:** all old AI-LOG headings preserved; 13 unique dashboard panel IDs, matching infrastructure panel/rule query and threshold >0, live metric 0, Grafana alert evaluation healthy; verified deployed submission trace and logs through the API. Account acceptance remains pending.
+- **By hand:** Hiep performed the deployment and the VM database query and supplied the submission ID. Hoa passed on the evidence, reported inviting Hiep, and identified the need for a separate marking account. No personal passwords were used.
 
 ## 2026-12-22 - T163: PA#5 evidence draft (A, Hiep)
 
