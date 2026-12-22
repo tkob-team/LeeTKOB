@@ -5,11 +5,12 @@ import { problemFrom } from '../../api/problem-message';
 import type { ProblemDetails } from '../../api/problem';
 import { EmptyState } from '../../app/EmptyState';
 import { usePageTitle } from '../../app/usePageTitle';
-import { InviteCode, ProblemAlert } from '../../components/ui';
+import { InviteCode, Pagination, ProblemAlert, usePaging } from '../../components/ui';
 import type { Classroom, LabSummary } from '../lab-authoring/lab-api';
 import { countRole, taClassPath, type RosterEntry } from './ta-classes-api';
 
 interface ClassSummary {
+  id: string;
   classroom: Classroom;
   students: number;
   labs: number;
@@ -19,6 +20,7 @@ interface ClassSummary {
 export function TaClassesPage() {
   const [classes, setClasses] = useState<ClassSummary[]>();
   const [problem, setProblem] = useState<ProblemDetails>();
+  const paging = usePaging(classes ?? []);
   usePageTitle('Lớp của tôi');
 
   useEffect(() => {
@@ -33,7 +35,12 @@ export function TaClassesPage() {
             api.request<RosterEntry[]>(`${base}/members`, { signal }),
             api.request<LabSummary[]>(`${base}/labs`, { signal }),
           ]);
-          return { classroom, students: countRole(roster, 'STUDENT'), labs: labs.length };
+          return {
+            id: classroom.id,
+            classroom,
+            students: countRole(roster, 'STUDENT'),
+            labs: labs.length,
+          };
         }),
       );
     }
@@ -63,39 +70,42 @@ export function TaClassesPage() {
         <EmptyState title="Chưa có lớp">Bạn chưa được phân công trợ giảng lớp nào.</EmptyState>
       ) : null}
       {classes?.length ? (
-        <div className="lk-table-wrap" role="region" aria-label="Danh sách lớp" tabIndex={0}>
-          <table className="lk-table">
-            <thead>
-              <tr>
-                <th scope="col">Lớp</th>
-                <th scope="col">Sinh viên</th>
-                <th scope="col">Lab</th>
-                <th scope="col">Mã mời</th>
-              </tr>
-            </thead>
-            <tbody>
-              {classes.map(({ classroom, students, labs }) => {
-                const code = classroom.inviteCode;
-                return (
-                  <tr key={classroom.id}>
-                    <td className="lk-wrap">
-                      <Link to={taClassPath(classroom.id)}>{classroom.name}</Link>
-                    </td>
-                    <td>{students}</td>
-                    <td>{labs}</td>
-                    <td>
-                      {code ? (
-                        <InviteCode code={code} classLabel={classroom.name} />
-                      ) : (
-                        'Chưa có mã mời'
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <div className="lk-table-wrap" role="region" aria-label="Danh sách lớp" tabIndex={0}>
+            <table className="lk-table">
+              <thead>
+                <tr>
+                  <th scope="col">Lớp</th>
+                  <th scope="col">Sinh viên</th>
+                  <th scope="col">Lab</th>
+                  <th scope="col">Mã mời</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paging.visible.map(({ classroom, students, labs }) => {
+                  const code = classroom.inviteCode;
+                  return (
+                    <tr key={classroom.id}>
+                      <td className="lk-wrap">
+                        <Link to={taClassPath(classroom.id)}>{classroom.name}</Link>
+                      </td>
+                      <td>{students}</td>
+                      <td>{labs}</td>
+                      <td>
+                        {code ? (
+                          <InviteCode code={code} classLabel={classroom.name} />
+                        ) : (
+                          'Chưa có mã mời'
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <Pagination label="Danh sách lớp" paging={paging} />
+        </>
       ) : null}
     </section>
   );

@@ -799,6 +799,47 @@ a.lk-btn {
 .lk-dialog__list {
   padding-left: var(--space-6);
 }
+/* Paging bar under a list: the position, then two buttons of equal width at the right edge of the
+   list. On a phone the position is centred above and each button takes half of the width. */
+.lk-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  font-family: var(--font-sans);
+  color: var(--ink);
+}
+.lk-pagination__buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.lk-pagination__buttons > .lk-btn {
+  justify-content: center;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .lk-pagination {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    text-align: center;
+  }
+}
+/* A long list in a dialog scrolls in its own box; the buttons stay in view on a low screen too. */
+.lk-dialog__scroll {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.lk-dialog__scroll:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.lk-dialog:has(.lk-dialog__scroll) .lk-dialog__actions {
+  position: sticky;
+  bottom: 0;
+  padding-block: var(--space-2);
+  background: var(--surface-raised);
+}
 
 /* Whole submission in the review panel: scrolls inside its own box; the line number can be a
    button that picks that line as the evidence line. */

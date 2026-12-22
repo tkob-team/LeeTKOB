@@ -10,7 +10,9 @@ import {
   EvidenceBlock,
   FormField,
   MarkdownInline,
+  Pagination,
   ProblemAlert,
+  usePaging,
 } from '../../components/ui';
 import { formatDateTime } from '../lab-authoring/lab-api';
 import { APPEAL_STATUS, type Appeal } from './appeals';
@@ -24,6 +26,8 @@ export function TaAppealsPage() {
 function TaAppeals({ labId }: { labId: string }) {
   const [items, setItems] = useState<Appeal[]>();
   const [problem, setProblem] = useState<ProblemDetails>();
+  const paging = usePaging(items ?? []);
+  const shown = new Set(paging.visible.map((item) => item.id));
   const path = `/labs/${encodeURIComponent(labId)}/appeals`;
   useEffect(() => {
     const abort = new AbortController();
@@ -47,16 +51,19 @@ function TaAppeals({ labId }: { labId: string }) {
       {problem ? <ProblemAlert problem={problem} /> : null}
       {!items && !problem ? <p>Đang tải khiếu nại…</p> : null}
       {items?.length === 0 ? <p>Chưa có khiếu nại.</p> : null}
+      {/* The other pages stay mounted but hidden, so a reason already typed there is not lost. */}
       {items?.map((item) => (
-        <ResolutionForm
-          key={item.id}
-          item={item}
-          path={path}
-          onResolved={(next) => {
-            setItems((current) => current?.map((a) => (a.id === next.id ? next : a)));
-          }}
-        />
+        <div key={item.id} hidden={!shown.has(item.id)}>
+          <ResolutionForm
+            item={item}
+            path={path}
+            onResolved={(next) => {
+              setItems((current) => current?.map((a) => (a.id === next.id ? next : a)));
+            }}
+          />
+        </div>
       ))}
+      <Pagination label="Danh sách khiếu nại" paging={paging} />
     </section>
   );
 }

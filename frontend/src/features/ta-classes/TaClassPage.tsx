@@ -30,6 +30,8 @@ export function TaClassPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const created = (location.state as { created?: string } | null)?.created;
+  // Read once: the effect below clears the history state before the labs have loaded.
+  const [createdId] = useState(() => (location.state as { createdId?: string } | null)?.createdId);
   const [data, setData] = useState<Loaded>();
   const [problem, setProblem] = useState<ProblemDetails>();
 
@@ -118,7 +120,7 @@ export function TaClassPage() {
         <h2 id="ta-class-labs-title" className="lk-panel__title">
           Lab và hàng chờ duyệt
         </h2>
-        <LabTable labs={labs} />
+        <LabTable key={classroom.id} labs={labs} revealId={createdId} />
       </section>
     </section>
   );

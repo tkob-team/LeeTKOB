@@ -12,7 +12,7 @@ import {
 
 /** At most this many DELETE requests run at once. */
 export const BULK_PARALLEL = 4;
-/** The confirmation names this many students, then "và N khác". */
+/** The confirmation names this many students, then "và N khác", when all of them are in view. */
 const NAMED = 5;
 
 export type BulkOutcome =
@@ -30,17 +30,20 @@ function outcomeText(outcome: BulkOutcome) {
 }
 
 /**
- * Removing several students (B1): a ConfirmDialog naming up to five of them, then "Đang gỡ i/N…"
- * while at most four DELETE requests run, then the result of each student and "Đóng".
+ * Removing several students (B1): a ConfirmDialog naming up to five of them, or every one in a
+ * scrolling list when some are on another page of the table (`listAll`), then "Đang gỡ i/N…" while at most four DELETE requests run, then the result of each student and "Đóng".
  */
 export function BulkRemoveDialog({
   targets,
+  listAll,
   className,
   classId,
   onFinished,
   onClose,
 }: {
   targets: AdminMember[];
+  /** Some targets are not in the rows on screen: name every one instead of the first five. */
+  listAll: boolean;
   className: string;
   classId: string;
   /** Called once every request has settled, before the results are shown. */
@@ -87,7 +90,12 @@ export function BulkRemoveDialog({
         open
         title={`Đã gỡ ${String(removed)}/${String(total)} sinh viên khỏi ${className}`}
         body={
-          <div className="lk-table-wrap" role="region" aria-label="Kết quả" tabIndex={0}>
+          <div
+            className={listAll ? 'lk-table-wrap lk-dialog__scroll' : 'lk-table-wrap'}
+            role="region"
+            aria-label="Kết quả"
+            tabIndex={0}
+          >
             <table className="lk-table">
               <thead>
                 <tr>
@@ -113,20 +121,34 @@ export function BulkRemoveDialog({
     );
   }
 
-  const named = targets.slice(0, NAMED).map(personName);
+  const named = targets.slice(0, listAll ? total : NAMED).map(personName);
   const others = total - named.length;
+  const names = (
+    <ul className="lk-dialog__list">
+      {named.map((name, index) => (
+        <li key={targets[index]?.id ?? name}>{name}</li>
+      ))}
+      {others > 0 ? <li>và {others} khác</li> : null}
+    </ul>
+  );
   return (
     <ConfirmDialog
       open
       title={`Gỡ ${String(total)} sinh viên khỏi ${className}?`}
       body={
         <>
-          <ul className="lk-dialog__list">
-            {named.map((name, index) => (
-              <li key={targets[index]?.id ?? name}>{name}</li>
-            ))}
-            {others > 0 ? <li>và {others} khác</li> : null}
-          </ul>
+          {listAll ? (
+            <div
+              className="lk-dialog__scroll"
+              role="region"
+              aria-label="Sinh viên sẽ bị gỡ"
+              tabIndex={0}
+            >
+              {names}
+            </div>
+          ) : (
+            names
+          )}
           <p>
             Các sinh viên này sẽ không còn thấy lab của lớp này. Chỉ gỡ được sinh viên chưa nộp bài
             nào trong lớp.
