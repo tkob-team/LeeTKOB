@@ -1480,3 +1480,13 @@
 - **Probe:** draft PR #139 (closed, not merged) added one XML comment to `backend/pom.xml`. Its maven-deps job ([run 50972426228](https://github.com/tkob-team/LeeTKOB/actions/runs/50972426228/job/157360823558)) logged "Cache hit for restore-key: maven-Linux-10e49d08…-v3" and "Cache restored from key: maven-Linux-10e49d08…-v3", 827 Maven files after the restore and the Maven 3.10.0 wrapper found in the cache (no zip download); the download step ran because the exact key missed, downloaded 0 files, and "Cache saved with key: maven-Linux-f026a726…-v3". PR #138 itself (no POM change) hits the exact key.
 - **Not covered:** the four `make` commands were not run for this change (it touches only the composite action, which `make` does not read); CI runs them.
 - **By hand:** <SV viết>
+
+## 2026-12-22 - T163: PA#5 evidence draft (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (listed the sections of PA5.md and load/RESULT.md, the sources to read, and the rule to write `TODO(T163)` instead of guessing).
+- **Task:** draft the PA#5 submission documents from what is in the repository: `PA5.md`, `load/RESULT.md` (run 1 numbers, a frame for run 2) and the `main` ruleset export.
+- **Kept:** every source document as it is; no code, test, `.github/` or deployment change; no load run, no model call, no SSH; accounts only as "see ACCESS.md in the zip".
+- **Changed:** `PA5.md` (deployment and version endpoint, configuration per environment, rollback, FAQ-08 to FAQ-14 read from the LeeTKOB-FAQ repository, Grafana dashboard and alert links from `docs/pa5/t161-observability-local-check.md`, log and trace lookup by submission id, the SLO and its alert from `deploy/OPERATIONS.md`, the load test command with secret names only, post-mortem link, feedback addressed); `load/RESULT.md` (run 1 copied from the report of the 2026-12-22 01:16 +07 run on commit `21dddd7`, the bottleneck and commit `4d6cc79`, run 2 as a `TODO(T163)` frame with the rubric measures); `docs/pa5/ruleset-main-protection.json` from `gh api repos/tkob-team/LeeTKOB/rulesets/26913957` (GET only). `/api/version` was read once with curl: `661d012`.
+- **Rejected:** filling run 2, the video, the deployed trace or the alert result from expectation; copying the exact PA#4 feedback wording, which is not in the repository (left as TODO).
+- **Not covered:** the post-mortem link points to a file that PR #133 adds and is not on `main` yet; every `TODO(T163)` in `PA5.md` and `load/RESULT.md`.
+- **By hand:** <SV viết>
