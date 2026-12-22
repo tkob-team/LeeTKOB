@@ -14,33 +14,122 @@
 // Prints a Markdown report followed by the same numbers as JSON. Never prints a credential.
 // Exit code: 0 all checks passed, 1 a check failed, 2 the run could not start.
 
-import { createHmac, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as delay } from 'node:timers/promises';
 
 // Reads n numbers and prints them sorted with an insertion sort written by hand, so a lab with a
 // semantic constraint such as "sort with a loop you wrote yourself" sends it to the model.
-export const SAMPLE_CODE = `#include <iostream>
+//
+// Each student sends a different variant of it: other names for the array, the key and the
+// helper function, and another layout (all in main, helper before main, helper declared before
+// and defined after main, reading in a helper). The checker reuses an earlier model verdict only
+// for the same lab, constraint and SHA-256 of the exact code (checker/src/checker/worker.py,
+// _REUSABLE), so different text means a separate model decision for every student. Variant 0 is
+// the program the earlier runs sent; variants repeat their names with a numeric suffix after 80.
+const ARRAY_NAMES = ['a', 'arr', 'v', 'nums', 'values'];
+const KEY_NAMES = ['key', 'cur', 'x', 'pick'];
+const HELPER_NAMES = ['insertionSort', 'sortAscending', 'orderValues', 'arrange', 'placeInOrder'];
+export const LAYOUTS = 4;
+export const DISTINCT_VARIANTS = ARRAY_NAMES.length * KEY_NAMES.length * LAYOUTS;
+
+export function sampleCode(index) {
+  if (!Number.isInteger(index) || index < 0) throw new RangeError('variant index');
+  const round = Math.floor(index / DISTINCT_VARIANTS);
+  const a = ARRAY_NAMES[index % ARRAY_NAMES.length] + (round > 0 ? String(round) : '');
+  const k = KEY_NAMES[Math.floor(index / ARRAY_NAMES.length) % KEY_NAMES.length];
+  const layout = Math.floor(index / (ARRAY_NAMES.length * KEY_NAMES.length)) % LAYOUTS;
+  const f = HELPER_NAMES[index % HELPER_NAMES.length];
+  const sortBody = (indent) => [
+    `for (int i = 1; i < n; i++) {`,
+    `  int ${k} = ${a}[i];`,
+    `  int j = i - 1;`,
+    `  while (j >= 0 && ${a}[j] > ${k}) {`,
+    `    ${a}[j + 1] = ${a}[j];`,
+    `    j--;`,
+    `  }`,
+    `  ${a}[j + 1] = ${k};`,
+    `}`,
+  ].map((line) => indent + line).join('\n');
+  const print = `  for (int i = 0; i < n; i++) std::cout << ${a}[i] << (i + 1 < n ? " " : "\\n");`;
+  const helper = `void ${f}(std::vector<int>& ${a}) {\n  int n = ${a}.size();\n${sortBody('  ')}\n}`;
+  switch (layout) {
+    case 0:
+      return `#include <iostream>
 #include <vector>
 
 int main() {
   int n;
   std::cin >> n;
-  std::vector<int> a(n);
-  for (int i = 0; i < n; i++) std::cin >> a[i];
-  for (int i = 1; i < n; i++) {
-    int key = a[i];
-    int j = i - 1;
-    while (j >= 0 && a[j] > key) {
-      a[j + 1] = a[j];
-      j--;
-    }
-    a[j + 1] = key;
-  }
-  for (int i = 0; i < n; i++) std::cout << a[i] << (i + 1 < n ? " " : "\\n");
+  std::vector<int> ${a}(n);
+  for (int i = 0; i < n; i++) std::cin >> ${a}[i];
+${sortBody('  ')}
+${print}
   return 0;
 }
 `;
+    case 1:
+      return `#include <iostream>
+#include <vector>
+
+${helper}
+
+int main() {
+  int n;
+  std::cin >> n;
+  std::vector<int> ${a}(n);
+  for (int i = 0; i < n; i++) std::cin >> ${a}[i];
+  ${f}(${a});
+${print}
+  return 0;
+}
+`;
+    case 2:
+      return `#include <vector>
+#include <iostream>
+
+void ${f}(std::vector<int>& ${a});
+
+int main() {
+  int n;
+  std::cin >> n;
+  std::vector<int> ${a}(n);
+  for (int i = 0; i < n; i++) std::cin >> ${a}[i];
+  ${f}(${a});
+${print}
+  return 0;
+}
+
+${helper}
+`;
+    default:
+      return `#include <vector>
+#include <iostream>
+
+std::vector<int> read${f[0].toUpperCase()}${f.slice(1)}Input() {
+  int n;
+  std::cin >> n;
+  std::vector<int> ${a}(n);
+  for (int i = 0; i < n; i++) std::cin >> ${a}[i];
+  return ${a};
+}
+
+int main() {
+  std::vector<int> ${a} = read${f[0].toUpperCase()}${f.slice(1)}Input();
+  int n = ${a}.size();
+${sortBody('  ')}
+${print}
+  return 0;
+}
+`;
+  }
+}
+
+export const SAMPLE_CODE = sampleCode(0);
+
+export function codeHash(code) {
+  return createHash('sha256').update(code, 'utf8').digest('hex');
+}
 
 // A lab whose tests SAMPLE_CODE passes. `node run.mjs lab-json` prints it for the TA to create.
 export function labBody(now = new Date(), dueAt = null) {
@@ -226,7 +315,7 @@ async function submitOnce(cfg, student, statuses, until) {
       res = await call(cfg, `labs/${cfg.labId}/submissions`, {
         token: student.token,
         method: 'POST',
-        body: { code: SAMPLE_CODE },
+        body: { code: student.code },
         headers: { 'Idempotency-Key': key },
       });
     } catch {
@@ -298,6 +387,7 @@ export function report(r) {
     ['Students (distinct accounts)', r.students],
     ['Requests sent within the window', `${r.sentInWindow}/${r.students} (last sent at ${r.lastSendMs} ms)`],
     ['Submissions accepted (201, or 200 replay)', r.accepted],
+    ['Different code variants / distinct SHA-256 among accepted', `${r.codeVariants} / ${r.codeHashes}`],
     ['Responses by status', JSON.stringify(r.statuses)],
     ['Students who retried after 429 or 5xx', r.studentsRetried],
     ['Final judge result (verdict) received', `${r.judged}/${r.accepted}`],
@@ -343,7 +433,7 @@ export async function run(cfg) {
     for (let n = first; n < first + 4 && n <= cfg.students; n++) {
       const email = studentEmail(cfg.classId, n);
       batch.push(login(cfg, email, studentPassword(cfg.secret, email), until)
-        .then((token) => ({ number: n, token, retries: 0 })));
+        .then((token) => ({ number: n, token, retries: 0, code: sampleCode(n - 1) })));
     }
     students.push(...await Promise.all(batch));
   }
@@ -391,6 +481,8 @@ export async function run(cfg) {
   const latencies = judged.map((s) => s.completedAt - s.sentAt);
   const verdicts = {};
   for (const s of judged) bump(verdicts, s.verdict);
+  const codeVariants = new Set(accepted.map((s) => s.code)).size;
+  const codeHashes = new Set(accepted.map((s) => codeHash(s.code))).size;
   const lastVerdict = judged.length ? Math.max(...judged.map((s) => s.completedAt)) : null;
 
   const r = {
@@ -401,6 +493,8 @@ export async function run(cfg) {
     sentInWindow: sendOffsets.filter((t) => t < cfg.windowMs).length,
     lastSendMs: Math.round(Math.max(...sendOffsets)),
     accepted: accepted.length,
+    codeVariants,
+    codeHashes,
     statuses,
     studentsRetried: students.filter((s) => s.retries > 0).length,
     judged: judged.length,
@@ -430,6 +524,7 @@ export async function run(cfg) {
   if (r.duplicates !== 0 || r.studentsNotExactlyOne !== 0 || r.latestSubmissionMismatches !== 0) {
     failures.push('a student does not have exactly one new submission');
   }
+  if (r.codeHashes !== r.accepted) failures.push('two students sent the same code');
   if (r.checked !== r.accepted) failures.push('the checker did not finish every submission');
   r.failures = failures;
   r.passed = failures.length === 0;

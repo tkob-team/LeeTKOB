@@ -21,6 +21,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledIfEnvironmentVariable;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -592,6 +596,46 @@ class DockerSandboxTest {
             int main() {}
             """);
     assertThat(include.outcome()).isEqualTo(Outcome.OK);
+  }
+
+  @Test
+  void sandboxProxyServesTwoGradingSlotsAtTheSameTime() throws Exception {
+    var server = SandboxProxy.serve(sandboxImage, "concurrency-test", "127.0.0.1", 0);
+    var slots = Executors.newFixedThreadPool(2);
+    try {
+      var client =
+          new DockerSandbox(sandboxImage, "http://127.0.0.1:" + server.getAddress().getPort());
+      var together = new CyclicBarrier(2);
+      Callable<String> slot =
+          () -> {
+            together.await(10, TimeUnit.SECONDS);
+            var compiled =
+                client.compile(
+                    """
+                    #include <chrono>
+                    #include <iostream>
+                    #include <thread>
+                    int main() {
+                      int x;
+                      std::cin >> x;
+                      std::this_thread::sleep_for(std::chrono::milliseconds(300));
+                      std::cout << 2 * x;
+                    }
+                    """);
+            assertThat(compiled.outcome()).isEqualTo(Outcome.OK);
+            together.await(30, TimeUnit.SECONDS);
+            var ran = client.run(compiled.stdout(), "21", 1000, 64);
+            assertThat(ran.outcome()).isEqualTo(Outcome.OK);
+            return new String(ran.stdout(), StandardCharsets.UTF_8);
+          };
+      var first = slots.submit(slot);
+      var second = slots.submit(slot);
+      assertThat(first.get(90, TimeUnit.SECONDS)).isEqualTo("42");
+      assertThat(second.get(90, TimeUnit.SECONDS)).isEqualTo("42");
+    } finally {
+      slots.shutdownNow();
+      server.stop(0);
+    }
   }
 
   private static JudgeWorker workerWithQueue(InMemoryJudgeQueue queue, DockerSandbox sandbox)

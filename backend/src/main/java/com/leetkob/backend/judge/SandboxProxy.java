@@ -17,7 +17,14 @@ public final class SandboxProxy {
   private static final int MIB = 1024 * 1024;
   private static final Pattern RUN = Pattern.compile("/run/([0-9]{4})/([0-9]{2,3})");
   private static final Pattern ID = Pattern.compile("[a-f0-9]{64}");
-  private final Semaphore slots = new Semaphore(2);
+
+  /**
+   * Sandbox operations served at the same time; one more is answered 503. A judge worker runs at
+   * most this many jobs in parallel (JUDGE_CONCURRENCY).
+   */
+  static final int SLOTS = 2;
+
+  private final Semaphore slots = new Semaphore(SLOTS);
   private static final Pattern NAME = Pattern.compile("leetkob-judge-[a-f0-9-]{36}");
   private final DockerSandbox sandbox;
   private final String scope;
@@ -42,13 +49,24 @@ public final class SandboxProxy {
       proxy.removeOrphans();
       String bind = System.getenv().getOrDefault("JUDGE_SANDBOX_PROXY_BIND", "127.0.0.1");
       int port = Integer.parseInt(System.getenv().getOrDefault("JUDGE_SANDBOX_PROXY_PORT", "8091"));
-      var server = HttpServer.create(new InetSocketAddress(bind, port), 16);
-      server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
-      server.createContext("/", proxy::handle);
-      server.start();
+      proxy.serve(bind, port);
     } catch (IOException error) {
       throw new IllegalStateException("Could not start the sandbox proxy.", error);
     }
+  }
+
+  /** Starts a proxy on the given address without removing orphans; for tests on port 0. */
+  static HttpServer serve(String image, String scope, String bind, int port) throws IOException {
+    return new SandboxProxy(image, scope).serve(bind, port);
+  }
+
+  private HttpServer serve(String bind, int port) throws IOException {
+    var server = HttpServer.create(new InetSocketAddress(bind, port), 16);
+    // One virtual thread per request: SLOTS operations run at once, each in its own container.
+    server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+    server.createContext("/", this::handle);
+    server.start();
+    return server;
   }
 
   private void handle(HttpExchange exchange) throws IOException {

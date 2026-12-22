@@ -13,7 +13,14 @@
       ]
     },
     "frontend": {
-      "inputs": ["frontend/", "eval/dev/", "docs/design-system/", "deploy/security-headers.conf"]
+      "inputs": [
+        "frontend/",
+        "eval/dev/",
+        "docs/design-system/",
+        "deploy/security-headers.conf",
+        "load/run.mjs",
+        "load/run.test.mjs"
+      ]
     }
   },
   "jobs": {

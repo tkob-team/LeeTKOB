@@ -115,6 +115,10 @@ Docker CLI and permission to talk to its daemon. In a deployment, mount the Dock
 socket only in the judge worker service. Its sandbox containers receive neither the
 socket nor the service environment. `JUDGE_SANDBOX_IMAGE` can select a trusted image
 already available to that daemon.
+`JUDGE_CONCURRENCY` sets how many jobs one worker grades at the same time: 1 when unset,
+at most 2 (the sandbox proxy serves two operations at once); `deploy/docker-compose.yml`
+sets 2. Each slot claims its own job with `FOR UPDATE SKIP LOCKED`, and a job whose
+worker dies is claimed again when its 60-second lease expires.
 
 The `sandbox` job runs on PRs, `main`, and the `pa3` tag. Reproduce its sandbox
 checks (nine minimums, 11 tests) and the worker restart test after building the image.

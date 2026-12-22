@@ -47,5 +47,6 @@ format-check:
 typecheck:
 	$(call run_all,$(MVN) test-compile,$(UV) mypy --strict,$(NPM) typecheck)
 
+# The frontend leg also runs the load script's tests (load/run.test.mjs, Node only).
 test:
-	$(call run_all,$(MVN) test,$(UV) pytest,$(NPM) test)
+	$(call run_all,$(MVN) test,$(UV) pytest,$(NPM) test && node --test ../load/run.test.mjs)
