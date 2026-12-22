@@ -1,15 +1,20 @@
 // Unit tests for load/run.mjs: node --test load/
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { createHash, createHmac } from 'node:crypto';
+import { execFile, execFileSync } from 'node:child_process';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { createServer } from 'node:http';
+import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { performance } from 'node:perf_hooks';
+import { promisify } from 'node:util';
 import { test } from 'node:test';
 import {
   DISTINCT_VARIANTS, SAMPLE_CODE, codeHash, labBody, percentile, readConfig, report, retryAfterMs,
-  sampleCode, schedule, studentEmail, studentPassword,
+  run, sampleCode, schedule, studentEmail, studentPassword,
 } from './run.mjs';
+
+const execFileAsync = promisify(execFile);
 
 const env = {
   BASE_URL: 'https://leetkob.example.org',
@@ -148,17 +153,23 @@ test('variant 0 is the earlier sample, and no variant calls a library sort', () 
   assert.throws(() => sampleCode(-1), RangeError);
 });
 
-test('each variant compiles and passes the lab tests', { skip: !hasCompiler() }, () => {
+test('each variant compiles and passes the lab tests', { skip: !hasCompiler() }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'load-variants-'));
   try {
     const lab = labBody(new Date('2030-01-01T00:00:00Z'));
-    for (let i = 0; i < DISTINCT_VARIANTS; i++) {
-      const source = join(dir, `v${i}.cpp`);
-      const program = join(dir, `v${i}`);
-      writeFileSync(source, sampleCode(i));
-      execFileSync('g++', ['-std=c++17', '-O2', source, '-o', program]);
+    const indexes = Array.from({ length: DISTINCT_VARIANTS }, (_, i) => i);
+    // Compile in parallel, one g++ per CPU, so the 80 variants take seconds, not a minute.
+    const width = availableParallelism();
+    for (let first = 0; first < indexes.length; first += width) {
+      await Promise.all(indexes.slice(first, first + width).map(async (i) => {
+        const source = join(dir, `v${i}.cpp`);
+        writeFileSync(source, sampleCode(i));
+        await execFileAsync('g++', ['-std=c++17', '-O2', source, '-o', join(dir, `v${i}`)]);
+      }));
+    }
+    for (const i of indexes) {
       for (const t of lab.tests) {
-        const out = execFileSync(program, { input: t.input }).toString();
+        const out = execFileSync(join(dir, `v${i}`), { input: t.input }).toString();
         assert.equal(out.trim(), t.expectedOutput.trim(), `variant ${i}`);
       }
     }
@@ -175,3 +186,103 @@ function hasCompiler() {
     return false;
   }
 }
+
+// A fake public API for run(): 429 with Retry-After on some first sends, and one submission that
+// is stored before the server answers 5xx, so only the same Idempotency-Key can replay it.
+function fakeApi({ labId, rateLimited, storedThen5xx }) {
+  const byKey = new Map(); // Idempotency-Key -> receipt
+  const submissions = []; // { id, studentId, key }
+  const sends = new Map(); // studentId -> [{ key, at }]
+  const studentOf = (req) => (req.headers.authorization ?? '').replace('Bearer ', '');
+  const server = createServer((req, res) => {
+    const url = new URL(req.url, 'http://fake');
+    const send = (status, body, headers = {}) => {
+      res.writeHead(status, { 'Content-Type': 'application/json', ...headers });
+      res.end(body === undefined ? '' : JSON.stringify(body));
+    };
+    let raw = '';
+    req.on('data', (chunk) => { raw += chunk; });
+    req.on('end', () => {
+      const path = url.pathname;
+      if (req.method === 'POST' && path === '/api/auth/login') {
+        return send(200, { token: JSON.parse(raw).email });
+      }
+      if (path === `/api/labs/${labId}/model-usage`) {
+        return send(200, {
+          submissions: submissions.length, submissionsSentToModel: 0, modelCalls: 0,
+          modelCallCostUsd: 0, modelAttempts: 0, modelAttemptsWithoutPrice: 0, modelAttemptCostUsd: 0,
+        });
+      }
+      if (path === `/api/labs/${labId}/review-queue`) {
+        const items = submissions.map((s) => ({
+          submissionId: s.id, student: { id: s.studentId }, judgeStatus: 'completed',
+          reviewStatus: 'reviewed',
+        }));
+        return send(200, { items: url.searchParams.get('page') === '0' ? items : [], totalItems: items.length });
+      }
+      if (req.method === 'POST' && path === `/api/labs/${labId}/submissions`) {
+        const student = studentOf(req);
+        const key = req.headers['idempotency-key'];
+        const log = sends.get(student) ?? [];
+        log.push({ key, at: performance.now() });
+        sends.set(student, log);
+        if (byKey.has(key)) return send(200, byKey.get(key));
+        if (rateLimited.has(student) && log.length === 1) {
+          return send(429, { error: 'slow down' }, { 'Retry-After': '1' });
+        }
+        const receipt = { id: randomUUID(), studentId: student };
+        byKey.set(key, receipt);
+        submissions.push({ ...receipt, key });
+        if (storedThen5xx.has(student) && log.length === 1) return send(503, { error: 'lost' });
+        return send(201, receipt);
+      }
+      const status = path.match(new RegExp(`^/api/labs/${labId}/submissions/([^/]+)$`));
+      if (status) return send(200, { status: 'completed', verdict: 'AC' });
+      if (path === '/api/student/labs') {
+        const mine = submissions.filter((s) => s.studentId === studentOf(req)).at(-1);
+        return send(200, [{ id: labId, latestSubmissionId: mine?.id ?? null }]);
+      }
+      return send(404, { error: 'unknown' });
+    });
+  });
+  return { server, submissions, sends };
+}
+
+test('run(): 429 and a stored-then-5xx send are retried with the same key, one submission each', async () => {
+  const labId = '3f2b1c9e-8a7d-4e6f-9b0a-1c2d3e4f5a6b';
+  const classId = '11111111-2222-4333-8444-555555555555';
+  const email = (n) => studentEmail(classId, n);
+  const rateLimited = new Set([email(2), email(5)]);
+  const storedThen5xx = new Set([email(3)]);
+  const api = fakeApi({ labId, rateLimited, storedThen5xx });
+  await new Promise((resolve) => api.server.listen(0, '127.0.0.1', resolve));
+  try {
+    const r = await run({
+      api: new URL(`http://127.0.0.1:${api.server.address().port}/api/`),
+      labId, classId, secret: 's'.repeat(32), taEmail: 'ta@example.org', taPassword: 'x',
+      students: 6, windowMs: 600, deadlineMs: 30_000, pollMs: 50,
+    });
+
+    // Exactly one stored submission per student, and the report agrees.
+    const perStudent = Map.groupBy(api.submissions, (s) => s.studentId);
+    assert.equal(perStudent.size, 6);
+    for (const [student, rows] of perStudent) assert.equal(rows.length, 1, student);
+    assert.equal(r.passed, true, r.failures.join('; '));
+    assert.equal(r.accepted, 6);
+    assert.equal(r.duplicates, 0);
+    assert.equal(r.studentsNotExactlyOne, 0);
+    assert.equal(r.newSubmissions, 6);
+    assert.equal(r.studentsRetried, 3);
+    assert.deepEqual(r.statuses, { 201: 5, 429: 2, 503: 1, 200: 1 });
+
+    // Every send of a student carries the same key; each retry waited at least 1 s.
+    for (const [student, log] of api.sends) {
+      assert.equal(new Set(log.map((s) => s.key)).size, 1, student);
+      const retried = rateLimited.has(student) || storedThen5xx.has(student);
+      assert.equal(log.length, retried ? 2 : 1, student);
+      if (retried) assert.ok(log[1].at - log[0].at >= 1000, `${student} waited ${log[1].at - log[0].at} ms`);
+    }
+  } finally {
+    await new Promise((resolve) => api.server.close(resolve));
+  }
+});
