@@ -1,6 +1,8 @@
 package com.leetkob.backend.judge;
 
+import com.leetkob.backend.telemetry.SubmissionSpan;
 import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -43,16 +45,23 @@ class PostgresJudgeQueue implements JudgeQueue {
             from candidate c
             join submissions s on s.id = c.submission_id
             where j.submission_id = c.submission_id
-            returning j.submission_id, s.lab_id, s.code, j.lease_token
+            returning j.submission_id, s.lab_id, s.code, j.lease_token,
+                      j.enqueued_at, j.first_claimed_at
             """)
         .param("token", UUID.randomUUID())
         .param("millis", millis)
-        .query((row, number) ->
-            new Claim(
-                row.getObject("submission_id", UUID.class),
-                row.getObject("lab_id", UUID.class),
-                row.getString("code"),
-                row.getObject("lease_token", UUID.class)))
+        .query((row, number) -> {
+          UUID submission = row.getObject("submission_id", UUID.class);
+          SubmissionSpan.queueWait(
+              submission,
+              row.getObject("enqueued_at", OffsetDateTime.class).toInstant(),
+              row.getObject("first_claimed_at", OffsetDateTime.class).toInstant());
+          return new Claim(
+              submission,
+              row.getObject("lab_id", UUID.class),
+              row.getString("code"),
+              row.getObject("lease_token", UUID.class));
+        })
         .optional();
   }
 

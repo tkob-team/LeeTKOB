@@ -669,3 +669,33 @@ def test_the_verification_call_is_recorded_as_a_model_attempt_of_the_lab(
         (submission,),
     ).fetchall()
     assert rows == [(1, "answered"), (1, "answered")]  # the first call and the verification
+
+
+def test_pa5_dashboard_reports_throughput_oldest_job_unsure_and_daily_cap(
+    database: dict[str, object],
+    db: psycopg.Connection[tuple[object, ...]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    submission = seed(db)
+    db.execute("update check_jobs set enqueued_at = now() - interval '70 seconds'")
+    db.execute(
+        """insert into findings (submission_id, constraint_code, verdict, source)
+        values (%s, 'C1', 'unsure', 'guardrail'), (%s, 'C2', 'pass', 'model')""",
+        (submission, submission),
+    )
+    db.execute(
+        """insert into checker_model_attempts
+        (call_id, attempt, submission_id, model, outcome, latency_ms, estimated_cost_usd)
+        values (%s, 1, %s, 'test', 'answered', 1, 0.05)""",
+        (uuid.uuid4(), submission),
+    )
+    monkeypatch.setenv("CHECKER_DAILY_COST_CAP_USD", "0.5")
+    monitor = Monitor(database)
+    monitor.sample()
+    assert monitor.metrics is not None
+    assert monitor.metrics["submissions_per_minute"] == 1
+    oldest = monitor.metrics["check_oldest_unfinished_seconds"]
+    assert oldest is not None and oldest >= 70
+    assert monitor.metrics["findings_unsure_ratio_15m"] == 0.5
+    assert monitor.metrics["model_daily_spend_usd"] == 0.05
+    assert monitor.metrics["model_daily_cap_usd"] == 0.5
