@@ -1561,6 +1561,7 @@
 - **Rejected:** accepting a password from the client; echoing the name of an unknown field in the error, because a client could send a password there; closing the form while the request runs, because the password on its way would be lost.
 - **Limits:** no forced password change at the first sign-in (the rest of T148, still Pending), no password change or reset, no self-registration (T147), no CSV import (T149). If the response is lost, the account exists but its password cannot be recovered.
 - **Not covered:** nothing was run against the deployment.
+- **By hand:** <SV viết>
 
 ## 2026-12-22 - T164: PA#5 walkthrough result (A, Hiep)
 
@@ -1582,6 +1583,7 @@
   - A walkthrough item was added to section 6.
 
   `AGENTS.md`: a user flow's endpoint needs a UI caller and a whole-flow UI test, because a script call does not replace the UI walkthrough.
+- **Changed (after #143 and #145):** the statement that `backend/` did not change held only up to `350bdb8`. PR #143 added `classId` to `GET /student/labs` and PR #145 added `POST /admin/users`; `PA5.md` section 1 now lists both and confirms with the same diff that submission creation, the judge, the checker, migrations and Compose files did not change.
 - **Rejected:** writing that only the UI and documentation changed after `661d012`, because the diff also has Grafana provisioning, CI and `.gitignore` changes.
 - **Not covered:** no screenshot of step 1 or of the live status change in step 2 (the video covers them); the video link is still a TODO; nothing was run against the deployment by Claude Code.
 - **By hand:** <SV viết>
