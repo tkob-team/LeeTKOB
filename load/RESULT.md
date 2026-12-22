@@ -46,6 +46,13 @@ Only one submission reached the model because all 80 sent the same code, and the
 earlier model verdict for an identical SHA-256 of the code. PR #137 also makes each student send a
 different accepted variant (commit `dfe5c13`), so run 2 measures 80 separate model decisions.
 
+**Repeating a run on the same lab.** Since `dfe5c13` student `i` always sends variant `i - 1`, so
+every run sends the same 80 programs. A repeated run on a lab that already received them gets
+reused verdicts (same lab, constraint and SHA-256 of the code), and its model calls are close to 0.
+To measure the model again, create a new lab with `prepare` ([README.md](README.md), section 1).
+Run 1 sent a single program, so the first run with variants on lab `1e2314bf…` still reaches the
+model for the 79 variants it has not seen (variant 0 is the program of run 1).
+
 ## Run 2 (661d012)
 
 Commit `661d012` (`main` after PR #137, with `JUDGE_CONCURRENCY=2` and 80 code variants).
