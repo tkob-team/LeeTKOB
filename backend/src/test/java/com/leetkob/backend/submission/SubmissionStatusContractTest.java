@@ -211,6 +211,44 @@ class SubmissionStatusContractTest {
   }
 
   @Test
+  void labListNamesTheClassOfEachLab() throws Exception {
+    UUID member = UUID.randomUUID();
+    UUID firstClass = UUID.randomUUID();
+    UUID secondClass = UUID.randomUUID();
+    UUID oldest = UUID.randomUUID();
+    UUID middle = UUID.randomUUID();
+    UUID newest = UUID.randomUUID();
+    jdbc.sql("insert into users (id) values (?)").param(member).update();
+    jdbc.sql("insert into classes (id, name) values (?, 'First class'), (?, 'Second class')")
+        .params(firstClass, secondClass)
+        .update();
+    jdbc.sql("insert into class_members values (?, ?), (?, ?)")
+        .params(firstClass, member, secondClass, member)
+        .update();
+    jdbc.sql(
+            """
+            insert into labs (id, class_id, title, opens_at, due_at)
+            values (?, ?, 'Oldest', now() - interval '3 days', now() + interval '1 day'),
+                   (?, ?, 'Middle', now() - interval '2 days', now() + interval '1 day'),
+                   (?, ?, 'Newest', now() - interval '1 day', now() + interval '1 day')
+            """)
+        .params(oldest, firstClass, middle, secondClass, newest, firstClass)
+        .update();
+
+    mvc.perform(get("/student/labs").with(actor(member, "STUDENT")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(3))
+        .andExpect(jsonPath("$[0].id").value(newest.toString()))
+        .andExpect(jsonPath("$[0].classId").value(firstClass.toString()))
+        .andExpect(jsonPath("$[1].id").value(middle.toString()))
+        .andExpect(jsonPath("$[1].classId").value(secondClass.toString()))
+        .andExpect(jsonPath("$[2].id").value(oldest.toString()))
+        .andExpect(jsonPath("$[2].classId").value(firstClass.toString()))
+        .andExpect(content().string(not(containsString(lab.toString()))))
+        .andExpect(content().string(not(containsString(otherLab.toString()))));
+  }
+
+  @Test
   void streamReturnsTheInitialVerdictAndClosesWhenCompleted() throws Exception {
     finish(latest, "WA");
     var stream =
