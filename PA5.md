@@ -118,6 +118,12 @@ From [LeeTKOB-FAQ](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md):
   is breached on purpose by the load test. The queue was empty at 13:11, but the alert only
   resolved at 13:24, when the 80 submissions had left the 15-minute window and a new submission
   met the SLO (ratio 1 over 1 job).
+- It fired a second time during load run 3: Alert History shows Normal → Alerting at 14:15:10
+  (ratio 0.2) and Alerting → Normal (Missingseries) at 14:31:10. That second change came because no
+  submission was left in the window, not because the SLO was met again
+  ([alert history seen as Viewer](docs/pa5/t163-viewer-alert-history-1848.png)).
+- With no submission in the last 15 minutes Grafana shows the rule as "DatasourceNoData" (No data).
+  That is not an SLO breach. To see both firings, choose the range 2026-12-22 12:00–14:30 +07.
 
 ## 5. Load test
 
