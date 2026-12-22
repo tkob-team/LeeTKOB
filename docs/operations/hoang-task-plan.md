@@ -13,7 +13,7 @@ The workbook remains unchanged. Completion means merged into `main`, green CI an
 | 6 | T104 | After opening, constraints cannot be added or penalties increased; history and rechecking | Pending |
 | 7 | T110 | Deployed TA/student E2E through creation, submission, checking, review, Publish and appeal | Pending deployment |
 | 8 | T147 | Student registration, fixed STUDENT role, login-equivalent limits, invitation join | Pending |
-| 9 | T148 | Admin provisions TA with a temporary password shown once and mandatory first-login change | Pending |
+| 9 | T148 | Admin provisions TA with a temporary password shown once and mandatory first-login change | Partly done: `POST /admin/users` and its form create TA and student accounts with a password shown once ([contract](../contract/admin-users.md)), implemented by Hiep, pending merge. The mandatory first-login change is Pending |
 
 Review assignments, not implementation ownership: T159, T162, T163, T135,
 T166 and T156. Review artifacts when available; never self-approve a PR or
@@ -22,6 +22,7 @@ claim another person's implementation is complete without evidence.
 PA5 work takes priority. T132/T165 are scheduled after PA5 submission;
 T104/T110/T147/T148 are optional PA6 work according to the tracker.
 Hoang confirmed in chat on 2026-12-21 that PA5 has not been submitted.
+T148 is Hoang's task; on 2026-12-22 Hoang agreed that Hiep implements the small first part.
 
 Review order: [T106 PR #126](https://github.com/tkob-team/LeeTKOB/pull/126), then
 [T107 PR #127](https://github.com/tkob-team/LeeTKOB/pull/127). T106's hosted CI

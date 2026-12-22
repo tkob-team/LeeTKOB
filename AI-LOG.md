@@ -1549,3 +1549,14 @@
 - **Limit:** paging is done in the client. The API still returns the whole list, so this shortens the screens but not the responses or the queries.
 - **Not covered:** nothing was run against the deployment.
 - **By hand:** <SV viết>
+
+## 2026-12-22 - T148, first part: the admin creates accounts (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the endpoint rules, the page states, the limits and the test list).
+- **Task:** a small first part of T148: an administrator creates a TA or student account in the UI. T148 is Hoang's task; Hoang agreed on 2026-12-22 that Hiep does this part.
+- **Kept:** the database schema (no migration), login, the other `/admin/` endpoints and every existing test.
+- **Changed:** `POST /admin/users` (`docs/contract/admin-users.md` 1.0.0, `AdminUsersContractTest`) takes email, display name and role TA or STUDENT. The server generates a 144-bit password with `SecureRandom`, stores only its BCrypt hash and returns it once with `no-store`. An email taken in any letter case is 409 `email-already-exists`, also for simultaneous requests. The response record leaves the password out of `toString`, because Spring logs response bodies at debug level; a test at TRACE level checks the log. The admin page "Lớp học" has a "Tạo tài khoản" form that shows the email and password once with copy buttons and the next step (`CreateAccount.test.tsx`, including the flow from creating a TA to assigning them on the class page).
+- **Rejected:** accepting a password from the client; echoing the name of an unknown field in the error, because a client could send a password there; closing the form while the request runs, because the password on its way would be lost.
+- **Limits:** no forced password change at the first sign-in (the rest of T148, still Pending), no password change or reset, no self-registration (T147), no CSV import (T149). If the response is lost, the account exists but its password cannot be recovered.
+- **Not covered:** nothing was run against the deployment.
+- **By hand:** <SV viết>
