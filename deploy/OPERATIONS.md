@@ -48,9 +48,14 @@ It reconstructs each outgoing entry from bounded fields and drops messages, code
 and arbitrary metadata. Query Loki with `{job="leetkob"} | json | submission_id="<UUID>"`.
 The log history begins when the collector first starts.
 
-Create a separate grader account as Viewer through Grafana's user management. Record the
-login details in the private `ACCESS.md` and test with that account. Do not add credentials
-to Git. Deployment checks are listed in `docs/pa5/t160-grafana-local-check.md`.
+Create a separate grader account as Viewer through Grafana Cloud user management. Use an email
+address controlled by the team for grading. After the invitation is accepted, grant that user the
+fixed role `fixed:datasources:explorer` (Data sources > Explorer) to enable Explore without
+changing the basic Viewer role. Ensure the `LeeTKOB PA5` folder grants View and the intended
+Loki, Tempo and Prometheus data sources grant Query. Check the actual account can open Explore,
+search one submission ID in Loki, open its trace in Tempo and view the dashboard/alert history.
+Record its login instructions privately in `ACCESS.md`. The Viewer login check must be performed
+with the dedicated account. See [Grafana Explore permissions](https://grafana.com/docs/grafana-cloud/learn-and-build/visualizations/explore/get-started-with-explore/).
 
 ## PA5 dashboard, traces, and SLO (T161)
 
@@ -66,7 +71,8 @@ Import `deploy/grafana/pa5-dashboard.json` and select the stack's Prometheus dat
 The panels include requests/s and 5xx percentage, submissions per minute, both queue depths
 and oldest unfinished age, judge p95, model attempt count/latency/errors/timeouts,
 unsure share, UTC daily spending versus the daily cap, maximum per-lab spent/cap,
-and the SLO ratio/target. The cost series follow the checker's estimated spend including
+the SLO ratio/target and judge infrastructure failures in the last 15 minutes. The cost series
+follow the checker's estimated spend including
 its conservative unknown-cost estimate. Do not report costs as a provider invoice.
 
 Create the SLO alert under Alerts & IRM, or provision the JSON template in
@@ -95,6 +101,11 @@ python deploy/grafana/provision.py --url https://<stack>.grafana.net --token-fil
 ```
 
 If the stack contains multiple Prometheus data sources, pass the intended `--datasource-uid`.
-The script creates or updates only the dedicated `leetkob-pa5` folder and the two PA5 resources.
-It does not change contact points or notification policies or print the token. Revoke the
+The script creates or updates only the dedicated `leetkob-pa5` folder, dashboard and both PA5 rules.
+The infrastructure failure rule in `deploy/grafana/pa5-infra-alert.template.json` fires when
+`max(leetkob_judge_infrastructure_failures_15m{job="observability"})` exceeds zero.
+It evaluates production database-recorded failures, not CI sandbox test failures.
+The healthy evaluation and API configuration readback are recorded in
+[docs/pa5/t162-infrastructure-monitoring-api.json](../docs/pa5/t162-infrastructure-monitoring-api.json).
+The provisioner does not change contact points or notification policies or print the token. Revoke the
 short-lived token once the dashboard and alert are configured.

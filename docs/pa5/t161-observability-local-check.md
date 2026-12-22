@@ -95,3 +95,18 @@ actual VM trace and coordinated load-run dashboard screenshot for PA5.
 The dashboard was initially created but alert provisioning returned HTTP 403 before the folder
 permissions synchronized. Reading the folder permissions and retrying the same API operation
 succeeded. No changes were made to notification policies or contact points.
+
+## Deployment follow-up, 2026-12-22
+
+The [deployment telemetry API readback](t160-t161-deployment-telemetry-api.json) covers the
+submission identified by Lê Tấn Hiệp on build `661d012`. Grafana Cloud returned 12 structured
+Loki events and 16 Tempo spans. Two model attempts were recorded: a 1,136 ms `server_error`,
+and a successful 4,557 ms attempt with recorded estimated cost USD 0.000326. The trace includes
+request acceptance, queue wait, sandbox compile and two runs, saved verdict, hard rule, semantic
+review and persisted findings. These counts are API observations with only allowlisted metadata.
+T102's load-run dashboard capture and Viewer account acceptance are still required.
+
+T162 added the 13th dashboard panel and separate infrastructure-failure alert. The
+[Grafana configuration and healthy evaluation readback](t162-infrastructure-monitoring-api.json)
+verified the new alert with the production metric at zero. The existing turnaround SLO rule
+remains in place.
