@@ -39,17 +39,17 @@ Latency and drain times are accurate to about ±1 s (one poll interval).
 accepted within the window (80 × 201, no retry), but the verdicts came out one after another, so
 p95 (179 s) is close to the drain time (197 s).
 
-**What we changed because of it:** commit `4d6cc79` (PR #137) lets one worker grade two jobs at once
+**What we changed because of it:** commit [`4d6cc79`](https://github.com/tkob-team/LeeTKOB/commit/4d6cc79b3d294a94ae2b00d005a826613cb4c39a) ([PR #137](https://github.com/tkob-team/LeeTKOB/pull/137)) lets one worker grade two jobs at once
 (`JUDGE_CONCURRENCY=2` in the compose file; each slot claims its own job with
 `FOR UPDATE SKIP LOCKED`). Locally, with one slot as the control, the drain time fell from 192.6 s
 to 149.2 s and 142.0 s ([LOCAL-RESULT.md](LOCAL-RESULT.md)).
 
 Only one submission reached the model because all 80 sent the same code, and the checker reuses an
-earlier model verdict for an identical SHA-256 of the code. PR #137 also makes each student send a
-different accepted variant (commit `dfe5c13`), so a run on a lab that has not seen the variants
+earlier model verdict for an identical SHA-256 of the code. [PR #137](https://github.com/tkob-team/LeeTKOB/pull/137) also makes each student send a
+different accepted variant (commit [`dfe5c13`](https://github.com/tkob-team/LeeTKOB/commit/dfe5c130741af6bdf44ec12be16119a1aad2d58c)), so a run on a lab that has not seen the variants
 measures up to 80 separate model decisions.
 
-**Repeating a run on the same lab.** Since `dfe5c13` student `i` always sends variant `i - 1`, so
+**Repeating a run on the same lab.** Since [`dfe5c13`](https://github.com/tkob-team/LeeTKOB/commit/dfe5c130741af6bdf44ec12be16119a1aad2d58c) student `i` always sends variant `i - 1`, so
 every run sends the same 80 programs. A repeated run on a lab that already received them gets
 reused verdicts (same lab, constraint and SHA-256 of the code), and its model calls are close to 0.
 To measure the model again, create a new lab with `prepare` ([README.md](README.md), section 1).
@@ -58,7 +58,7 @@ model for the 79 variants it has not seen (variant 0 is the program of run 1).
 
 ## Run 2 (661d012)
 
-Commit `661d012` (`main` after PR #137: two grading slots and 80 code variants). Started
+Commit `661d012` (`main` after [PR #137](https://github.com/tkob-team/LeeTKOB/pull/137): two grading slots and 80 code variants). Started
 2026-12-22 13:09:08 +07 (UTC 2026-12-22T06:09:08.318Z), same lab as run 1
 (`1e2314bf-18a5-4ac0-823d-d17b304bf738`). Variant 0 is the program of run 1, so 79 submissions
 reached the model.
