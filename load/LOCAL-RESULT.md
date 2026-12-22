@@ -148,3 +148,55 @@ both runs: 160 submissions in the lab, 80 students, exactly 2 per student, 160 f
 Latency is dominated by the queue: one judge worker grades the 80 submissions one after another
 (about 1.9 s each), so p95 is close to the drain time. These are local results; the deployed run
 with the real model is still to be done.
+
+
+## Two grading slots and 80 code variants (T102 step 2, 22 Dec 2026)
+
+Commits `4d6cc79` (judge worker with `JUDGE_CONCURRENCY`) and `dfe5c13` (each student sends a
+different accepted variant), branch `feat/t102-judge-concurrency`. Same machine (WSL 2, Docker
+Desktop, 4 CPUs) and the same Compose project `leetkob-t102` as above, still **`MODEL_OFF=1`**, so
+the variants cannot change the model rows here; they matter on the deployment, where run 1 sent one
+submission to the model and reused its verdict for the other 79 (same SHA-256 of the code).
+
+Images rebuilt from `dfe5c13` with `LEETKOB_TAG=t102c` (`api`, `judge-worker`, `sandbox-proxy`,
+and `leetkob-load:t102c`); `web` was restarted so nginx resolved the new `api` container. Same lab
+`7cf8937e-9a50-46b9-a0bf-8f8d944f5efb` and the same 80 students; each run measures itself against
+its own baseline.
+
+```sh
+LEETKOB_TAG=t102c JUDGE_CONCURRENCY=1 docker compose --env-file <stack env> -p leetkob-t102 \
+  -f deploy/docker-compose.yml up -d api judge-worker sandbox-proxy    # control run
+LEETKOB_TAG=t102c JUDGE_CONCURRENCY=2 docker compose --env-file <stack env> -p leetkob-t102 \
+  -f deploy/docker-compose.yml up -d judge-worker                      # runs 1 and 2
+docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
+  --network leetkob-t102_default --env-file <stack env> \
+  -e BASE_URL=http://web -e LAB_ID -e LOAD_CLASS_ID -e TA_EMAIL=ta1@leetkob.test \
+  --entrypoint sh leetkob-load:t102c -c 'TA_PASSWORD="$SEED_TA_PASSWORD" exec node /app/run.mjs'
+```
+
+The worker log printed `event=judge_worker_started concurrency=1`, then `concurrency=2`.
+
+| Measure | Before (21 Dec, runs 1 / 2) | Control, 1 slot | 2 slots, run 1 | 2 slots, run 2 |
+| --- | --- | --- | --- | --- |
+| Start (ICT, 22 Dec unless noted) | 00:30:29 / 00:33 | 09:20:39 | 09:26:23 | 09:29:10 |
+| Code sent | 1 program for all 80 | 80 variants | 80 variants | 80 variants |
+| Different variants / distinct SHA-256 | 1 / 1 | 80 / 80 | 80 / 80 | 80 / 80 |
+| Accepted / verdicts | 80 / AC 80 | 80 / AC 80 | 80 / AC 80 | 80 / AC 80 |
+| Duplicates, students not +1, latest mismatches | 0, 0, 0 | 0, 0, 0 | 0, 0, 0 | 0, 0, 0 |
+| Submit → verdict p50 / p95 (s) | 73.1 / 136.6, 71.5 / 134.1 | 93.9 / 174.1 | 67.5 / 131.8 | 65.0 / 128.6 |
+| **Drain, first send → last verdict (s)** | **153.0 / 150.5** | **192.6** | **149.2** | **142.0** |
+| Drain incl. checker (s) | 153.1 / 150.5 | 195.8 | 152.4 | 145.5 |
+| Result | PASS / PASS | PASS | PASS | PASS |
+
+Database and worker log after the three runs (240 jobs enqueued after 02:20 UTC):
+
+- `grading_ms` per job: 1 slot mean 2018 ms (p50 2009, max 2945); 2 slots mean 3143 ms (p50 3150,
+  max 4243). All 240 jobs finished; `judge_infrastructure_failures` has 0 rows.
+- Worker log, 2-slot runs: 160 `judge_claimed` events for 160 different submissions (each claimed
+  once), 80 on thread `judge-1` and 80 on `judge-2`; 0 `judge_claim_lost`, 0 `judge_worker_retry`.
+
+Reading: the control run on the same day was slower than the runs of 21 Dec (192.6 s against about
+152 s with the same single slot), so the fair comparison is with the control: two slots cut the
+drain time by 23 % and 26 % (192.6 s → 149.2 s and 142.0 s), not by half. Each job took about 55 %
+longer when two ran at once: compile (`g++ -O2`) and container start-up share the 4 CPUs and one
+Docker daemon. The gain on the deployment depends on the VM's vCPUs and is not measured here.
