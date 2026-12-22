@@ -138,6 +138,17 @@ spread over "10 s" by the script, reached the server over 10.37 s and 10.76 s. R
 on a new lab with an 8 s window, so it arrived within 8.61 s. This was found by comparing the
 script's p95 with the server's. Compare runs with the server table above.
 
+## Dashboard during run 3
+
+Grafana dashboard "LeeTKOB PA5 operations", screenshots taken on 2026-12-22:
+
+- During the run, 14:17: [traffic and queues](../docs/pa5/t163-run3-dashboard-1417-traffic-queue.png),
+  [oldest job, judge p95, model attempts and latency](../docs/pa5/t163-run3-dashboard-1417-judge-model.png).
+- After the run, 14:22 (last 30 minutes): [traffic and queues](../docs/pa5/t163-run3-dashboard-1422-traffic-queue.png),
+  [oldest job, judge p95, model attempts and latency](../docs/pa5/t163-run3-dashboard-1422-judge-model.png),
+  [unsure ratio, spend, lab spend / cap, SLO](../docs/pa5/t163-run3-dashboard-1422-spend-slo.png),
+  [lab spend / cap, SLO, infrastructure failures](../docs/pa5/t163-run3-dashboard-1422-infra-failures.png).
+
 ## What saturated first (runs 2 and 3)
 
 1. **The judge.** p95 queue wait about 120 s while grading took about 3.7 s per submission: the

@@ -67,6 +67,9 @@ From [LeeTKOB-FAQ](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md):
   trace `33e0c10878b6479e95392f8d8ceb2ab1` in Tempo has 16 spans across api, judge-worker and
   checker-worker. It has two model attempts: the first ended with `server_error`, the second was
   `answered` and cost USD 0.000326.
+  Screenshots: [Loki query](docs/pa5/t163-logs-33e0c108-query.png),
+  [log events](docs/pa5/t163-logs-33e0c108-events.png), [trace and spans](docs/pa5/t163-trace-33e0c108-spans.png),
+  [the answered model attempt span](docs/pa5/t163-trace-33e0c108-model-attempt.png).
 
 ## 4. SLO and alert
 
@@ -87,6 +90,9 @@ From [LeeTKOB-FAQ](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md):
   | `judge_turnaround_slo` log event (Loki) | 13:09:59 (ratio 0.2, 80 jobs) | 13:24:30 (ratio 1) |
   | Grafana Alert History | 13:11:10 Normal → Alerting | 13:25:10 Alerting → Normal |
 
+  Screenshots: [Loki query](docs/pa5/t163-slo-alert-log-query-1328.png),
+  [both log events](docs/pa5/t163-slo-alert-log-events-1328.png),
+  [Alert History](docs/pa5/t163-slo-alert-history-1331.png) (also shows the 04:19 / 04:20 local drill).
   80 submissions in 10 s with about 120 s of queue wait cannot meet 95% within 30 s, so the SLO
   is breached on purpose by the load test; it recovered once the queue drained.
 
@@ -117,6 +123,12 @@ written by hand: the numbers are copied from the report, with the analysis.
 Results (run 3 is official: 80/80 accepted and judged, 0 failed, 0 duplicates, server-measured
 p95 123.0 s and drain 137.2 s, 80 submissions sent to the model for USD 0.026079), the bottleneck
 and what changed because of it: [load/RESULT.md](load/RESULT.md).
+Dashboard during run 3: [14:17](docs/pa5/t163-run3-dashboard-1417-traffic-queue.png),
+[14:17, judge and model](docs/pa5/t163-run3-dashboard-1417-judge-model.png); after it, 14:22:
+[traffic](docs/pa5/t163-run3-dashboard-1422-traffic-queue.png),
+[judge and model](docs/pa5/t163-run3-dashboard-1422-judge-model.png),
+[spend and SLO](docs/pa5/t163-run3-dashboard-1422-spend-slo.png),
+[infrastructure failures](docs/pa5/t163-run3-dashboard-1422-infra-failures.png).
 Local runs: [load/LOCAL-RESULT.md](load/LOCAL-RESULT.md).
 
 ## 6. Post-mortem and video
