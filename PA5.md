@@ -12,7 +12,8 @@ Accounts for the site and for Grafana: see `ACCESS.md` in the zip (not in Git).
   2026-12-22 12:40 +07 it returned `661d012cd65ed1a12c75e563a7232e099e9c60f9` (`main` after PR #137,
   with #134 to #137). The submitted version is the tag `pa5`: `/api/version` must return the same
   SHA as `git rev-parse 'pa5^{commit}'`. On 2026-12-22 17:09 +07 the deployment ran `dc6290e`
-  (`main` after PR #145).
+  (`main` after PR #145). On 2026-12-22 19:16 +07 the deployment ran `b408d8e` (`main` after
+  PR #146).
 - The load test ([section 5](#5-load-test)) ran on `661d012`. What changed since then
   (`git diff --stat 661d012..origin/main`):
   - `frontend/`: the TA review page requests the review sample (PR #141), appeal views, lab list
@@ -21,6 +22,9 @@ Accounts for the site and for Grafana: see `ACCESS.md` in the zip (not in Git).
   - `backend/`: `GET /student/labs` returns `classId` for each lab (one more column in the student
     lab list query of `SubmissionRepository`), and the new `POST /admin/users`
     (`AdminUserController`, `AdminUserService`, problem type `email-already-exists`) with its tests.
+  - Appeal records carry `reviewerName`, the display name of the TA who resolved the appeal (null
+    while pending), shown on the TA appeal page ([PR #146](https://github.com/tkob-team/LeeTKOB/pull/146),
+    [contract](docs/contract/appeals.md) 1.1.0; one left join in `AppealRepository`, no migration).
   - Not changed, checked with the same diff: submission creation, the judge (`backend/.../judge`),
     the checker (`checker/`), database migrations and Compose files. The rest is the Grafana
     provisioning files in `deploy/grafana/`, the CI Maven cache action, `.gitignore` and
@@ -71,10 +75,18 @@ From [LeeTKOB-FAQ](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md):
   ID). Spans: request acceptance, queue wait, judge grading, sandbox compile/run, verdict
   persistence, checker constraint, hard rule, semantic analysis, model attempt (with cost), finding
   persistence ([deploy/OPERATIONS.md](deploy/OPERATIONS.md), T161).
-- Evidence so far: [docs/pa5/t161-observability-local-check.md](docs/pa5/t161-observability-local-check.md)
+- Evidence: [docs/pa5/t161-observability-local-check.md](docs/pa5/t161-observability-local-check.md)
   (12 dashboard panels read back, a controlled alert drill that fired and recovered in Grafana Cloud
   on 2026-12-22 04:19:10 and 04:20:10 +07, a synthetic 12-span trace) and
   [docs/pa5/t161-grafana-api-evidence.json](docs/pa5/t161-grafana-api-evidence.json).
+- Viewer account, checked by Hiep on 2026-12-22 18:46–18:49 +07 in a private browser window: sign-in
+  without a code, role Viewer. The dashboard shows data, Loki returns 12 lines for
+  `33e0c108-78b6-479e-9539-2f8d8ceb2ab1`, Tempo shows its trace with 16 spans across 3 services, and
+  the SLO alert history is readable. Screenshots: [dashboard](docs/pa5/t163-viewer-dashboard-1846.png),
+  [trace](docs/pa5/t163-viewer-trace-33e0c108-1847.png),
+  [alert history](docs/pa5/t163-viewer-alert-history-1848.png),
+  [logs](docs/pa5/t163-viewer-logs-33e0c108-1848.png). Loki and Tempo search the last hours by
+  default: pick a range that contains 2026-12-22 12:24 +07.
 - A real submission on the deployment, `33e0c108-78b6-479e-9539-2f8d8ceb2ab1` (2026-12-22, about
   12:24 +07): the Loki query returns 12 log events (API, judge worker, checker worker), and the
   trace `33e0c10878b6479e95392f8d8ceb2ab1` in Tempo has 16 spans across api, judge-worker and
@@ -110,6 +122,12 @@ From [LeeTKOB-FAQ](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md):
   is breached on purpose by the load test. The queue was empty at 13:11, but the alert only
   resolved at 13:24, when the 80 submissions had left the 15-minute window and a new submission
   met the SLO (ratio 1 over 1 job).
+- It fired a second time during load run 3: Alert History shows Normal → Alerting at 14:15:10
+  (ratio 0.2) and Alerting → Normal (Missingseries) at 14:31:10. That second change came because no
+  submission was left in the window, not because the SLO was met again
+  ([alert history seen as Viewer](docs/pa5/t163-viewer-alert-history-1848.png)).
+- With no submission in the last 15 minutes Grafana shows the rule as "DatasourceNoData" (No data).
+  That is not an SLO breach. To see both firings, choose the range 2026-12-22 12:00–14:35 +07.
 
 ## 5. Load test
 
@@ -117,7 +135,8 @@ From [LeeTKOB-FAQ](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md):
 including how the class, the 80 accounts and the lab are prepared: [load/README.md](load/README.md).
 The lab and class below are the ones of run 3, the official run. `TA_EMAIL`, `TA_PASSWORD` and
 `LOAD_SEED_SECRET`: see ACCESS.md in the zip. `LOAD_WINDOW_SECONDS=9` leaves a margin under the
-10 s of the rubric (see the clock note in [load/RESULT.md](load/RESULT.md)). Secrets are typed without echo and passed by name only:
+10 s of the rubric (see the clock note in [load/RESULT.md](load/RESULT.md)). Secrets are typed without echo and passed by name only.
+Run the block line by line: each `read -rs` waits for a secret.
 
 ```sh
 docker build -t leetkob-load load
@@ -152,9 +171,33 @@ Local runs: [load/LOCAL-RESULT.md](load/LOCAL-RESULT.md).
   [docs/pa5/t164-walkthrough-handoff.md, Result](docs/pa5/t164-walkthrough-handoff.md#result).
   It found that the TA page never requested the review sample; fixed in PR #141 and checked
   again through the UI only on `350bdb8`.
+- Steps 2 and 6 expect a refused appeal, and the UI has no appeal form in those cases (before
+  publication, and on another student's submission). To check them yourself, sign in as the student
+  with `POST /api/auth/login` ([contract](docs/contract/post-auth-login.md)), then send
+  `POST /api/labs/<lab>/submissions/<submission>/appeals/C1` with `{"reason":"..."}`
+  ([contract](docs/contract/appeals.md)). Accounts: see ACCESS.md in the zip. Needs `curl` and `jq`;
+  the password is read without echo and the token is never printed. Run the block line by line:
+  `read -rs` waits for the password.
+
+  ```sh
+  BASE=https://tkob-leetkob.duckdns.org/api
+  EMAIL=<student email, see ACCESS.md in the zip>
+  LAB=<lab UUID>  SUB=<submission UUID>
+  read -rs PASSWORD
+  TOKEN=$(jq -n --arg e "$EMAIL" --arg p "$PASSWORD" '{email: $e, password: $p}' |
+    curl -s "$BASE/auth/login" -H 'Content-Type: application/json' --data @- | jq -r .token)
+  unset PASSWORD
+  curl -s -w '\n%{http_code}\n' -X POST "$BASE/labs/$LAB/submissions/$SUB/appeals/C1" \
+    -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+    --data '{"reason":"Check from the PA5 walkthrough"}'
+  unset TOKEN
+  ```
+
+  Expected: step 2 (the student's own submission, lab not yet published) is 409
+  `lab-not-published`; step 6 (student 1 with student 2's submission) is 404 `submission-not-found`.
 
 - Post-mortem: [docs/postmortem/2026-12-09-sandbox-exit-137.md](docs/postmortem/2026-12-09-sandbox-exit-137.md).
-- Video: TODO(T163): link.
+- Video of the six steps: recorded after the tag `pa5`; its link is added here on `main`.
 
 ## 7. Feedback addressed
 

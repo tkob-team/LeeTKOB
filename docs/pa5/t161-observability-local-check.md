@@ -55,6 +55,11 @@ pending this operator check. The real Cloud dashboard and local controlled alert
 > in [PA5.md](../../PA5.md), sections 3 and 4, and [load/RESULT.md](../../load/RESULT.md). The Viewer
 > login is still pending.
 
+> Note (2026-12-22, 18:46–18:49 +07): the Viewer login was checked: a private browser window, sign-in
+> without a code, role Viewer; the dashboard shows data, Loki returns 12 lines for `33e0c108-…`,
+> Tempo shows the 16-span trace across 3 services, and the SLO alert history is readable. See
+> [PA5.md](../../PA5.md), section 3.
+
 ### Distributed trace exporter proof (2026-12-22 04:12:20 ICT)
 
 A temporary Java harness used the compiled `SubmissionSpan` implementation for six spans:
@@ -109,6 +114,11 @@ and a successful 4,557 ms attempt with recorded estimated cost USD 0.000326. The
 request acceptance, queue wait, sandbox compile and two runs, saved verdict, hard rule, semantic
 review and persisted findings. These counts are API observations with only allowlisted metadata.
 T102's load-run dashboard capture and Viewer account acceptance are still required.
+
+> Note (2026-12-22, 18:46–18:49 +07): the Viewer login was checked: a private browser window, sign-in
+> without a code, role Viewer; the dashboard shows data, Loki returns 12 lines for `33e0c108-…`,
+> Tempo shows the 16-span trace across 3 services, and the SLO alert history is readable. See
+> [PA5.md](../../PA5.md), section 3.
 
 T162 added the 13th dashboard panel and separate infrastructure-failure alert. The
 [Grafana configuration and healthy evaluation readback](t162-infrastructure-monitoring-api.json)
