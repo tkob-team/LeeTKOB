@@ -27,9 +27,11 @@ import {
 } from '../lab-authoring/lab-api';
 import { inviteCodeError } from './invite-code';
 
-/** GET /student/labs (get-student-judge-status.md 1.3.0). */
+/** GET /student/labs (get-student-judge-status.md 1.6.0). */
 interface StudentLab {
   id: string;
+  /** Absent before 1.6.0 (old backend during a deploy). */
+  classId?: string;
   title: string | null;
   latestSubmissionId: string | null;
   /** Absent from a 1.0.0 response (old backend during a deploy). */
@@ -159,9 +161,104 @@ function JoinClassForm({ onJoined }: { onJoined: () => void }) {
   );
 }
 
-/** The labs of the student's classes as a table: name (links to the statement), deadline, status. */
+/** Labs as a table: name (links to the statement), deadline, status. */
+function LabTable({ labs, label, now }: { labs: StudentLab[]; label: string; now: number }) {
+  return (
+    <div className="lk-table-wrap">
+      <table className="lk-table" aria-label={label}>
+        <thead>
+          <tr>
+            <th scope="col">Lab</th>
+            <th scope="col">Hạn nộp</th>
+            <th scope="col">Trạng thái</th>
+          </tr>
+        </thead>
+        <tbody>
+          {labs.map((lab) => (
+            <tr key={lab.id}>
+              <td className="lk-wrap">
+                <Link to={`/student/labs/${encodeURIComponent(lab.id)}`}>
+                  {labTitle(lab.title)}
+                </Link>
+              </td>
+              <td>{lab.dueAt ? formatDateTime(lab.dueAt) : '—'}</td>
+              <td>
+                <LabStatus lab={lab} now={now} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The labs, and the classes to group them by; `classes` is null when they cannot be read. */
+interface LabList {
+  labs: StudentLab[];
+  classes: Classroom[] | null;
+}
+
+function isClassroom(value: unknown): value is Classroom {
+  if (typeof value !== 'object' || value === null) return false;
+  const { id, name } = value as Partial<Record<keyof Classroom, unknown>>;
+  return typeof id === 'string' && typeof name === 'string';
+}
+
+/** The labs matter most: a failed or unreadable GET /classes never hides them. */
+async function loadLabList(signal: AbortSignal): Promise<LabList> {
+  const labs = await api.request<StudentLab[]>('/student/labs', { signal });
+  // Labs from a backend before 1.6.0 name no class, so there is nothing to group them by.
+  if (labs.length > 0 && labs.every((lab) => !lab.classId)) return { labs, classes: null };
+  try {
+    const classes = await api.request<unknown>('/classes', { signal });
+    return { labs, classes: Array.isArray(classes) && classes.every(isClassroom) ? classes : null };
+  } catch {
+    return { labs, classes: null };
+  }
+}
+
+/** One section per class, then the labs that match no known class in one flat table. */
+function LabsByClass({ list, now }: { list: LabList; now: number }) {
+  const { labs } = list;
+  const classes = list.classes ?? [];
+  const known = new Set(classes.map((classroom) => classroom.id));
+  const unmatched = labs.filter((lab) => !lab.classId || !known.has(lab.classId));
+  if (classes.length === 0 && labs.length === 0) {
+    return (
+      <p className="lk-page__note">
+        {list.classes
+          ? 'Bạn chưa vào lớp nào. Nhập mã mời để vào lớp.'
+          : 'Lớp của bạn chưa có lab nào.'}
+      </p>
+    );
+  }
+  return (
+    <>
+      {classes.map((classroom) => {
+        const own = labs.filter((lab) => lab.classId === classroom.id);
+        const titleId = `class-${classroom.id}-title`;
+        return (
+          <section key={classroom.id} className="lk-section__head" aria-labelledby={titleId}>
+            <h2 id={titleId} className="lk-panel__title">
+              {classroom.name}
+            </h2>
+            {own.length > 0 ? (
+              <LabTable labs={own} label={`Danh sách lab của lớp ${classroom.name}`} now={now} />
+            ) : (
+              <p className="lk-page__note">Lớp này chưa có lab nào.</p>
+            )}
+          </section>
+        );
+      })}
+      {unmatched.length > 0 ? <LabTable labs={unmatched} label="Danh sách lab" now={now} /> : null}
+    </>
+  );
+}
+
+/** The student's labs grouped by class, and the form to join a class. */
 export function StudentLabsPage() {
-  const [labs, setLabs] = useState<StudentLab[]>();
+  const [list, setList] = useState<LabList>();
   const [problem, setProblem] = useState<ProblemDetails>();
   const [now] = useState(() => Date.now());
   const [reload, setReload] = useState(0);
@@ -169,10 +266,9 @@ export function StudentLabsPage() {
 
   useEffect(() => {
     const abort = new AbortController();
-    api
-      .request<StudentLab[]>('/student/labs', { signal: abort.signal })
-      .then((list) => {
-        if (!abort.signal.aborted) setLabs(list);
+    loadLabList(abort.signal)
+      .then((loaded) => {
+        if (!abort.signal.aborted) setList(loaded);
       })
       .catch((cause: unknown) => {
         if (!abort.signal.aborted) setProblem(requestProblem(cause));
@@ -182,48 +278,29 @@ export function StudentLabsPage() {
     };
   }, [reload]);
 
+  const content = (
+    <>
+      {list ? <LabsByClass list={list} now={now} /> : null}
+      {problem ? <ProblemAlert problem={problem} /> : null}
+      {!list && !problem ? <p className="lk-page__note">Đang tải danh sách lab…</p> : null}
+    </>
+  );
+  // The form comes first only for a student with nothing to list. It keeps its place among the
+  // children and the content moves around it, so a code being typed keeps its text and focus.
+  const formFirst = list ? !list.classes?.length && list.labs.length === 0 : problem !== undefined;
   return (
     <section className="lk-section" aria-labelledby="student-labs-title">
       <h1 id="student-labs-title" className="lk-page__title">
         Đề bài
       </h1>
+      {formFirst ? null : content}
       <JoinClassForm
         onJoined={() => {
           setProblem(undefined);
           setReload((n) => n + 1);
         }}
       />
-      {labs?.length === 0 ? <p className="lk-page__note">Lớp của bạn chưa có lab nào.</p> : null}
-      {problem ? <ProblemAlert problem={problem} /> : null}
-      {!labs && !problem ? <p className="lk-page__note">Đang tải danh sách lab…</p> : null}
-      {labs?.length ? (
-        <div className="lk-table-wrap">
-          <table className="lk-table" aria-label="Danh sách lab">
-            <thead>
-              <tr>
-                <th scope="col">Lab</th>
-                <th scope="col">Hạn nộp</th>
-                <th scope="col">Trạng thái</th>
-              </tr>
-            </thead>
-            <tbody>
-              {labs.map((lab) => (
-                <tr key={lab.id}>
-                  <td className="lk-wrap">
-                    <Link to={`/student/labs/${encodeURIComponent(lab.id)}`}>
-                      {labTitle(lab.title)}
-                    </Link>
-                  </td>
-                  <td>{lab.dueAt ? formatDateTime(lab.dueAt) : '—'}</td>
-                  <td>
-                    <LabStatus lab={lab} now={now} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
+      {formFirst ? content : null}
     </section>
   );
 }

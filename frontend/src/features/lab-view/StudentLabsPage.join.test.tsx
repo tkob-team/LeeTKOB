@@ -57,7 +57,9 @@ describe('joining a class with an invite code', () => {
       return Promise.resolve(joined ? [lab] : []);
     });
     renderPage();
-    expect(await screen.findByText('Lớp của bạn chưa có lab nào.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Bạn chưa vào lớp nào. Nhập mã mời để vào lớp.'),
+    ).toBeInTheDocument();
 
     await join(`  ${code}  `);
     expect(await screen.findByText('Đã vào lớp Web nâng cao.')).toBeInTheDocument();
