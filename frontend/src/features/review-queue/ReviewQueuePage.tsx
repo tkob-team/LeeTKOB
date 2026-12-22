@@ -1,4 +1,12 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type SubmitEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type SubmitEvent,
+} from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../../api/client';
 import { problemFrom } from '../../api/problem-message';
@@ -55,6 +63,15 @@ const PROBLEM_TEXT: Partial<Record<string, Pick<ProblemDetails, 'title' | 'detai
     detail: 'Lab không tồn tại hoặc bạn không phải TA của lớp có lab này.',
   },
 };
+
+/**
+ * State of POST /labs/{labId}/review-sample (docs/contract/human-gate.md, section 1):
+ * `waiting` is 409 review-not-ready (asked again at the next refresh), `failed` a network or
+ * server error (asked again only through "Thử lại"), `stopped` any other error (never again).
+ */
+type SampleState = 'idle' | 'sampling' | 'waiting' | 'failed' | 'stopped' | 'done';
+
+const REVIEW_NOT_READY = 'urn:leetkob:problem:review-not-ready';
 
 function requestProblem(cause: unknown): ProblemDetails {
   const problem = problemFrom(cause);
@@ -142,6 +159,8 @@ function LabReviewQueue({ labId }: { labId: string }) {
   const token = session?.token;
   const [page, setPage] = useState(0);
   const [queue, setQueue] = useState<QueueResponse>();
+  /** Counts successful queue reads, so an identical response still counts as a refresh. */
+  const [queueReads, setQueueReads] = useState(0);
   const [problem, setProblem] = useState<ProblemDetails>();
   const [selectedId, setSelectedId] = useState<string>();
   const [refreshVersion, setRefreshVersion] = useState(0);
@@ -153,6 +172,10 @@ function LabReviewQueue({ labId }: { labId: string }) {
   const openerRef = useRef<HTMLElement | null>(null);
   const restoreFocusRef = useRef(false);
   const openFirstPendingAfterRefreshRef = useRef(false);
+  const [sampleState, setSampleState] = useState<SampleState>('idle');
+  const [sampleProblem, setSampleProblem] = useState<ProblemDetails>();
+  const sampleStateRef = useRef<SampleState>('idle');
+  const sampleAbortRef = useRef<AbortController | null>(null);
   const context = useQueueContext(labId);
   const lab = context?.lab;
   const classroom = context?.classroom;
@@ -168,6 +191,7 @@ function LabReviewQueue({ labId }: { labId: string }) {
         const next = await api.request<QueueResponse>(path, { signal: abort.signal });
         if (abort.signal.aborted) return;
         setQueue(next);
+        setQueueReads((reads) => reads + 1);
         if (openFirstPendingAfterRefreshRef.current) {
           openFirstPendingAfterRefreshRef.current = false;
           setSelectedId(toRows(next.items).find(isRowPendingReview)?.id);
@@ -189,6 +213,61 @@ function LabReviewQueue({ labId }: { labId: string }) {
     };
   }, [labId, page, refreshVersion, token]);
 
+  const changeSampleState = useCallback((next: SampleState) => {
+    sampleStateRef.current = next;
+    setSampleState(next);
+  }, []);
+
+  /** One request at a time; the page's unmount (also a change of lab) aborts it. */
+  const requestSample = useCallback(async () => {
+    if (sampleAbortRef.current) return;
+    const abort = new AbortController();
+    sampleAbortRef.current = abort;
+    changeSampleState('sampling');
+    setSampleProblem(undefined);
+    try {
+      await api.request<unknown>(`/labs/${encodeURIComponent(labId)}/review-sample`, {
+        method: 'POST',
+        signal: abort.signal,
+      });
+      if (abort.signal.aborted) return;
+      changeSampleState('done');
+      setRefreshVersion((version) => version + 1);
+    } catch (cause) {
+      if (abort.signal.aborted) return;
+      const failure = requestProblem(cause);
+      if (failure.status === 409 && failure.type === REVIEW_NOT_READY) {
+        changeSampleState('waiting');
+      } else {
+        changeSampleState(failure.status === 0 || failure.status >= 500 ? 'failed' : 'stopped');
+        setSampleProblem(failure);
+      }
+    } finally {
+      if (sampleAbortRef.current === abort) sampleAbortRef.current = null;
+    }
+  }, [labId, changeSampleState]);
+
+  useEffect(
+    () => () => {
+      sampleAbortRef.current?.abort();
+    },
+    [],
+  );
+
+  const needsSample =
+    session?.role === 'ta' &&
+    queue?.provisional === false &&
+    queue.reviewSampled === false &&
+    !queue.publishedAt;
+
+  // Every queue response while sampling is needed is a chance to sample: the first one, and each
+  // automatic refresh after 409 review-not-ready.
+  useEffect(() => {
+    if (!needsSample) return;
+    const state = sampleStateRef.current;
+    if (state === 'idle' || state === 'waiting') void requestSample();
+  }, [needsSample, queueReads, requestSample]);
+
   useLayoutEffect(() => {
     if (!selectedId && restoreFocusRef.current) {
       restoreFocusRef.current = false;
@@ -200,7 +279,14 @@ function LabReviewQueue({ labId }: { labId: string }) {
     }
   }, [selectedId]);
 
-  const stopped = problem !== undefined && problem.status >= 400 && problem.status < 500;
+  const shownProblem = problem ?? (sampleState === 'stopped' ? sampleProblem : undefined);
+  const stopped =
+    shownProblem !== undefined && shownProblem.status >= 400 && shownProblem.status < 500;
+  const notSampled =
+    queue !== undefined &&
+    !queue.provisional &&
+    queue.reviewSampled === false &&
+    !queue.publishedAt;
   const items = queue?.items ?? [];
   const effectiveFilter: FilterMode =
     filterChoice ?? (queue?.reviewSampled === true ? 'pending' : 'all');
@@ -312,9 +398,16 @@ function LabReviewQueue({ labId }: { labId: string }) {
 
       {queue && !stopped ? (
         <div className="lk-panel lk-row" role="region" aria-label="Trạng thái duyệt và công bố">
-          <span>
-            {pendingCount > 0 ? `${String(pendingCount)} mục chưa duyệt` : '0 mục chưa duyệt'}
-          </span>
+          {notSampled ? (
+            <SampleStatus
+              state={needsSample ? sampleState : 'stopped'}
+              onRetry={() => void requestSample()}
+            />
+          ) : (
+            <span>
+              {pendingCount > 0 ? `${String(pendingCount)} mục chưa duyệt` : '0 mục chưa duyệt'}
+            </span>
+          )}
           <div role="group" aria-label="Bộ lọc hàng chờ" className="lk-row">
             <Button
               variant="secondary"
@@ -361,7 +454,7 @@ function LabReviewQueue({ labId }: { labId: string }) {
         </div>
       ) : null}
 
-      {problem ? <ProblemAlert problem={problem} /> : null}
+      {shownProblem ? <ProblemAlert problem={shownProblem} /> : null}
       {stopped ? (
         <p>
           <Link className="lk-btn lk-btn--secondary" to="/ta/classes">
@@ -369,7 +462,7 @@ function LabReviewQueue({ labId }: { labId: string }) {
           </Link>
         </p>
       ) : null}
-      {!queue && !problem ? <p className="lk-page__note">Đang tải hàng chờ…</p> : null}
+      {!queue && !shownProblem ? <p className="lk-page__note">Đang tải hàng chờ…</p> : null}
 
       {queue && queue.items.length === 0 ? (
         <EmptyState title="Chưa có bài được tính">Chưa sinh viên nào nộp bài trước hạn.</EmptyState>
@@ -471,6 +564,25 @@ function LabReviewQueue({ labId }: { labId: string }) {
       />
     </section>
   );
+}
+
+/** What the TA sees instead of a pending count while the random pass sample is not taken. */
+function SampleStatus({ state, onRetry }: { state: SampleState; onRetry: () => void }) {
+  if (state === 'waiting') {
+    return <span role="status">Đang chờ chấm và soát xong mọi bài trước khi lấy mẫu</span>;
+  }
+  if (state === 'failed') {
+    return (
+      <span className="lk-row" role="status">
+        <span>Không lấy mẫu được do lỗi kết nối hoặc máy chủ.</span>
+        <Button variant="secondary" onClick={onRetry}>
+          Thử lại
+        </Button>
+      </span>
+    );
+  }
+  if (state === 'stopped') return <span>Chưa có mẫu ngẫu nhiên để duyệt</span>;
+  return <span role="status">Đang chọn ngẫu nhiên 10% mục pass để duyệt…</span>;
 }
 
 /** One submission: anonymous student, counted or not-counted badge, time with seconds, test

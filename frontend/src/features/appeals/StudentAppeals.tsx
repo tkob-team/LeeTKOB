@@ -2,7 +2,13 @@ import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { api } from '../../api/client';
 import { problemFrom } from '../../api/problem-message';
 import type { ProblemDetails } from '../../api/problem';
-import { Button, EvidenceBlock, FormField, ProblemAlert } from '../../components/ui';
+import {
+  Button,
+  EvidenceBlock,
+  FormField,
+  MarkdownInline,
+  ProblemAlert,
+} from '../../components/ui';
 import { formatDateTime } from '../lab-authoring/lab-api';
 import type { PublishedDeduction, VerdictReport } from '../submit-judge/verdict-events';
 import { APPEAL_STATUS, type Appeal } from './appeals';
@@ -185,7 +191,7 @@ function AppealForm({
   return (
     <form className="lk-panel lk-stack" onSubmit={(event) => void submit(event)}>
       <h4>
-        {deduction.code} (−{deduction.deduction}): {deduction.text}
+        {deduction.code} (−{deduction.deduction}): <MarkdownInline>{deduction.text}</MarkdownInline>
       </h4>
       <p>{deduction.reason}</p>
       {deduction.evidence.map((line, index) => (

@@ -4,7 +4,14 @@ import { api } from '../../api/client';
 import { problemFrom } from '../../api/problem-message';
 import type { ProblemDetails } from '../../api/problem';
 import { usePageTitle } from '../../app/usePageTitle';
-import { Button, ConfirmDialog, EvidenceBlock, FormField, ProblemAlert } from '../../components/ui';
+import {
+  Button,
+  ConfirmDialog,
+  EvidenceBlock,
+  FormField,
+  MarkdownInline,
+  ProblemAlert,
+} from '../../components/ui';
 import { formatDateTime } from '../lab-authoring/lab-api';
 import { APPEAL_STATUS, type Appeal } from './appeals';
 
@@ -96,7 +103,7 @@ function ResolutionForm({
         Mã bài nộp: <span className="lk-mono">{item.submissionId}</span>
       </p>
       <p>
-        {item.constraintText} (−{item.deduction})
+        <MarkdownInline>{item.constraintText}</MarkdownInline> (−{item.deduction})
       </p>
       <p>Lý do trừ: {item.reviewReason}</p>
       {item.evidence.map((line, index) => (
