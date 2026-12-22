@@ -1526,3 +1526,14 @@
 - **Rejected:** renaming the student button "Cập nhật khiếu nại và điểm" to "Tải lại trạng thái". Six assertions in `StudentAppeals.test.tsx` and `StudentAppeals.refresh.test.tsx` name the old label, and AGENTS.md forbids editing an existing test, so it waits for an approved exception.
 - **Not covered:** no run against the deployment; the endpoint scan was done by reading the source, not by recording the network.
 - **By hand:** <SV viết>
+
+## 2026-12-22 - Student labs grouped by class (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the `classId` field, the page states, the fallback to the flat table and the test list).
+- **Task:** group the labs of the student page "Đề bài" by class. Source: Hiep tried the marking account and thought the student had not joined a class, because the page named none.
+- **Kept:** the labs listed, their order and their scores; `GET /classes` as it is; the flat table "Danh sách lab" for labs that cannot be matched to a class; no migration.
+- **Changed:** `GET /student/labs` adds `classId` (contract 1.6.0, `SubmissionStatusContractTest.labListNamesTheClassOfEachLab`). `StudentLabsPage` also reads `GET /classes` and shows one section and one named table per class, a sentence for a class without a lab, and a request for an invite code when the student is in no class. The page keeps "Đang tải danh sách lab…" until both answers are known, so neither the flat table nor the "no class" sentence flashes. The invite form keeps its text and focus while the content moves around it (`StudentLabsPage.classes.test.tsx`).
+- **Changed (existing test, approved exception):** the expected sentence at line 60 of `StudentLabsPage.join.test.tsx` is now "Bạn chưa vào lớp nào. Nhập mã mời để vào lớp.". The requirement changed on purpose: that test answers `[]` to `GET /classes`, which means the student is in no class. Claude Code stopped and reported the conflict; Hiep approved the exception on 2026-12-22. It is the only line of an existing test that was edited.
+- **Rejected:** requesting `/student/labs` and `/classes` in parallel. An existing test expects a single request when the labs carry no `classId` (a backend before 1.6.0), so the page asks for the labs first and skips `/classes` in that case; the cost is one more round trip before the list shows.
+- **Not covered:** nothing was run against the deployment.
+- **By hand:** <SV viết>
