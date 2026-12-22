@@ -11,8 +11,10 @@ import {
   JudgeResult,
   Markdown,
   MarkdownInline,
+  Pagination,
   ProblemAlert,
   type JudgeCode,
+  usePaging,
   useToast,
 } from '../../components/ui';
 import type { VerdictReport } from '../submit-judge/verdict-events';
@@ -161,35 +163,39 @@ function JoinClassForm({ onJoined }: { onJoined: () => void }) {
   );
 }
 
-/** Labs as a table: name (links to the statement), deadline, status. */
+/** Labs as a table: name (links to the statement), deadline, status; each table has its pages. */
 function LabTable({ labs, label, now }: { labs: StudentLab[]; label: string; now: number }) {
+  const paging = usePaging(labs);
   return (
-    <div className="lk-table-wrap">
-      <table className="lk-table" aria-label={label}>
-        <thead>
-          <tr>
-            <th scope="col">Lab</th>
-            <th scope="col">Hạn nộp</th>
-            <th scope="col">Trạng thái</th>
-          </tr>
-        </thead>
-        <tbody>
-          {labs.map((lab) => (
-            <tr key={lab.id}>
-              <td className="lk-wrap">
-                <Link to={`/student/labs/${encodeURIComponent(lab.id)}`}>
-                  {labTitle(lab.title)}
-                </Link>
-              </td>
-              <td>{lab.dueAt ? formatDateTime(lab.dueAt) : '—'}</td>
-              <td>
-                <LabStatus lab={lab} now={now} />
-              </td>
+    <>
+      <div className="lk-table-wrap">
+        <table className="lk-table" aria-label={label}>
+          <thead>
+            <tr>
+              <th scope="col">Lab</th>
+              <th scope="col">Hạn nộp</th>
+              <th scope="col">Trạng thái</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {paging.visible.map((lab) => (
+              <tr key={lab.id}>
+                <td className="lk-wrap">
+                  <Link to={`/student/labs/${encodeURIComponent(lab.id)}`}>
+                    {labTitle(lab.title)}
+                  </Link>
+                </td>
+                <td>{lab.dueAt ? formatDateTime(lab.dueAt) : '—'}</td>
+                <td>
+                  <LabStatus lab={lab} now={now} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Pagination label={label} paging={paging} />
+    </>
   );
 }
 
