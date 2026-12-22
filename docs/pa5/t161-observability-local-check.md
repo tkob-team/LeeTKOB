@@ -51,6 +51,10 @@ or recovery in Alert History with the SLO transition event. Record timestamps, s
 notification evidence and links under `docs/pa5/`. The deployment trace, Viewer login, VM load/alert corroboration and actual model spend remain
 pending this operator check. The real Cloud dashboard and local controlled alert history are verified.
 
+> Note (2026-12-22): the deployment trace, the load and alert on the VM and the real model spend are
+> in [PA5.md](../../PA5.md), sections 3 and 4, and [load/RESULT.md](../../load/RESULT.md). The Viewer
+> login is still pending.
+
 ### Distributed trace exporter proof (2026-12-22 04:12:20 ICT)
 
 A temporary Java harness used the compiled `SubmissionSpan` implementation for six spans:

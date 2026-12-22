@@ -18,6 +18,9 @@ The local driver used 80 accounts created by the load seed. The p95 grading valu
 excludes queue wait. The reconciliation ran after the local judge queue drained.
 The deployed run and its separate RESULT.md remain for VM verification.
 
+> Note (2026-12-22): the runs on the VM are done; their results are in [RESULT.md](RESULT.md)
+> (run 3 is the official run).
+
 
 ## Receipt manifest verification
 

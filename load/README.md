@@ -126,6 +126,9 @@ Agree on a test window with the deployment operator (**only after `2026-12-09 22
 
 Because self-registration and CSV roster import (`T147`–`T149`) are not implemented yet, create the dedicated class and seed its 80 student accounts explicitly before running `--pa5-load`:
 
+> Note (2026-12-22): T148 is partly done: the admin can create one account at a time with
+> `POST /admin/users` (PR #145). The 80 load accounts still need the seed below.
+
 1. Sign in as the seeded `ADMIN` account, create a dedicated synthetic class, assign a TA to it, and record `CLASS_UUID`.
 2. On the VM (coordinate with the deployment operator), set `LOAD_SEED_CLASS_ID` and read a randomly generated seed secret of at least 32 characters without echo. Keep the secret outside Git and do not use a real account password. The one-shot `seed-load` job (`LoadAccountSeeder`) runs in one transaction to create 80 class-scoped `STUDENT` accounts (`load-<CLASS_UUID>-1@leetkob.test` through `load-<CLASS_UUID>-80@leetkob.test`) with deterministic HMAC-SHA256 passwords, enrolls all 80 in `class_members`, and verifies existing accounts on repeat runs:
 

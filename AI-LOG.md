@@ -1306,7 +1306,7 @@
 - **Changed:** four rules in Conventions (one commit per complete part with its tests, tests committed before or with the code; configuration outside the repository is exported to `docs/` in the same pull request; manual checks are recorded under `docs/` with time zone, commands and results; tests that read outside their service folder declare the path in `.github/ci-services.json`, ADR 0004) and two in Never (no squashing, splitting or rewriting commits after the work is done; no `git add -A` or `git add .`). Compared with the requested list: the history rule and the staging rule became two lines; the configuration rule says that secrets are exported by name only, so it does not clash with the rule against secrets in commits; the `git add -A` rule cites PR #93, where it pulled screenshots into a commit (AI-LOG entry of that pull request).
 - **Rejected:** a source for the manual-check rule, because none was given and none was found in the PA#3 or PA#4 feedback; adding the staging rule to the Permissions Never list, because that list names commands blocked by `.claude/settings.json` and `git add -A` is not blocked there. No requested rule was already in AGENTS.md.
 - **Not covered:** documentation only; the rules are instructions, not runtime checks.
-- **By hand:** <SV viết>
+- **By hand:** Hiep read the PA#3 and PA#4 feedback emails, chose to put the lessons in `AGENTS.md` (shared by every teammate's agent) instead of a local `CLAUDE.md`, checked each new rule against the lost points it came from, and asked Hoa and Hoang to review before merging.
 
 ## 2026-12-21 - T106: published deduction appeals (Hoang)
 
@@ -1338,7 +1338,7 @@
 - **Changed:** public `GET /version` (`{"commit","builtAt"}` from the `GIT_SHA` and `BUILT_AT` build arguments, `Cache-Control: no-store`) with `VersionContractTest` and `docs/contract/get-version.md`; a footer with the first 7 characters of the commit on every layout, loaded once by a `VersionProvider` in `main.tsx` and sent without the session token (a stale token would get 401 and end the session), with `version-footer.test.tsx`; images tagged `${LEETKOB_TAG:-latest}` in the compose file; `deploy/release.sh` (build at HEAD, tag by SHA, `up -d`, wait until `/api/version` reports the SHA, then tag `latest` and record `current`/`previous` in `deploy/release.state`) and `release.sh rollback`, tested by `deploy/check-release.sh` with fake `docker` and `git`; README runbook (deploy, rollback, configuration per environment); `docs/pa5/rollback-check.md` with blanks for the VM run. Compared with the request: the version is checked inside the `web` container unless `RELEASE_URL` is set, so the script never reads `deploy/.env`; the first run keeps the images it replaces as `pre-release` so there is something to roll back to; a release refuses uncommitted changes.
 - **Rejected:** fetching `/version` through the shared API client, because it sends the token and turns a 401 into a logout; fetching it from each layout, because existing tests count fetch calls on the login page; an automatic rollback when the check fails, because the request asked for a manual command.
 - **Not covered:** no run on the VM yet (`docs/pa5/rollback-check.md` is empty); `deploy/check-release.sh` is not run by CI, because `.github/` and the `Makefile` were out of scope; a rollback does not undo database migrations.
-- **By hand:** <SV viết>
+- **By hand:** Hiep ran release, rollback and redeploy on the VM himself (21/12 19:56–20:05 +07) with every command logged by a wrapper, filled in `rollback-check.md`, took the six screenshots, and decided to keep the class invite codes visible in the TA and admin screenshots, because accounts are not self-registered and the PA#3 accounts were already public.
 
 ## 2026-12-21 - T107 independent review: accurate appeal confirmation and account label
 
@@ -1387,7 +1387,7 @@
 - **Changed:** `.gitleaksignore` with one fingerprint and its reason. The finding was a false positive caused by output pasted into the docs: gitleaks 8.30.1 (`generic-api-key`) flagged `leetkob-api:<commit SHA>` from `docker image ls` at line 58 of `docs/pa5/rollback-check.md`. Run locally with the CI command in `zricethezav/gitleaks:v8.30.1`: 1 finding before, 0 after.
 - **Rejected:** editing the output of a command that was already run, because the record must show what the VM printed; closing PR #128 and redoing it on a new branch, because the scan covers all history and that would only move the same content.
 - **Not covered:** documentation and check configuration only; no code changed.
-- **By hand:** <SV viết>
+- **By hand:** The planning assistant pasted `docker image ls` output (`leetkob-api:<commit SHA>`) into the check sheet; the required `secrets` check failed on it. Hiep chose to ignore that one fingerprint rather than edit output the VM had printed, and approved the `.gitleaksignore` line before merge.
 
 ## 2026-12-21 - T159 evidence, run 2: rollback between two releases across migrations (A, Hiep)
 
@@ -1397,7 +1397,7 @@
 - **Changed:** the "Not covered" section of `docs/pa5/rollback-check.md` replaced by the run-2 record (`ac28c64` → `149c529` with V9 → rollback → redeploy, then `e9edc67` with V10 → rollback → redeploy); six screenshots `t159-4` to `t159-9`. The file of `t159-8` had a double dot before `.png` and was renamed to the name its link uses; its content is unchanged.
 - **Rejected:** none.
 - **Not covered:** documentation only; no code changed. A migration that drops or renames a column has not been rolled back across, because none exists yet.
-- **By hand:** <SV viết>
+- **By hand:** Hiep ran run 2 on the VM (21/12 22:21–22:56 +07) after taking a database backup. The Flyway table after the first release showed V9 but no V10: PR #127 had been merged into its stacked base branch instead of `main`, following a merge order the planning assistant had given; Hiep opened #129 to carry it into `main`. The draft left "rollback across V10" as not covered; Hiep ran it the same evening instead (22:53–22:56).
 
 ## 2026-12-21 - Red team follow-up: limit cause per test (D-01b, D-02) (A, Hiep)
 
@@ -1408,7 +1408,7 @@
 - **Rejected:** new verdict codes for wall time or output (would change scores and every client); a migration with a cause column (the result is already JSON); showing the cause in the TA page UI, because only the student captions were asked for; the guard changes suggested for TV-03, TV-04 and TV-05, because they held on the deployment and each needs its own eval run (reasons in the follow-up document).
 - **Not covered:** not deployed.
 - **Exception to `.github/`:** allowed by Hiep for this one change only: the `sandbox` job in `.github/workflows/ci.yml` now runs `-Dtest=DockerSandboxTest,DockerJudgeWallSandboxTest,JudgeWorkerRestartTest` (same step, same environment); nothing else in `.github/` changed (commit "ci(sandbox): run the wall-time cause test").
-- **By hand:** <SV viết>
+- **By hand:** Hiep found the red team report about our deployment in the repository the lecturer made public (`AWAD-2Vinh-1Duong/LeetKOB`, branch `dev`), decided to act on the one problem still present (a 4 s sleep shown as a CPU limit), allowed the single `.github/` change, deployed the fix (`af11761`, 22/12 00:09 +07), and checked both captions on the deployment on 22 Dec at 12:42.
 
 ## 2026-12-21 - T102 step 1: load test as a container over the public URL (A, Hiep)
 
@@ -1419,7 +1419,7 @@
 - **Rejected:** an SSH tunnel or a database query for the numbers (the rubric allows only the base URL and credentials); counting duplicates only from receipts (a retried request that created a second row would be missed, so the script also compares counts before and after through the API); adding the script to `make test` (would change the Makefile).
 - **Changed (follow-up):** `leetkob-load prepare` (admin and TA credentials from `-e`): the admin creates class `load-<UTC date time>` and assigns the TA, the TA creates the `lab-json` lab closing 31 Jan 2027 23:59 +07:00; prints only `CLASS_ID` and `LAB_ID`; tests for the requests it builds; README section 1 uses it (the `seed-load` step on the VM is unchanged). Checked once on the local stack.
 - **Not covered:** the deployed run with the real model; the local runs used `MODEL_OFF=1`, so the model and cost rows were 0; no 429 occurred locally, so the retry path is covered by the design (same key) but was not exercised end to end.
-- **By hand:** <SV viết>
+- **By hand:** Hiep deployed `21dddd7`, ran `prepare`, seeded the 80 accounts on the VM and ran the first load test on the deployment (22/12 01:16 +07) while logging `docker stats` every 2 s. The first seed failed because he pasted the lab id as the class id; it ran in one transaction, so nothing was written, and he reran it with the id read from the `classes` table. The run showed one grading container at a time and only 1 of 80 submissions reaching the model (identical code reused by hash), which led to step 2: two grading slots and 80 code variants.
 
 ## 2026-12-22 - T160 Grafana Cloud collector (B, Hoa)
 
@@ -1471,7 +1471,7 @@
 - **Not covered:** not deployed; the speed-up on the VM depends on its vCPUs (locally each job took about 55 % longer with two at once, so the drain fell by about 25 %, not by half); the local stack ran with `MODEL_OFF=1`, so the effect of the variants on model calls and cost is only shown by the hashes, not by a model run; the proxy's 503 for a third operation was not exercised.
 - **Changed (follow-up):** `load/run.test.mjs` calls `run(cfg)` against a fake API (`node:http`, port 0): two students get 429 with `Retry-After: 1` on their first send, one send is stored and then answered 503, and its retry with the same `Idempotency-Key` gets a 200 replay; the test checks one submission per student, one key per student across sends, `studentsRetried` = 3, the statuses, and a wait of at least 1 s before each retry. With the key created inside the retry loop, the test failed (that student had 2 submissions); restored. The 80-variant compile test now compiles in parallel (12 s instead of about 40 s). `make test` runs `node --test ../load/run.test.mjs` after `npm test` in the frontend leg, and fails when it fails (checked with the same broken key: exit 2). `load/README.md`: the test command is `node --test load/run.test.mjs` (Node 22 rejects `node --test load/`), and latency and drain times are accurate to about ±1 s because they are measured by polling.
 - **Exception to `.github/`:** allowed by Hiep for this one change only: `load/run.mjs` and `load/run.test.mjs` are added to the frontend inputs in `.github/ci-services.json`; nothing else in `.github/` changed. Reason: AGENTS.md (line 43) and [ADR 0004](docs/decisions/0004-affected-services.md): a test that reads files outside its service folder must declare them, because each CI leg checks out only its declared inputs, and without them the frontend leg would fail with "Cannot find module". The whole folder `load/` was not added, because the existing `scripts/test-ci-affected.sh` expects a change to `load/README.md` to run every service; it still passes.
-- **By hand:** <SV viết>
+- **By hand:** Hiep allowed the CI input change in `.github/ci-services.json`, deployed, ran load runs 2 and 3, and read the server-side timings directly from the database with SQL.
 
 ## 2026-12-22 - CI: restore an older Maven cache when the POM changes (A, Hiep)
 
@@ -1483,7 +1483,7 @@
 - **Exception to `.github/`:** allowed by Hiep for this one file only (`.github/actions/setup-maven/action.yml`).
 - **Probe:** draft PR #139 (closed, not merged) added one XML comment to `backend/pom.xml`. Its maven-deps job ([run 50972426228](https://github.com/tkob-team/LeeTKOB/actions/runs/50972426228/job/157360823558)) logged "Cache hit for restore-key: maven-Linux-10e49d08…-v3" and "Cache restored from key: maven-Linux-10e49d08…-v3", 827 Maven files after the restore and the Maven 3.10.0 wrapper found in the cache (no zip download); the download step ran because the exact key missed, downloaded 0 files, and "Cache saved with key: maven-Linux-f026a726…-v3". PR #138 itself (no POM change) hits the exact key.
 - **Not covered:** the four `make` commands were not run for this change (it touches only the composite action, which `make` does not read); CI runs them.
-- **By hand:** <SV viết>
+- **By hand:** Hiep saw `main` fail with HTTP 429 after #134 and asked to restore and store the Maven cache files instead of downloading them again from scratch.
 
 ## 2026-12-22 - T162 sandbox incident post-mortem draft (B, Hoa)
 
@@ -1515,7 +1515,8 @@
 - **Not covered:** the post-mortem link points to a file that PR #133 adds and is not on `main` yet; every `TODO(T163)` in `PA5.md` and `load/RESULT.md`.
 - **Changed (follow-up):** the load command in `PA5.md` and `load/README.md` writes `load-report.md` (new `/load-report.md` in `.gitignore`), because writing `load/RESULT.md` would overwrite the hand-written analysis; `PA5.md` fills the lab and class of run 1 and points to ACCESS.md for the TA and seed credentials; `load/RESULT.md` notes that a repeated run on the same lab sends the same 80 variants and reuses verdicts, so a model measurement needs a new lab from `prepare`; two "Feedback addressed" rows checked in the code first (PA#3: per-lab cost cap in `checker/src/checker/cost_cap.py` and `docs/pa4/cost-cap.md`, panel "Highest lab spend / cap" in `deploy/grafana/pa5-dashboard.json`; PA#4: PR #120 / T146, the eval gate scripts in the key paths of `scripts/eval-gate-decide.sh`), and the exact-wording TODO removed; `deploy/OPERATIONS.md` calls the SLO the PA#5 SLO with a link to `PA5.md`, numbers unchanged; the ruleset was exported again with a GET after Hiep limited `allowed_merge_methods` to `merge` (`updated_at` 2026-12-22T05:54:29Z), and `PA5.md` section 1 says so.
 - **Changed (results):** merged `origin/main` with #133 (the post-mortem link now resolves). `load/RESULT.md`: runs 2 (13:09:08 +07, lab of run 1) and 3 (14:13:31 +07, new lab `00d0813e…`, `LOAD_WINDOW_SECONDS=8`, the official run) copied from the two reports; a "Measured by the server" table from `judge_jobs` (spread, p50, p95, drain for runs 1 to 3, numbers given by Hiep from the database); the slow WSL clock on the laptop (60.00 s counted for 65.30 s real, 65.05 s before run 3; the VM counts correctly), which makes the script's times about 7–9% low and pushed the spread of runs 1 and 2 past 10 s, and which was found by comparing the script's p95 with the server's; what saturated first (judge, then the checker at 15 model calls per minute, cap not reached) and the VM resources during run 3. `PA5.md`: load command for run 3 with `-e LOAD_WINDOW_SECONDS=9`, alert evaluated every minute, the infrastructure-failure alert, the SLO alert that fired in run 2 (log 13:09:59 / 13:24:30, Grafana 13:11:10 / 13:25:10), and the real submission `33e0c108…` (12 log events, 16 spans, model attempt 1 `server_error`, attempt 2 `answered` USD 0.000326). 13 screenshots of 2026-12-22 copied unchanged from the Windows Screenshots folder into `docs/pa5/t163-*.png` after opening each one (no token, email or password visible) and linked. The post-mortem's metric row now dates the metric from commit `367d207` (PR #50, merged 2026-11-29), checked with `git log -S`; T100 is only evidence.
-- **By hand:** <SV viết>
+- **Changed (model cost):** the production model is `gemini-3.5-flash-lite` (`GEMINI_MODEL`, README "Model in use"). The real cost of one 80-submission lab is USD 0.026079: run 3 had 80 model calls and 91 provider attempts (11 without a price), read from the system's numbers (`GET /labs/{labId}/model-usage` in the run 3 report), not estimated.
+- **By hand:** Hiep took the Grafana screenshots, measured the slow WSL clock against real time, and restricted `allowed_merge_methods` on `main` to merge commits only.
 
 ## 2026-12-22 - Review sample from the TA page (A, Hiep)
 
@@ -1525,7 +1526,7 @@
 - **Changed:** new test file `ReviewQueuePage.sample.test.tsx` committed first, red (10 of 16 failed; the 6 "does not sample" cases passed already). `ReviewQueuePage.tsx` then sends the POST only for a TA when the lab has ended (`provisional: false`), `reviewSampled` is `false` and the lab is unpublished, and reloads the queue when it is done. On 409 `review-not-ready` it shows "Đang chờ chấm và soát xong mọi bài trước khi lấy mẫu" without a red alert and asks again at the next 15 s refresh. A network error or 5xx shows a short message with "Thử lại" and is sent again only from that button. A 401/403/404 is shown like a queue error and never sent again. Only one request runs at a time, and leaving the page or changing lab aborts it. While the sample is missing the page shows the sampling state instead of "0 mục chưa duyệt". One whole-flow test covers: ended lab, automatic sample, review of the sampled pass, publish. A refresh is counted by successful reads rather than by response identity, because an identical response object did not re-render. The student and TA appeal views render constraint text with `MarkdownInline`, as the review queue does (new test, red before the fix).
 - **Rejected:** renaming the student button "Cập nhật khiếu nại và điểm" to "Tải lại trạng thái". Six assertions in `StudentAppeals.test.tsx` and `StudentAppeals.refresh.test.tsx` name the old label, and AGENTS.md forbids editing an existing test, so it waits for an approved exception.
 - **Not covered:** no run against the deployment; the endpoint scan was done by reading the source, not by recording the network.
-- **By hand:** <SV viết>
+- **By hand:** Hiep found Publish locked during the walkthrough because the TA page never triggered review sampling, and after the fix verified and published a lab through the UI only (15:17).
 
 ## 2026-12-22 - Student labs grouped by class (A, Hiep)
 
@@ -1536,19 +1537,20 @@
 - **Changed (existing test, approved exception):** the expected sentence at line 60 of `StudentLabsPage.join.test.tsx` is now "Bạn chưa vào lớp nào. Nhập mã mời để vào lớp.". The requirement changed on purpose: that test answers `[]` to `GET /classes`, which means the student is in no class. Claude Code stopped and reported the conflict; Hiep approved the exception on 2026-12-22. It is the only line of an existing test that was edited.
 - **Rejected:** requesting `/student/labs` and `/classes` in parallel. An existing test expects a single request when the labs carry no `classId` (a backend before 1.6.0), so the page asks for the labs first and skips `/classes` in that case; the cost is one more round trip before the list shows.
 - **Not covered:** nothing was run against the deployment.
-- **By hand:** <SV viết>
+- **By hand:** Hiep noticed the student labs page named no class, approved the single existing-test exception in `StudentLabsPage.join.test.tsx`, and checked the fix on `63efd78` (16:42).
 
 ## 2026-12-22 - Paging of long lists in the UI (A, Hiep)
 
 - **Tool:** Claude Code; claude.ai as the planning session (the lists, the page sizes, the selection rules and the test list).
 - **Task:** page the long lists of the student, TA and admin screens, with one shared component.
-- **Kept:** API, contract and backend; `ReviewQueuePage` and its server-side paging; every existing test.
+- **Kept:** API, contract and backend; the server-side paging of `ReviewQueuePage` and its behaviour (its layout changed to the shared `Pagination`, commit `1d3c53d`); every existing test.
 - **Changed:** `components/ui/Pagination.tsx` with the `usePaging` hook. 10 rows per page: labs of a student (each class on its own, and the flat fallback table), labs of a class for its TA, the TA's classes, the admin's classes, appeals. 20 rows: students in `AdminClassPage`. A reload keeps the page, a shorter list falls back to the last page that exists, and a class or lab just created opens its page. In `AdminClassPage` "select all" covers the rows on screen, the selection is kept across pages, and Shift+click never reaches rows of another page. Appeals on other pages stay mounted but hidden, so a reason already typed is not lost.
+- **Changed (after review of the screenshots):** Hiep looked at the screenshots and asked for the paging bar at the right edge of its list, both buttons the same width, and two rows on a narrow screen (commit `1d3c53d`).
 - **Changed (removal dialog, decided by Hiep on 2026-12-22):** when a selected student is on another page the dialog names everyone in a list that scrolls inside it, with the buttons in view. When all are on screen it keeps "5 names and N more", which an existing test and `docs/design-system/README.md` require; that document now describes both cases.
 - **Rejected:** a row number column. The table had none, and an existing test fixes the column positions; Hiep decided to leave it out.
 - **Limit:** paging is done in the client. The API still returns the whole list, so this shortens the screens but not the responses or the queries.
 - **Not covered:** nothing was run against the deployment.
-- **By hand:** <SV viết>
+- **By hand:** Hiep asked for paging after seeing the long lists, corrected the paging-bar layout after reviewing the screenshots, and checked it on the 80-student class (16:44).
 
 ## 2026-12-22 - T148, first part: the admin creates accounts (A, Hiep)
 
@@ -1559,4 +1561,29 @@
 - **Rejected:** accepting a password from the client; echoing the name of an unknown field in the error, because a client could send a password there; closing the form while the request runs, because the password on its way would be lost.
 - **Limits:** no forced password change at the first sign-in (the rest of T148, still Pending), no password change or reset, no self-registration (T147), no CSV import (T149). If the response is lost, the account exists but its password cannot be recovered.
 - **Not covered:** nothing was run against the deployment.
-- **By hand:** <SV viết>
+- **By hand:** Hiep agreed the task split with Hoang, replaced the old public passwords, and tested both roles on `dc6290e` (17:05–17:08).
+
+## 2026-12-22 - T164: PA#5 walkthrough result (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the Result section, the screenshot times, the PA5.md changes and the new AGENTS.md rule).
+- **Task:** record the six-step walkthrough Hiep ran on the deployment on 2026-12-22, and the PR #131 regression checks, in `docs/pa5/t164-walkthrough-handoff.md`; update `PA5.md` and `AGENTS.md`.
+- **Kept:** the six steps and their expected results as written; every source screenshot unchanged (copied, never edited or deleted).
+- **Changed:** a "Result" section covers lab `507df5c2…` on `661d012`. It records:
+  - the 409 `lab-not-published` at 12:44 and publication at 14:45;
+  - student 1 at 10/10 and student 2 at 5/10, then 8/10 after C1 was rejected and C2 accepted at 14:48;
+  - the 404 `submission-not-found` at 14:52;
+  - TLE "Quá giới hạn thời gian thực (3000 ms)" and RE "Vượt giới hạn đầu ra 1 MiB" at 12:42;
+  - the defect: the TA page never requested the review sample, so it was requested by hand for that lab and fixed in PR #141;
+  - the UI-only recheck on `350bdb8`, lab `b6bfa998…`, published at 15:17.
+
+  The outdated "not been run" and "pending" sentences now point to the result. 17 screenshots were opened one by one and copied to `docs/pa5/t164-*.png`; no token, email or password is visible, and the console shots show only the code that reads the session. `PA5.md`:
+  - The SLO alert resolved at 13:24, when the 80 submissions left the 15-minute window, not when the queue drained at 13:11.
+  - The version check is `/api/version` against `git rev-parse 'pa5^{commit}'`.
+  - The load test ran on `661d012`. `git diff --stat 661d012..origin/main` shows no change in `backend/`, `checker/` or Compose files. Besides `frontend/` and documentation, it also lists `deploy/grafana/`, the CI Maven cache action and `.gitignore`, so the text names them.
+  - A walkthrough item was added to section 6.
+
+  `AGENTS.md`: a user flow's endpoint needs a UI caller and a whole-flow UI test, because a script call does not replace the UI walkthrough.
+- **Changed (after #143 and #145):** the statement that `backend/` did not change held only up to `350bdb8`. PR #143 added `classId` to `GET /student/labs` and PR #145 added `POST /admin/users`; `PA5.md` section 1 now lists both and confirms with the same diff that submission creation, the judge, the checker, migrations and Compose files did not change.
+- **Rejected:** writing that only the UI and documentation changed after `661d012`, because the diff also has Grafana provisioning, CI and `.gitignore` changes.
+- **Not covered:** no screenshot of step 1 or of the live status change in step 2 (the video covers them); the video link is still a TODO; nothing was run against the deployment by Claude Code.
+- **By hand:** Hiep ran all six walkthrough steps on the deployment, sent the two refused appeals from the console, and took the screenshots.

@@ -13,7 +13,7 @@ The workbook remains unchanged. Completion means merged into `main`, green CI an
 | 6 | T104 | After opening, constraints cannot be added or penalties increased; history and rechecking | Pending |
 | 7 | T110 | Deployed TA/student E2E through creation, submission, checking, review, Publish and appeal | Pending deployment |
 | 8 | T147 | Student registration, fixed STUDENT role, login-equivalent limits, invitation join | Pending |
-| 9 | T148 | Admin provisions TA with a temporary password shown once and mandatory first-login change | Partly done: `POST /admin/users` and its form create TA and student accounts with a password shown once ([contract](../contract/admin-users.md)), implemented by Hiep, pending merge. The mandatory first-login change is Pending |
+| 9 | T148 | Admin provisions TA with a temporary password shown once and mandatory first-login change | Partly done: `POST /admin/users` and its form create TA and student accounts with a password shown once ([contract](../contract/admin-users.md)), implemented by Hiep, merged in [PR #145](https://github.com/tkob-team/LeeTKOB/pull/145). The mandatory first-login change is Pending |
 
 Review assignments, not implementation ownership: T159, T162, T163, T135,
 T166 and T156. Review artifacts when available; never self-approve a PR or
