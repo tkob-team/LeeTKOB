@@ -1,0 +1,100 @@
+logging {
+  level = "warn"
+}
+
+// Read only container log files; never mount the Docker socket in Alloy.
+local.file_match "containers" {
+  path_targets = [{__path__ = "/var/lib/docker/containers/*/*-json.log", job = "leetkob"}]
+}
+
+loki.source.file "containers" {
+  targets    = local.file_match.containers.targets
+  forward_to = [loki.process.safe_events.receiver]
+  tail_from_end = true
+}
+
+// Only export explicitly structured application events. Reconstruct each line
+// from bounded values, so messages, exception text, code, email and credentials
+// cannot travel to Loki even if they appear in the source log.
+loki.process "safe_events" {
+  forward_to = [loki.write.cloud.receiver]
+
+  stage.json {
+    expressions = {
+      project = `attrs."com.docker.compose.project"`,
+      service = `attrs."com.docker.compose.service"`,
+      time = "time",
+    }
+  }
+  stage.labels {
+    values = {project = "", service = ""}
+  }
+  stage.match {
+    selector = "{job=\"leetkob\",project!=\"" + sys.env("LEETKOB_PROJECT") + "\"}"
+    action = "drop"
+  }
+  stage.match {
+    selector = "{job=\"leetkob\",service!~\"api|judge-worker|checker-worker|observability\"}"
+    action = "drop"
+  }
+  stage.docker {}
+  stage.json {
+    expressions = {
+      event = "event",
+      level = "level",
+      submission_id = "submission_id",
+      grading_ms = "grading_ms",
+      duration_ms = "duration_ms",
+      latency_ms = "latency_ms",
+      cost_usd = "cost_usd",
+    }
+  }
+  stage.labels {
+    values = {event = ""}
+  }
+  stage.match {
+    selector = "{job=\"leetkob\",event!~\"submission_(queued|replayed|insert_failed|request_failed)|judge_(claimed|retry_pending|verdict_saved|claim_lost|turnaround_slo)|sandbox_(compile|run)|checker_(claimed|failed|finished)|constraint_decided|model_(attempt|telemetry_unavailable)|operations_sample_failed\"}"
+    action = "drop"
+  }
+  stage.template {
+    source = "safe_line"
+    template = `{"time":{{if regexMatch "^[0-9T:.+Z-]+$" (printf "%v" .time)}}{{printf "%q" .time}}{{else}}null{{end}},"level":{{if regexMatch "^(TRACE|DEBUG|INFO|WARN|ERROR)$" (printf "%v" .level)}}{{printf "%q" .level}}{{else}}"INFO"{{end}},"service":{{printf "%q" .service}},"event":{{printf "%q" .event}}{{if regexMatch "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" (printf "%v" .submission_id)}},"submission_id":{{printf "%q" .submission_id}}{{end}}{{if regexMatch "^[0-9]+$" (printf "%v" .grading_ms)}},"grading_ms":{{.grading_ms}}{{end}}{{if regexMatch "^[0-9]+$" (printf "%v" .duration_ms)}},"duration_ms":{{.duration_ms}}{{end}}{{if regexMatch "^[0-9]+$" (printf "%v" .latency_ms)}},"latency_ms":{{.latency_ms}}{{end}}{{if regexMatch "^[0-9]+([.][0-9]+)?$" (printf "%v" .cost_usd)}},"cost_usd":{{.cost_usd}}{{end}}}`
+  }
+  stage.output { source = "safe_line" }
+  // Fail closed even if a malformed input makes the template stage fail.
+  stage.match {
+    selector = `{job="leetkob"} !~ ` + `"^\\{\\\"time\\\":(null|\\\"[0-9T:.+Z-]+\\\"),\\\"level\\\":\\\"(TRACE|DEBUG|INFO|WARN|ERROR)\\\",\\\"service\\\":\\\"(api|judge-worker|checker-worker|observability)\\\",\\\"event\\\":\\\"[a-z_]+\\\"(,\\\"submission_id\\\":\\\"[0-9a-fA-F-]{36}\\\")?(,\\\"grading_ms\\\":[0-9]+)?(,\\\"duration_ms\\\":[0-9]+)?(,\\\"latency_ms\\\":[0-9]+)?(,\\\"cost_usd\\\":[0-9]+([.][0-9]+)?)?\\}$"`
+    action = "drop"
+  }
+  stage.label_drop { values = ["filename", "stream"] }
+}
+
+loki.write "cloud" {
+  endpoint {
+    url = sys.env("GRAFANA_CLOUD_LOKI_URL")
+    basic_auth {
+      username = sys.env("GRAFANA_CLOUD_LOKI_USERNAME")
+      password = sys.env("GRAFANA_CLOUD_TOKEN")
+    }
+  }
+}
+
+prometheus.scrape "leetkob" {
+  targets = [
+    {__address__ = "api:8081", job = "api"},
+    {__address__ = "observability:9108", job = "observability"},
+  ]
+  metrics_path = "/metrics"
+  scrape_interval = "30s"
+  forward_to = [prometheus.remote_write.cloud.receiver]
+}
+
+prometheus.remote_write "cloud" {
+  endpoint {
+    url = sys.env("GRAFANA_CLOUD_PROMETHEUS_URL")
+    basic_auth {
+      username = sys.env("GRAFANA_CLOUD_PROMETHEUS_USERNAME")
+      password = sys.env("GRAFANA_CLOUD_TOKEN")
+    }
+  }
+}
