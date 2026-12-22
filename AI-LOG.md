@@ -1543,8 +1543,9 @@
 
 - **Tool:** Claude Code; claude.ai as the planning session (the lists, the page sizes, the selection rules and the test list).
 - **Task:** page the long lists of the student, TA and admin screens, with one shared component.
-- **Kept:** API, contract and backend; `ReviewQueuePage` and its server-side paging; every existing test.
+- **Kept:** API, contract and backend; the server-side paging of `ReviewQueuePage` and its behaviour (its layout changed to the shared `Pagination`, commit `1d3c53d`); every existing test.
 - **Changed:** `components/ui/Pagination.tsx` with the `usePaging` hook. 10 rows per page: labs of a student (each class on its own, and the flat fallback table), labs of a class for its TA, the TA's classes, the admin's classes, appeals. 20 rows: students in `AdminClassPage`. A reload keeps the page, a shorter list falls back to the last page that exists, and a class or lab just created opens its page. In `AdminClassPage` "select all" covers the rows on screen, the selection is kept across pages, and Shift+click never reaches rows of another page. Appeals on other pages stay mounted but hidden, so a reason already typed is not lost.
+- **Changed (after review of the screenshots):** Hiep looked at the screenshots and asked for the paging bar at the right edge of its list, both buttons the same width, and two rows on a narrow screen (commit `1d3c53d`).
 - **Changed (removal dialog, decided by Hiep on 2026-12-22):** when a selected student is on another page the dialog names everyone in a list that scrolls inside it, with the buttons in view. When all are on screen it keeps "5 names and N more", which an existing test and `docs/design-system/README.md` require; that document now describes both cases.
 - **Rejected:** a row number column. The table had none, and an existing test fixes the column positions; Hiep decided to leave it out.
 - **Limit:** paging is done in the client. The API still returns the whole list, so this shortens the screens but not the responses or the queries.
