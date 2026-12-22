@@ -1447,3 +1447,12 @@
 - Changed: provisioned the twelve-panel dashboard, added the SLO alert, and ran the monitor against an isolated disposable database; saved Cloud readback for the two alert transitions, Loki events and twelve synthetic Tempo spans.
 - Rejected: claiming VM acceptance from the local drill. The first alert API call returned 403 while folder permissions were synchronizing; a permission check and retry succeeded.
 - Validation: Grafana API confirmed the dashboard, alert firing and recovery, two matching log events and all twelve trace spans. Only synthetic data was used. VM/T102 and Viewer acceptance are still pending.
+
+## 2026-12-22 - T164 deployment walkthrough handoff (B, Hoa)
+
+- Tool: Codex.
+- Task: prepare the criterion 2 live acceptance checklist for Hiep.
+- Kept: the six rubric steps, the published appeal contract, and separate terminal appeal decisions.
+- Changed: added explicit synthetic fixtures, expected errors, score transitions and evidence capture.
+- Rejected: reopening a rejected appeal or claiming the walkthrough was performed without deployment acceptance.
+- Validation: checked expectations against the PA5 rubric and API contracts. Live operator evidence pending.
