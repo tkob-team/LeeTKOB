@@ -1421,6 +1421,33 @@
 - **Not covered:** the deployed run with the real model; the local runs used `MODEL_OFF=1`, so the model and cost rows were 0; no 429 occurred locally, so the retry path is covered by the design (same key) but was not exercised end to end.
 - **By hand:** <SV viết>
 
+## 2026-12-22 - T160 Grafana Cloud collector (B, Hoa)
+
+- Tool: Codex.
+- Task: configure Compose-based Grafana Cloud log and metrics collection.
+- Kept: existing structured events, private operations endpoint, release script entry point.
+- Changed: added a profile-controlled Alloy service, allowlisted log reconstruction, private API Prometheus endpoint, two scrape targets and local verification evidence.
+- Rejected: mounting the Docker socket into Alloy or sending complete application messages to Loki.
+- Validation: Alloy validation, Compose configuration, backend compile, Checkstyle and Spotless passed; two synthetic events survived the privacy-filter fixture. VM and Viewer checks remain pending.
+
+## 2026-12-22 - T161 trace, dashboard and SLO (B, Hoa)
+
+- Tool: Codex.
+- Task: connect the request, queue, judge, checker and model attempts using OTLP trace IDs and provide dashboard/alert definitions.
+- Kept: existing 95%/30-second SLO and database-backed model attempt accounting.
+- Changed: added bounded best-effort OTLP export, timing and budget metrics, dashboard panels, alert template, and actual Cloud write-path evidence.
+- Rejected: logging raw prompts or claiming the synthetic connection probe was a deployed student trace. Alloy rejected the nested auth block and short fixture scrape interval; runtime logs caught both, and the corrected probe sent one span, one log and one metric sample.
+- Validation: local Java targeted tests 61/61, checker worker/OTLP tests 34/34, Alloy/Compose config and privacy filter checks passed. Full deployment acceptance remains for Hiep.
+
+## 2026-12-22 - T161 real Grafana Cloud alert drill (B, Hoa)
+
+- Tool: Codex using Grafana HTTP API.
+- Task: provision and read back the PA5 dashboard, rule and alert history.
+- Kept: 95% within 30 seconds SLO and privacy-restricted log pipeline.
+- Changed: provisioned the twelve-panel dashboard, added the SLO alert, and ran the monitor against an isolated disposable database; saved Cloud readback for the two alert transitions, Loki events and twelve synthetic Tempo spans.
+- Rejected: claiming VM acceptance from the local drill. The first alert API call returned 403 while folder permissions were synchronizing; a permission check and retry succeeded.
+- Validation: Grafana API confirmed the dashboard, alert firing and recovery, two matching log events and all twelve trace spans. Only synthetic data was used. VM/T102 and Viewer acceptance are still pending.
+
 ## 2026-12-22 - T164 deployment walkthrough handoff (B, Hoa)
 
 - Tool: Codex.

@@ -1,5 +1,6 @@
 package com.leetkob.backend.judge;
 
+import com.leetkob.backend.telemetry.SubmissionSpan;
 import java.time.Duration;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -44,7 +45,8 @@ public final class JudgeWorker {
     }
     var claim = next.get();
     long start = System.nanoTime();
-    try (var attempt = MDC.putCloseable("attempt_id", UUID.randomUUID().toString())) {
+    try (var attempt = MDC.putCloseable("attempt_id", UUID.randomUUID().toString());
+        var span = SubmissionSpan.start(claim.submissionId(), "judge-worker", "judge.grade")) {
       return runClaim(claim, start);
     }
   }
@@ -74,7 +76,11 @@ public final class JudgeWorker {
   private Outcome gradeClaim(JudgeQueue.Claim claim, long start) {
     var result = judge.grade(claim);
     long gradingMillis = Duration.ofNanos(System.nanoTime() - start).toMillis();
-    boolean saved = queue.complete(claim, result, gradingMillis);
+    boolean saved;
+    try (var span =
+        SubmissionSpan.start(claim.submissionId(), "judge-worker", "judge.verdict.persist")) {
+      saved = queue.complete(claim, result, gradingMillis);
+    }
     Outcome outcome = saved ? Outcome.COMPLETED : Outcome.CLAIM_LOST;
     LOG.info(
         "event=judge_worker_finished submissionId={} outcome={} gradingMillis={}",

@@ -60,6 +60,8 @@ class SecurityConfiguration {
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/version")
                 .permitAll()
+                .requestMatchers(HttpMethod.GET, "/metrics")
+                .permitAll()
                 .anyRequest()
                 .authenticated())
         .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint))

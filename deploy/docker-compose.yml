@@ -25,6 +25,13 @@ x-database: &database
   DB_USER: ${DB_USER:?set DB_USER in deploy/.env}
   DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in deploy/.env}
 
+x-telemetry-logs: &telemetry-logs
+  driver: json-file
+  options:
+    labels: com.docker.compose.project,com.docker.compose.service
+    max-size: '10m'
+    max-file: '3'
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -49,12 +56,14 @@ services:
       target: api
       args: *version
     restart: unless-stopped
+    logging: *telemetry-logs
     depends_on:
       postgres:
         condition: service_healthy
     environment:
       <<: *database
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in deploy/.env}
+      LEETKOB_OTLP_HTTP_ENDPOINT: ${LEETKOB_OTLP_HTTP_ENDPOINT:-}
       # Trust X-Forwarded-For from web (a private address) so the login attempt limit
       # counts the real client address instead of the proxy's.
       SERVER_FORWARD_HEADERS_STRATEGY: native
@@ -68,6 +77,7 @@ services:
       args: *version
     command: ['judge-worker']
     restart: unless-stopped
+    logging: *telemetry-logs
     depends_on:
       postgres:
         condition: service_healthy
@@ -77,6 +87,7 @@ services:
     environment:
       <<: *database
       JUDGE_SANDBOX_PROXY: http://sandbox-proxy:8091
+      LEETKOB_OTLP_HTTP_ENDPOINT: ${LEETKOB_OTLP_HTTP_ENDPOINT:-}
 
   sandbox-proxy:
     image: leetkob-sandbox-proxy:${LEETKOB_TAG:-latest}
@@ -107,6 +118,7 @@ services:
       context: ../checker
     command: ['worker', '--lease-seconds', '600']
     restart: unless-stopped
+    logging: *telemetry-logs
     depends_on:
       postgres:
         condition: service_healthy
@@ -118,12 +130,14 @@ services:
       GEMINI_FALLBACK_MODELS: ${GEMINI_FALLBACK_MODELS:-}
       GEMINI_RPM: ${GEMINI_RPM:-}
       MODEL_OFF: ${MODEL_OFF:-}
+      LEETKOB_OTLP_HTTP_ENDPOINT: ${LEETKOB_OTLP_HTTP_ENDPOINT:-}
 
   observability:
     image: leetkob-checker:${LEETKOB_TAG:-latest}
     profiles: ['observe']
     entrypoint: ['/app/.venv/bin/python', '-m', 'checker.operations']
     restart: unless-stopped
+    logging: *telemetry-logs
     depends_on:
       postgres:
         condition: service_healthy
@@ -131,6 +145,31 @@ services:
       <<: *database
     ports:
       - '127.0.0.1:${OPERATIONS_PORT:-9108}:9108'
+
+  alloy:
+    image: grafana/alloy:v1.23.0
+    profiles: ['observe']
+    restart: unless-stopped
+    command: ['run', '--storage.path=/var/lib/alloy/data', '/etc/alloy/config.alloy']
+    depends_on:
+      - api
+      - observability
+    environment:
+      GRAFANA_CLOUD_PROMETHEUS_URL: ${GRAFANA_CLOUD_PROMETHEUS_URL:-}
+      GRAFANA_CLOUD_PROMETHEUS_USERNAME: ${GRAFANA_CLOUD_PROMETHEUS_USERNAME:-}
+      GRAFANA_CLOUD_LOKI_URL: ${GRAFANA_CLOUD_LOKI_URL:-}
+      GRAFANA_CLOUD_LOKI_USERNAME: ${GRAFANA_CLOUD_LOKI_USERNAME:-}
+      GRAFANA_CLOUD_TEMPO_ENDPOINT: ${GRAFANA_CLOUD_TEMPO_ENDPOINT:-}
+      GRAFANA_CLOUD_TEMPO_USERNAME: ${GRAFANA_CLOUD_TEMPO_USERNAME:-}
+      GRAFANA_CLOUD_TOKEN: ${GRAFANA_CLOUD_TOKEN:-}
+      LEETKOB_PROJECT: ${COMPOSE_PROJECT_NAME:-leetkob}
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      # Read Docker's JSON logs without granting access to the Docker daemon API.
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - alloy_data:/var/lib/alloy/data
+    security_opt:
+      - no-new-privileges:true
 
   web:
     image: leetkob-web:${LEETKOB_TAG:-latest}
@@ -237,3 +276,4 @@ volumes:
   m2:
   caddy_data:
   caddy_config:
+  alloy_data:
