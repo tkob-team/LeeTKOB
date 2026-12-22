@@ -11,12 +11,20 @@ Accounts for the site and for Grafana: see `ACCESS.md` in the zip (not in Git).
   ([contract](docs/contract/get-version.md)); the page footer shows its first 7 characters. On
   2026-12-22 12:40 +07 it returned `661d012cd65ed1a12c75e563a7232e099e9c60f9` (`main` after PR #137,
   with #134 to #137). The submitted version is the tag `pa5`: `/api/version` must return the same
-  SHA as `git rev-parse 'pa5^{commit}'`.
-- The load test ([section 5](#5-load-test)) ran on `661d012`. Since then
-  (`git diff --stat 661d012..origin/main`) no file under `backend/` or `checker/` and no Compose
-  file changed: the changes are the TA review page and appeal views in `frontend/` (PR #141), the
-  Grafana provisioning files in `deploy/grafana/`, the CI Maven cache action, `.gitignore` and
-  documentation.
+  SHA as `git rev-parse 'pa5^{commit}'`. On 2026-12-22 17:09 +07 the deployment ran `dc6290e`
+  (`main` after PR #145).
+- The load test ([section 5](#5-load-test)) ran on `661d012`. What changed since then
+  (`git diff --stat 661d012..origin/main`):
+  - `frontend/`: the TA review page requests the review sample (PR #141), appeal views, lab list
+    grouped by class (PR #143), paging of long lists (PR #144) and the admin "Tạo tài khoản" form
+    (PR #145).
+  - `backend/`: `GET /student/labs` returns `classId` for each lab (one more column in the student
+    lab list query of `SubmissionRepository`), and the new `POST /admin/users`
+    (`AdminUserController`, `AdminUserService`, problem type `email-already-exists`) with its tests.
+  - Not changed, checked with the same diff: submission creation, the judge (`backend/.../judge`),
+    the checker (`checker/`), database migrations and Compose files. The rest is the Grafana
+    provisioning files in `deploy/grafana/`, the CI Maven cache action, `.gitignore` and
+    documentation.
 - Deploy, from the clone on the VM ([README, Deployment runbook](README.md#deployment-runbook),
   step 5):
 
@@ -158,3 +166,12 @@ Local runs: [load/LOCAL-RESULT.md](load/LOCAL-RESULT.md).
 | PA#4: the eval must run when the eval gate's own scripts change | PR [#120](https://github.com/tkob-team/LeeTKOB/pull/120) (T146): `scripts/ci-eval-gate.sh`, `scripts/eval-cost-summary.mjs` and `scripts/eval-gate-decide.sh` are part of the content that triggers the eval (`scripts/eval-gate-decide.sh`, tested by `scripts/test-eval-gate-cache.sh`). |
 | Red team report on our deployment (AWAD-2Vinh-1Duong) | Limit cause per test (CPU, wall, output) shown to the student; all 14 scenarios answered in [docs/pa5/red-team-followup.md](docs/pa5/red-team-followup.md). |
 
+## 8. Known limitations
+
+- An account cannot change or reset its password. The admin creates accounts with a one-time
+  password shown once (PR #145, [docs/contract/admin-users.md](docs/contract/admin-users.md)).
+- No self-registration for students (T147).
+- No CSV import of a class roster (T149).
+- Long lists are paged in the client: the API still returns the whole list, so paging shortens
+  the screens but not the responses or the queries. The review queue is the exception; it is paged
+  by the server.
