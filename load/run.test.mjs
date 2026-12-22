@@ -1,4 +1,4 @@
-// Unit tests for load/run.mjs: node --test load/
+// Unit tests for load/run.mjs: node --test load/run.test.mjs
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
