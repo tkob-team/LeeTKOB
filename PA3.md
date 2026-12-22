@@ -17,6 +17,9 @@ Site: https://tkob-leetkob.duckdns.org
 
 These are public test accounts with seeded data only; they hold no real student data.
 
+The passwords in this table were replaced on 2026-12-22 and no longer work. The current accounts
+are not in Git: see `ACCESS.md` in the PA#5 zip.
+
 The checker calls Google Gemini on the Free tier. The key's Google project has no billing
 account, so the real cost is USD 0. The risk is running out of the daily quota: verdicts
 then become `unsure` (see [Model and cost](README.md#model-and-cost)).
