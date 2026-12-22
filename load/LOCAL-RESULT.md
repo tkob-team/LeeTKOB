@@ -176,9 +176,9 @@ docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
 
 The worker log printed `event=judge_worker_started concurrency=1`, then `concurrency=2`.
 
-| Measure | Before (21 Dec, runs 1 / 2) | Control, 1 slot | 2 slots, run 1 | 2 slots, run 2 |
+| Measure | Before (step 1, runs 1 / 2) | Control, 1 slot | 2 slots, run 1 | 2 slots, run 2 |
 | --- | --- | --- | --- | --- |
-| Start (ICT, 22 Dec unless noted) | 00:30:29 / 00:33 | 09:20:39 | 09:26:23 | 09:29:10 |
+| Start (ICT, 22 Dec) | 00:30:29 / after run 1 | 09:20:39 | 09:26:23 | 09:29:10 |
 | Code sent | 1 program for all 80 | 80 variants | 80 variants | 80 variants |
 | Different variants / distinct SHA-256 | 1 / 1 | 80 / 80 | 80 / 80 | 80 / 80 |
 | Accepted / verdicts | 80 / AC 80 | 80 / AC 80 | 80 / AC 80 | 80 / AC 80 |
@@ -195,7 +195,7 @@ Database and worker log after the three runs (240 jobs enqueued after 02:20 UTC)
 - Worker log, 2-slot runs: 160 `judge_claimed` events for 160 different submissions (each claimed
   once), 80 on thread `judge-1` and 80 on `judge-2`; 0 `judge_claim_lost`, 0 `judge_worker_retry`.
 
-Reading: the control run on the same day was slower than the runs of 21 Dec (192.6 s against about
+Reading: the control run on the same day was slower than the step 1 runs (192.6 s against about
 152 s with the same single slot), so the fair comparison is with the control: two slots cut the
 drain time by 23 % and 26 % (192.6 s → 149.2 s and 142.0 s), not by half. Each job took about 55 %
 longer when two ran at once: compile (`g++ -O2`) and container start-up share the 4 CPUs and one
