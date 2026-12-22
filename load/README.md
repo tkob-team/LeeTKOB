@@ -70,9 +70,14 @@ What it does:
 2. Reads a baseline: the lab's model use (`GET /api/labs/{labId}/model-usage`,
    [contract](../docs/contract/get-lab-model-usage.md)) and each student's submissions in the TA
    review queue (`includeEarlier=true`), so a second run on the same lab is measured on its own.
-3. Sends request `i` at `i × 10 s / 80` (the last at 9.875 s). Each student uses one
-   `Idempotency-Key` for all its attempts: a 429 is retried after `Retry-After`, a 5xx or a network
-   error after 1 s, and a retry can only replay the first receipt, never add a submission.
+3. Sends request `i` at `i × 10 s / 80` (the last at 9.875 s). Student `i` sends variant `i - 1`
+   of the insertion sort (`sampleCode` in `run.mjs`): other names for the array, the key and the
+   helper, and one of four layouts. The checker reuses a model verdict only for the same lab,
+   constraint and SHA-256 of the exact code, so 80 different hashes mean 80 separate model
+   decisions; the report counts the variants and hashes, and the run fails if two are equal.
+   Each student uses one `Idempotency-Key` for all its attempts: a 429 is retried after
+   `Retry-After`, a 5xx or a network error after 1 s, and a retry can only replay the first
+   receipt, never add a submission.
 4. Polls `GET /api/labs/{labId}/submissions/{id}` as each student until it has a verdict, then the
    TA queue until no submission of the run is still `reviewing` (the checker has finished).
 5. Reconciles through the API: distinct receipt ids, each student's `latestSubmissionId` in
@@ -86,6 +91,10 @@ time (first request to the last verdict, and to the last checker result), submis
 model, model calls and provider attempts, and their cost in USD. Exit code 0 means every check
 passed, 1 a check failed, 2 the run could not start.
 
+Latency and drain times are accurate to about ±1 s with the default `LOAD_POLL_SECONDS=1`: each is
+taken when a poll sees the verdict (or the checker result), which can be up to one poll interval
+(plus one polling round) after the server stored it.
+
 ## 3. Limits that apply during the run
 
 - **Submission intake (`T128`):** one unfinished submission per student and 5 per minute per lab;
@@ -94,7 +103,9 @@ passed, 1 a check failed, 2 the run could not start.
   `LOAD_SEED_SECRET` fails 80 sign-ins, so the run stops at the first failure.
 - **Lab creation (`#107`):** 10 labs per hour per TA.
 
-Tests of the script: `node --test load/`.
+Tests of the script: `node --test load/run.test.mjs` (Node 22 does not take the folder
+`load/`; it reports "Cannot find module"). The test that compiles the 80 variants is skipped
+when `g++` is missing.
 
 ---
 

@@ -19,6 +19,7 @@ from pathlib import Path
 from checker.cost_cap import DEFAULT_CLI_CAP_USD, MemoryGate
 from checker.hard_rules import RuleResult, check
 from checker.semantic import CostGate, Judgement, SemanticCase, SemanticJudge, UnsureJudge
+from checker.trace import trace_phase
 
 
 @dataclass(frozen=True)
@@ -114,7 +115,8 @@ def decide(
     deadline_s: float = 0,
     gate: CostGate | None = None,
 ) -> Judgement:
-    result = check(pair.source, pair.constraint.text)
+    with trace_phase("checker.hard_rule"):
+        result = check(pair.source, pair.constraint.text)
     if result is not None:
         return Judgement(result, {"called": False, "decided_by": "hard_rule"})
     if ends_at is not None and time.monotonic() >= ends_at:
@@ -123,7 +125,8 @@ def decide(
         pair.statement, pair.constraint.id, pair.constraint.text, pair.source, gate, ends_at
     )
     try:
-        return judge.judge(case)
+        with trace_phase("checker.semantic"):
+            return judge.judge(case)
     except Exception as error:  # a failing judge must never become a deduction
         reason = f"semantic judge failed: {type(error).__name__}"
         return Judgement(RuleResult("unsure", (), reason), {"called": False, "decided_by": "error"})

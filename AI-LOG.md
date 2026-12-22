@@ -1421,6 +1421,66 @@
 - **Not covered:** the deployed run with the real model; the local runs used `MODEL_OFF=1`, so the model and cost rows were 0; no 429 occurred locally, so the retry path is covered by the design (same key) but was not exercised end to end.
 - **By hand:** <SV viết>
 
+## 2026-12-22 - T160 Grafana Cloud collector (B, Hoa)
+
+- Tool: Codex.
+- Task: configure Compose-based Grafana Cloud log and metrics collection.
+- Kept: existing structured events, private operations endpoint, release script entry point.
+- Changed: added a profile-controlled Alloy service, allowlisted log reconstruction, private API Prometheus endpoint, two scrape targets and local verification evidence.
+- Rejected: mounting the Docker socket into Alloy or sending complete application messages to Loki.
+- Validation: Alloy validation, Compose configuration, backend compile, Checkstyle and Spotless passed; two synthetic events survived the privacy-filter fixture. VM and Viewer checks remain pending.
+
+## 2026-12-22 - T161 trace, dashboard and SLO (B, Hoa)
+
+- Tool: Codex.
+- Task: connect the request, queue, judge, checker and model attempts using OTLP trace IDs and provide dashboard/alert definitions.
+- Kept: existing 95%/30-second SLO and database-backed model attempt accounting.
+- Changed: added bounded best-effort OTLP export, timing and budget metrics, dashboard panels, alert template, and actual Cloud write-path evidence.
+- Rejected: logging raw prompts or claiming the synthetic connection probe was a deployed student trace. Alloy rejected the nested auth block and short fixture scrape interval; runtime logs caught both, and the corrected probe sent one span, one log and one metric sample.
+- Validation: local Java targeted tests 61/61, checker worker/OTLP tests 34/34, Alloy/Compose config and privacy filter checks passed. Full deployment acceptance remains for Hiep.
+
+## 2026-12-22 - T161 real Grafana Cloud alert drill (B, Hoa)
+
+- Tool: Codex using Grafana HTTP API.
+- Task: provision and read back the PA5 dashboard, rule and alert history.
+- Kept: 95% within 30 seconds SLO and privacy-restricted log pipeline.
+- Changed: provisioned the twelve-panel dashboard, added the SLO alert, and ran the monitor against an isolated disposable database; saved Cloud readback for the two alert transitions, Loki events and twelve synthetic Tempo spans.
+- Rejected: claiming VM acceptance from the local drill. The first alert API call returned 403 while folder permissions were synchronizing; a permission check and retry succeeded.
+- Validation: Grafana API confirmed the dashboard, alert firing and recovery, two matching log events and all twelve trace spans. Only synthetic data was used. VM/T102 and Viewer acceptance are still pending.
+
+## 2026-12-22 - T164 deployment walkthrough handoff (B, Hoa)
+
+- Tool: Codex.
+- Task: prepare the criterion 2 live acceptance checklist for Hiep.
+- Kept: the six rubric steps, the published appeal contract, and separate terminal appeal decisions.
+- Changed: added explicit synthetic fixtures, expected errors, score transitions and evidence capture.
+- Rejected: reopening a rejected appeal or claiming the walkthrough was performed without deployment acceptance.
+- Validation: checked expectations against the PA5 rubric and API contracts. Live operator evidence pending.
+
+## 2026-12-22 - T102 step 2: two grading slots and 80 code variants (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (read deployed run 1: 80/80 PASS, p50 100 s, p95 179 s, drain 197 s, one submission sent to the model; decided to grade two jobs at once and to make every student's code different; set the stop conditions: no migration, `.github/`, dependency or edited test).
+- **Task:** let the judge worker grade two jobs at once without two slots taking the same job, make the load script send a different accepted program per student so the checker's reuse does not answer for the others, and compare the local drain time before and after.
+- **Kept:** the claim query (it already locked its candidate with `FOR UPDATE SKIP LOCKED`), the 60-second lease and its recovery, the sandbox proxy's two slots; every existing test; no migration or dependency; no `.github/` change except the one listed below; `MODEL_OFF=1` for the local stack.
+- **Changed:** `JudgeWorkerApplication` reads `JUDGE_CONCURRENCY` (unset or blank 1, otherwise 1 to `SandboxProxy.SLOTS` = 2, else the worker stops at startup) and registers one fixed-delay poller per slot on a scheduler with that many threads; `deploy/docker-compose.yml` sets `${JUDGE_CONCURRENCY:-2}`; name in `.env.example`; README paragraph; contract `docs/contract/internal-judge.md` gets a "Grading slots" section. `SandboxProxy.serve` starts a proxy on a given port for tests. New tests: `JudgeConcurrencyIntegrationTest` (100 rounds of two slots claiming one job at the same instant, exactly one wins; two slots grade 40 jobs once each with both in flight; a slot that hangs mid-grading holds its job only until its lease expires, the other slot grades it, and the late answer is `CLAIM_LOST`), `JudgeConcurrencySettingTest`, and `DockerSandboxTest.sandboxProxyServesTwoGradingSlotsAtTheSameTime` (added to the class the CI `sandbox` job already runs). With `for update skip locked` removed from the claim, the racing-claims test failed in round 1, so it detects the double claim. `load/run.mjs` `sampleCode(i)`: 5 array names × 4 key names × 4 layouts = 80 variants (variant 0 is the earlier program; a numeric suffix after 80); the checker reuses a model verdict only for an equal SHA-256 of the exact code (`_REUSABLE` in `checker/src/checker/worker.py`), so the report adds variants / distinct SHA-256 and the run fails on a repeat; tests compile all 80 with g++ and run the lab tests. Local runs in `load/LOCAL-RESULT.md`: control with 1 slot 192.6 s drain, 2 slots 149.2 s and 142.0 s, all PASS with 80/80 distinct hashes.
+- **Rejected:** a second judge-worker container (two processes would also work with the same claim, but the proxy still serves two operations and the compose file would change more); more than 2 slots (the proxy answers 503 to a third operation); normalising the code before hashing in the checker (would change checker behaviour; the variants already differ byte for byte).
+- **Not covered:** not deployed; the speed-up on the VM depends on its vCPUs (locally each job took about 55 % longer with two at once, so the drain fell by about 25 %, not by half); the local stack ran with `MODEL_OFF=1`, so the effect of the variants on model calls and cost is only shown by the hashes, not by a model run; the proxy's 503 for a third operation was not exercised.
+- **Changed (follow-up):** `load/run.test.mjs` calls `run(cfg)` against a fake API (`node:http`, port 0): two students get 429 with `Retry-After: 1` on their first send, one send is stored and then answered 503, and its retry with the same `Idempotency-Key` gets a 200 replay; the test checks one submission per student, one key per student across sends, `studentsRetried` = 3, the statuses, and a wait of at least 1 s before each retry. With the key created inside the retry loop, the test failed (that student had 2 submissions); restored. The 80-variant compile test now compiles in parallel (12 s instead of about 40 s). `make test` runs `node --test ../load/run.test.mjs` after `npm test` in the frontend leg, and fails when it fails (checked with the same broken key: exit 2). `load/README.md`: the test command is `node --test load/run.test.mjs` (Node 22 rejects `node --test load/`), and latency and drain times are accurate to about ±1 s because they are measured by polling.
+- **Exception to `.github/`:** allowed by Hiep for this one change only: `load/run.mjs` and `load/run.test.mjs` are added to the frontend inputs in `.github/ci-services.json`; nothing else in `.github/` changed. Reason: AGENTS.md (line 43) and [ADR 0004](docs/decisions/0004-affected-services.md): a test that reads files outside its service folder must declare them, because each CI leg checks out only its declared inputs, and without them the frontend leg would fail with "Cannot find module". The whole folder `load/` was not added, because the existing `scripts/test-ci-affected.sh` expects a change to `load/README.md` to run every service; it still passes.
+- **By hand:** <SV viết>
+
+## 2026-12-22 - CI: restore an older Maven cache when the POM changes (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (found the cause in the run on `main` after #134: the POM changed, the exact key missed, and maven-deps downloaded everything from Maven Central, which answered 429 for `apache-maven-3.10.0-bin.zip`; [attempt 1 of run 50959180005](https://github.com/tkob-team/LeeTKOB/actions/runs/50959180005/job/157317163101); chose `restore-keys` and the probe).
+- **Task:** let a changed POM or wrapper start from the newest older Maven cache instead of an empty one, without changing the exact key, and show on a probe pull request that the older cache is restored.
+- **Kept:** the exact key `maven-<os>-<hash of pom.xml and maven-wrapper.properties>-v3`; maven-deps as the only job that saves; the download step and its retry; every other file in `.github/`.
+- **Changed:** `.github/actions/setup-maven/action.yml` only: `restore-keys: maven-${{ runner.os }}-` in the `actions/cache` and `actions/cache/restore` steps; the `-vN` comment says a fresh cache now also needs a new prefix in the key and in both `restore-keys`; the `cache-hit` output description. Checked in the source of the pinned `actions/cache` (55cc834, v6.1.0): `cache-hit` is `isExactKeyMatch` (README: "`false` when the cache is restored using `restore-keys`"), and the save step skips only on an exact match, so maven-deps still runs its download step (`if: steps.maven.outputs.cache-hit != 'true'`) and saves the new key. actionlint: no findings.
+- **Rejected:** changing the key or the `-v3` suffix (would not help: the next POM change would miss again); a cache per branch; `workflow_dispatch` for the probe (it runs the model eval).
+- **Exception to `.github/`:** allowed by Hiep for this one file only (`.github/actions/setup-maven/action.yml`).
+- **Probe:** draft PR #139 (closed, not merged) added one XML comment to `backend/pom.xml`. Its maven-deps job ([run 50972426228](https://github.com/tkob-team/LeeTKOB/actions/runs/50972426228/job/157360823558)) logged "Cache hit for restore-key: maven-Linux-10e49d08…-v3" and "Cache restored from key: maven-Linux-10e49d08…-v3", 827 Maven files after the restore and the Maven 3.10.0 wrapper found in the cache (no zip download); the download step ran because the exact key missed, downloaded 0 files, and "Cache saved with key: maven-Linux-f026a726…-v3". PR #138 itself (no POM change) hits the exact key.
+- **Not covered:** the four `make` commands were not run for this change (it touches only the composite action, which `make` does not read); CI runs them.
+- **By hand:** <SV viết>
+
 ## 2026-12-22 - T162 sandbox incident post-mortem draft (B, Hoa)
 
 - Tool: Codex.

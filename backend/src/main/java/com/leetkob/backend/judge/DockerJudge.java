@@ -5,6 +5,7 @@ import com.leetkob.backend.judge.JudgeQueue.LimitCause;
 import com.leetkob.backend.judge.JudgeQueue.Result;
 import com.leetkob.backend.judge.JudgeQueue.TestResult;
 import com.leetkob.backend.judge.JudgeQueue.Verdict;
+import com.leetkob.backend.telemetry.SubmissionSpan;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -57,7 +58,10 @@ final class DockerJudge implements JudgeWorker.Judge {
     }
 
     requireLease(claim);
-    var compiled = sandbox.compile(claim.code());
+    DockerSandbox.Execution compiled;
+    try (var span = SubmissionSpan.start(claim.submissionId(), "judge-worker", "sandbox.compile")) {
+      compiled = sandbox.compile(claim.code());
+    }
     sandboxEvent(claim, 0, compiled.outcome());
     if (compiled.outcome() != DockerSandbox.Outcome.OK) {
       return new Result(Verdict.CE, List.of());
@@ -67,7 +71,10 @@ final class DockerJudge implements JudgeWorker.Judge {
     Verdict overall = Verdict.AC;
     for (var test : tests) {
       requireLease(claim);
-      var execution = sandbox.run(compiled.stdout(), test.input(), test.cpuMs(), test.memoryMb());
+      DockerSandbox.Execution execution;
+      try (var span = SubmissionSpan.start(claim.submissionId(), "judge-worker", "sandbox.run")) {
+        execution = sandbox.run(compiled.stdout(), test.input(), test.cpuMs(), test.memoryMb());
+      }
       sandboxEvent(claim, results.size() + 1, execution.outcome());
       LimitCause cause = limitCause(execution.outcome());
       Verdict verdict =

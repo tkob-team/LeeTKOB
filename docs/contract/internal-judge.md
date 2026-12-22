@@ -64,6 +64,16 @@ from judge_jobs
 where finished_at is null;
 ```
 
+## Grading slots
+
+One worker process grades up to `JUDGE_CONCURRENCY` jobs at once: 1 when unset, at
+most 2, the number of operations the sandbox proxy serves at the same time; any other
+value stops the worker at startup. Each slot runs the claim, grade and write cycle
+above on its own thread and holds its own lease, so two slots never hold the same job
+(step 2) and a job whose slot dies is claimed again after its lease expires (step 4).
+Covered by `JudgeConcurrencyIntegrationTest`, `JudgeConcurrencySettingTest` and
+`DockerSandboxTest.sandboxProxyServesTwoGradingSlotsAtTheSameTime`.
+
 ## Sandbox proxy
 
 The deployment worker uses a dedicated proxy on a private Compose network. Only the

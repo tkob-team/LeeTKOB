@@ -10,3 +10,6 @@ marking.env
 deploy/release.state
 deploy/release.state.tmp
 deploy/release.log
+
+# Private PA5 marking credentials, included only in the submission zip.
+/ACCESS.md
