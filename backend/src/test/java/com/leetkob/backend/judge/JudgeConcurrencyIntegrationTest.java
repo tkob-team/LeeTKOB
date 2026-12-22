@@ -158,7 +158,7 @@ class JudgeConcurrencyIntegrationTest {
   }
 
   @Test
-  void jobOfAWorkerThatDiesMidGradingIsGradedAgainByTheOtherSlot() throws Exception {
+  void jobOfDeadSlotIsGradedAgainByTheOtherSlotAfterItsLease() throws Exception {
     UUID abandoned = job(2);
     UUID other = job(1);
     var claimed = new CountDownLatch(1);
@@ -181,7 +181,7 @@ class JudgeConcurrencyIntegrationTest {
 
     var slot = Executors.newSingleThreadExecutor();
     try {
-      var late = slot.submit(dying::runOne);
+      final var late = slot.submit(dying::runOne);
       assertThat(claimed.await(10, TimeUnit.SECONDS)).isTrue();
 
       // The other slot is not blocked: it takes the next job, then finds nothing it may claim.

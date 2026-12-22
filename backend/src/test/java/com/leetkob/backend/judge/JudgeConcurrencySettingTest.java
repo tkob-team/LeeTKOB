@@ -11,7 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class JudgeConcurrencySettingTest {
 
   @Test
-  void unsetOrBlankMeansOneJobAtATime() {
+  void unsetOrBlankMeansOneJobAtOnce() {
     assertThat(JudgeWorkerApplication.concurrency(null)).isEqualTo(1);
     assertThat(JudgeWorkerApplication.concurrency("")).isEqualTo(1);
     assertThat(JudgeWorkerApplication.concurrency("  ")).isEqualTo(1);
