@@ -1587,3 +1587,13 @@
 - **Rejected:** writing that only the UI and documentation changed after `661d012`, because the diff also has Grafana provisioning, CI and `.gitignore` changes.
 - **Not covered:** no screenshot of step 1 or of the live status change in step 2 (the video covers them); the video link is still a TODO; nothing was run against the deployment by Claude Code.
 - **By hand:** Hiep ran all six walkthrough steps on the deployment, sent the two refused appeals from the console, and took the screenshots.
+
+## 2026-12-22 - Reviewer name on resolved appeals (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (field name, null rule, fallback to the ID).
+- **Task:** show who resolved an appeal by name instead of a UUID.
+- **Kept:** `reviewerId` in the response, the schema (no migration) and every existing test.
+- **Changed:** `docs/contract/appeals.md` 1.1.0 adds `reviewerName` (`users.display_name` of the reviewer, null while pending or without a name), read by one left join in `AppealRepository.list`. `TaAppealsPage` shows the name, or the ID when there is none. Tests: two in `AppealContractTest`, `TaAppealsPage.reviewer.test.tsx`.
+- **Limit:** the student route returns the same record, so a student's response also carries the name; the student page does not show it.
+- **Not covered:** nothing was run against the deployment.
+- **By hand:** <SV viết>
