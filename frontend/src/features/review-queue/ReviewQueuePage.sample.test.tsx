@@ -218,7 +218,7 @@ describe('ReviewQueuePage review sampling', () => {
     expect(sampleCalls()).toHaveLength(2);
   });
 
-  it.each<[string, unknown]>([
+  it.each<[string, Error]>([
     ['a 5xx', problem(503, 'service-unavailable')],
     ['a network error', new TypeError('Failed to fetch')],
   ])('offers Thử lại after %s and samples again only when asked', async (_name, failure) => {
@@ -318,9 +318,7 @@ describe('ReviewQueuePage review sampling', () => {
           current = {
             ...sampled,
             pendingReviews: 0,
-            items: [
-              { ...item, constraints: item.constraints.map((c) => ({ ...c, review })) },
-            ],
+            items: [{ ...item, constraints: item.constraints.map((c) => ({ ...c, review })) }],
           };
           return Promise.resolve(review);
         }
