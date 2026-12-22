@@ -166,6 +166,29 @@ Local runs: [load/LOCAL-RESULT.md](load/LOCAL-RESULT.md).
   [docs/pa5/t164-walkthrough-handoff.md, Result](docs/pa5/t164-walkthrough-handoff.md#result).
   It found that the TA page never requested the review sample; fixed in PR #141 and checked
   again through the UI only on `350bdb8`.
+- Steps 2 and 6 expect a refused appeal, and the UI has no appeal form in those cases (before
+  publication, and on another student's submission). To check them yourself, sign in as the student
+  with `POST /api/auth/login` ([contract](docs/contract/post-auth-login.md)), then send
+  `POST /api/labs/<lab>/submissions/<submission>/appeals/C1` with `{"reason":"..."}`
+  ([contract](docs/contract/appeals.md)). Accounts: see ACCESS.md in the zip. Needs `curl` and `jq`;
+  the password is read without echo and the token is never printed:
+
+  ```sh
+  BASE=https://tkob-leetkob.duckdns.org/api
+  EMAIL=<student email, see ACCESS.md in the zip>
+  LAB=<lab UUID>  SUB=<submission UUID>
+  read -rs PASSWORD
+  TOKEN=$(jq -n --arg e "$EMAIL" --arg p "$PASSWORD" '{email: $e, password: $p}' |
+    curl -s "$BASE/auth/login" -H 'Content-Type: application/json' --data @- | jq -r .token)
+  unset PASSWORD
+  curl -s -w '\n%{http_code}\n' -X POST "$BASE/labs/$LAB/submissions/$SUB/appeals/C1" \
+    -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+    --data '{"reason":"Check from the PA5 walkthrough"}'
+  unset TOKEN
+  ```
+
+  Expected: step 2 (the student's own submission, lab not yet published) is 409
+  `lab-not-published`; step 6 (student 1 with student 2's submission) is 404 `submission-not-found`.
 
 - Post-mortem: [docs/postmortem/2026-12-09-sandbox-exit-137.md](docs/postmortem/2026-12-09-sandbox-exit-137.md).
 - Video: TODO(T163): link.
