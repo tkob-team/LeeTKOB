@@ -1430,11 +1430,38 @@
 - Rejected: mounting the Docker socket into Alloy or sending complete application messages to Loki.
 - Validation: Alloy validation, Compose configuration, backend compile, Checkstyle and Spotless passed; two synthetic events survived the privacy-filter fixture. VM and Viewer checks remain pending.
 
+## 2026-12-22 - T161 trace, dashboard and SLO (B, Hoa)
+
+- Tool: Codex.
+- Task: connect the request, queue, judge, checker and model attempts using OTLP trace IDs and provide dashboard/alert definitions.
+- Kept: existing 95%/30-second SLO and database-backed model attempt accounting.
+- Changed: added bounded best-effort OTLP export, timing and budget metrics, dashboard panels, alert template, and actual Cloud write-path evidence.
+- Rejected: logging raw prompts or claiming the synthetic connection probe was a deployed student trace. Alloy rejected the nested auth block and short fixture scrape interval; runtime logs caught both, and the corrected probe sent one span, one log and one metric sample.
+- Validation: local Java targeted tests 61/61, checker worker/OTLP tests 34/34, Alloy/Compose config and privacy filter checks passed. Full deployment acceptance remains for Hiep.
+
+## 2026-12-22 - T161 real Grafana Cloud alert drill (B, Hoa)
+
+- Tool: Codex using Grafana HTTP API.
+- Task: provision and read back the PA5 dashboard, rule and alert history.
+- Kept: 95% within 30 seconds SLO and privacy-restricted log pipeline.
+- Changed: provisioned the twelve-panel dashboard, added the SLO alert, and ran the monitor against an isolated disposable database; saved Cloud readback for the two alert transitions, Loki events and twelve synthetic Tempo spans.
+- Rejected: claiming VM acceptance from the local drill. The first alert API call returned 403 while folder permissions were synchronizing; a permission check and retry succeeded.
+- Validation: Grafana API confirmed the dashboard, alert firing and recovery, two matching log events and all twelve trace spans. Only synthetic data was used. VM/T102 and Viewer acceptance are still pending.
+
+## 2026-12-22 - T164 deployment walkthrough handoff (B, Hoa)
+
+- Tool: Codex.
+- Task: prepare the criterion 2 live acceptance checklist for Hiep.
+- Kept: the six rubric steps, the published appeal contract, and separate terminal appeal decisions.
+- Changed: added explicit synthetic fixtures, expected errors, score transitions and evidence capture.
+- Rejected: reopening a rejected appeal or claiming the walkthrough was performed without deployment acceptance.
+- Validation: checked expectations against the PA5 rubric and API contracts. Live operator evidence pending.
+
 ## 2026-12-22 - T102 step 2: two grading slots and 80 code variants (A, Hiep)
 
 - **Tool:** Claude Code; claude.ai as the planning session (read deployed run 1: 80/80 PASS, p50 100 s, p95 179 s, drain 197 s, one submission sent to the model; decided to grade two jobs at once and to make every student's code different; set the stop conditions: no migration, `.github/`, dependency or edited test).
 - **Task:** let the judge worker grade two jobs at once without two slots taking the same job, make the load script send a different accepted program per student so the checker's reuse does not answer for the others, and compare the local drain time before and after.
-- **Kept:** the claim query (it already locked its candidate with `FOR UPDATE SKIP LOCKED`), the 60-second lease and its recovery, the sandbox proxy's two slots; every existing test; no migration, dependency or `.github/` change; `MODEL_OFF=1` for the local stack.
+- **Kept:** the claim query (it already locked its candidate with `FOR UPDATE SKIP LOCKED`), the 60-second lease and its recovery, the sandbox proxy's two slots; every existing test; no migration or dependency; no `.github/` change except the one listed below; `MODEL_OFF=1` for the local stack.
 - **Changed:** `JudgeWorkerApplication` reads `JUDGE_CONCURRENCY` (unset or blank 1, otherwise 1 to `SandboxProxy.SLOTS` = 2, else the worker stops at startup) and registers one fixed-delay poller per slot on a scheduler with that many threads; `deploy/docker-compose.yml` sets `${JUDGE_CONCURRENCY:-2}`; name in `.env.example`; README paragraph; contract `docs/contract/internal-judge.md` gets a "Grading slots" section. `SandboxProxy.serve` starts a proxy on a given port for tests. New tests: `JudgeConcurrencyIntegrationTest` (100 rounds of two slots claiming one job at the same instant, exactly one wins; two slots grade 40 jobs once each with both in flight; a slot that hangs mid-grading holds its job only until its lease expires, the other slot grades it, and the late answer is `CLAIM_LOST`), `JudgeConcurrencySettingTest`, and `DockerSandboxTest.sandboxProxyServesTwoGradingSlotsAtTheSameTime` (added to the class the CI `sandbox` job already runs). With `for update skip locked` removed from the claim, the racing-claims test failed in round 1, so it detects the double claim. `load/run.mjs` `sampleCode(i)`: 5 array names × 4 key names × 4 layouts = 80 variants (variant 0 is the earlier program; a numeric suffix after 80); the checker reuses a model verdict only for an equal SHA-256 of the exact code (`_REUSABLE` in `checker/src/checker/worker.py`), so the report adds variants / distinct SHA-256 and the run fails on a repeat; tests compile all 80 with g++ and run the lab tests. Local runs in `load/LOCAL-RESULT.md`: control with 1 slot 192.6 s drain, 2 slots 149.2 s and 142.0 s, all PASS with 80/80 distinct hashes.
 - **Rejected:** a second judge-worker container (two processes would also work with the same claim, but the proxy still serves two operations and the compose file would change more); more than 2 slots (the proxy answers 503 to a third operation); normalising the code before hashing in the checker (would change checker behaviour; the variants already differ byte for byte).
 - **Not covered:** not deployed; the speed-up on the VM depends on its vCPUs (locally each job took about 55 % longer with two at once, so the drain fell by about 25 %, not by half); the local stack ran with `MODEL_OFF=1`, so the effect of the variants on model calls and cost is only shown by the hashes, not by a model run; the proxy's 503 for a third operation was not exercised.

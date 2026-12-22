@@ -63,6 +63,7 @@ services:
     environment:
       <<: *database
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in deploy/.env}
+      LEETKOB_OTLP_HTTP_ENDPOINT: ${LEETKOB_OTLP_HTTP_ENDPOINT:-}
       # Trust X-Forwarded-For from web (a private address) so the login attempt limit
       # counts the real client address instead of the proxy's.
       SERVER_FORWARD_HEADERS_STRATEGY: native
@@ -88,6 +89,7 @@ services:
       JUDGE_SANDBOX_PROXY: http://sandbox-proxy:8091
       # Jobs graded at the same time: 1 or 2 (the proxy serves 2 sandbox operations at once).
       JUDGE_CONCURRENCY: ${JUDGE_CONCURRENCY:-2}
+      LEETKOB_OTLP_HTTP_ENDPOINT: ${LEETKOB_OTLP_HTTP_ENDPOINT:-}
 
   sandbox-proxy:
     image: leetkob-sandbox-proxy:${LEETKOB_TAG:-latest}
@@ -130,6 +132,7 @@ services:
       GEMINI_FALLBACK_MODELS: ${GEMINI_FALLBACK_MODELS:-}
       GEMINI_RPM: ${GEMINI_RPM:-}
       MODEL_OFF: ${MODEL_OFF:-}
+      LEETKOB_OTLP_HTTP_ENDPOINT: ${LEETKOB_OTLP_HTTP_ENDPOINT:-}
 
   observability:
     image: leetkob-checker:${LEETKOB_TAG:-latest}

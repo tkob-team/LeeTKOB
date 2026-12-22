@@ -3,6 +3,7 @@ package com.leetkob.backend.submission;
 import com.leetkob.backend.problem.ApiException;
 import com.leetkob.backend.problem.ProblemType;
 import com.leetkob.backend.problem.Problems;
+import com.leetkob.backend.telemetry.SubmissionSpan;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.time.ZoneOffset;
@@ -68,6 +69,10 @@ class SubmissionController {
 
     var receipt =
         admission.submit(studentId, found, key, code, RequestReceivedAtFilter.receivedAt(request));
+    if (!receipt.replayed()) {
+      SubmissionSpan.accepted(
+          receipt.submission().id(), RequestReceivedAtFilter.receivedAt(request));
+    }
     return json(receipt.replayed() ? 200 : 201, receipt.submission(), receipt.replayed());
   }
 
