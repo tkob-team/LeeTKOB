@@ -1,4 +1,4 @@
-"""Provision the PA5 dashboard and Grafana-managed SLO rule using a temporary service token."""
+"""Provision the PA5 dashboard and Grafana-managed alert rules using a temporary service token."""
 
 import argparse
 import json
@@ -63,20 +63,21 @@ def provision(base_url: str, token: str, datasource_uid: str | None) -> None:
     })
     print("Dashboard:", base_url + saved["url"])
 
-    rule = json.loads((ASSETS / "pa5-slo-alert.template.json").read_text(encoding="utf-8"))
-    rule = json.loads(json.dumps(rule).replace("REPLACE_WITH_FOLDER_UID", FOLDER_UID)
-                      .replace("REPLACE_WITH_PROMETHEUS_UID", datasource))
-    rule["orgID"] = request("GET", "/api/org")["id"]
-    rule_path = f"/api/v1/provisioning/alert-rules/{rule['uid']}"
-    existing_rule = request("GET", rule_path, allow_missing=True)
-    if existing_rule is None:
-        request("POST", "/api/v1/provisioning/alert-rules", rule)
-    else:
-        if existing_rule["folderUID"] != FOLDER_UID:
-            raise RuntimeError("The target alert UID belongs to another folder.")
-        request("PUT", rule_path, rule)
-    confirmed = request("GET", rule_path)
-    print("Alert:", confirmed["uid"], confirmed["title"], confirmed["condition"])
+    for template_name in ("pa5-slo-alert.template.json", "pa5-infra-alert.template.json"):
+        rule = json.loads((ASSETS / template_name).read_text(encoding="utf-8"))
+        rule = json.loads(json.dumps(rule).replace("REPLACE_WITH_FOLDER_UID", FOLDER_UID)
+                          .replace("REPLACE_WITH_PROMETHEUS_UID", datasource))
+        rule["orgID"] = request("GET", "/api/org")["id"]
+        rule_path = f"/api/v1/provisioning/alert-rules/{rule['uid']}"
+        existing_rule = request("GET", rule_path, allow_missing=True)
+        if existing_rule is None:
+            request("POST", "/api/v1/provisioning/alert-rules", rule)
+        else:
+            if existing_rule["folderUID"] != FOLDER_UID:
+                raise RuntimeError("The target alert UID belongs to another folder.")
+            request("PUT", rule_path, rule)
+        confirmed = request("GET", rule_path)
+        print("Alert:", confirmed["uid"], confirmed["title"], confirmed["condition"])
 
 
 def main() -> None:
