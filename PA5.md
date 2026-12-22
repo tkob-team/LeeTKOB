@@ -111,6 +111,7 @@ Local runs: [load/LOCAL-RESULT.md](load/LOCAL-RESULT.md).
 | --- | --- |
 | PA#3 C7, PA#4 C3: commits split or merged after the work was done | AGENTS.md rule: one commit is one complete part with its tests, committed as soon as it works; never squash or rewrite afterwards (AI-LOG, 2026-12-18 "Agent rules from the PA#3 and PA#4 feedback"). |
 | PA#4 C1: `eval` was a required check, but nothing in the repository showed it | AGENTS.md rule: a change outside the repository adds its exported JSON or a screenshot to `docs/`; the ruleset export is in section 1. |
+| PA#3: no per-lab limit on model calls | Per-lab cost cap checked before every model call, retries and fallbacks included; at the cap no call starts and the pair is `unsure` with cause `cost_cap` ([checker/src/checker/cost_cap.py](checker/src/checker/cost_cap.py), [docs/pa4/cost-cap.md](docs/pa4/cost-cap.md)); the dashboard panel "Highest lab spend / cap" shows it. |
+| PA#4: the eval must run when the eval gate's own scripts change | PR [#120](https://github.com/tkob-team/LeeTKOB/pull/120) (T146): `scripts/ci-eval-gate.sh`, `scripts/eval-cost-summary.mjs` and `scripts/eval-gate-decide.sh` are part of the content that triggers the eval (`scripts/eval-gate-decide.sh`, tested by `scripts/test-eval-gate-cache.sh`). |
 | Red team report on our deployment (AWAD-2Vinh-1Duong) | Limit cause per test (CPU, wall, output) shown to the student; all 14 scenarios answered in [docs/pa5/red-team-followup.md](docs/pa5/red-team-followup.md). |
 
-TODO(T163): the exact wording of the PA#4 feedback, and any other feedback item not listed here.
