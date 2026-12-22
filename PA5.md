@@ -1,0 +1,111 @@
+# PA#05 evidence
+
+Team: `23120255-23120262-23120264`. This file lists what a grader needs to check PA#05. Commands are
+the ones in the [README](README.md). Where a number comes from a file, the file is named.
+Accounts for the site and for Grafana: see `ACCESS.md` in the zip (not in Git).
+
+## 1. Deployment
+
+- Site: <https://tkob-leetkob.duckdns.org>
+- Version: <https://tkob-leetkob.duckdns.org/api/version> returns the deployed commit
+  ([contract](docs/contract/get-version.md)); the page footer shows its first 7 characters. On
+  2026-12-22 12:40 +07 it returned `661d012cd65ed1a12c75e563a7232e099e9c60f9` (`main` after PR #137,
+  with #134 to #137). `main` has one more merge, PR #138, which changes only the CI Maven cache.
+  TODO(T163): version and time of the final check before submission.
+- Deploy, from the clone on the VM ([README, Deployment runbook](README.md#deployment-runbook),
+  step 5):
+
+  ```sh
+  git pull --ff-only && sh deploy/release.sh   # build the checked-out commit, tag it by SHA, wait for /api/version
+  sh deploy/release.sh rollback                # start the previous tag again and check /api/version
+  ```
+
+- Configuration per environment (names only in Git, values never): the table "Where each
+  environment's configuration lives" in the [README](README.md#deployment-runbook). Production
+  values are in `deploy/.env` on the VM only (names in [deploy/.env.example](deploy/.env.example));
+  development uses an untracked `.env` (names in [.env.example](.env.example)); CI uses the
+  repository secrets `GEMINI_API_KEY` and `GEMINI_API_KEY_RELEASE`.
+- Rollback, checked on the VM twice on 2026-12-21 (the second time across migrations V9 and V10):
+  [docs/pa5/rollback-check.md](docs/pa5/rollback-check.md).
+- `main` ruleset `main-protection`, exported with `gh api repos/tkob-team/LeeTKOB/rulesets/26913957`
+  (GET only) on 2026-12-22 05:40 UTC: [docs/pa5/ruleset-main-protection.json](docs/pa5/ruleset-main-protection.json).
+  Pull request required; required checks `lint`, `format-check`, `typecheck`, `test`, `secrets`,
+  `eval`, `sandbox`, up to date with `main`; no bypass actors.
+
+## 2. FAQ entries we rely on
+
+From [LeeTKOB-FAQ](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md):
+
+| Entry | What the app does because of it |
+| --- | --- |
+| [FAQ-08](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-08) | Students see constraint results only after publish, as deductions with lines and reason; never rejected proposals, `unsure` or their sample membership. |
+| [FAQ-09](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-09) | The TA sees the cause of each `unsure` (model, schema, evidence mismatch, timeout, cost cap) and must pick `pass` or `violation` with at least one evidence line. |
+| [FAQ-10](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-10) | The queue holds every `violation`, every `unsure` and a random 10% (rounded up) of `pass` verdicts; any verdict can be changed before publish, and each change is logged. |
+| [FAQ-11](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-11) | Score = 10 minus the deductions, at least 0; a constraint is deducted once per submission, with its own amount. |
+| [FAQ-12](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-12) | Publish is per lab, after the deadline and with an empty queue, and repeating it changes nothing; afterwards only per-submission corrections with a reason. |
+| [FAQ-13](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-13) | A student appeals one deduction within 7 days of publish, with an explanation; the TA accepts or rejects it with a reason. |
+| [FAQ-14](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-14) | A rejected appeal cannot be reopened; the TA can still correct the grade. |
+
+## 3. Observability
+
+- Dashboard: <https://fondmoss2861.grafana.net/d/leetkob-pa5-ops/leetkob-pa5-operations>
+- Alert: <https://fondmoss2861.grafana.net/alerting/grafana/leetkob-pa5-judge-slo/view>
+- Viewer account: see `ACCESS.md` in the zip.
+- Logs of one submission: in Loki, `{job="leetkob"} | json | submission_id="<UUID>"`.
+- Trace of one submission: in Tempo, search the submission UUID without hyphens (it is the trace
+  ID). Spans: request acceptance, queue wait, judge grading, sandbox compile/run, verdict
+  persistence, checker constraint, hard rule, semantic analysis, model attempt (with cost), finding
+  persistence ([deploy/OPERATIONS.md](deploy/OPERATIONS.md), T161).
+- Evidence so far: [docs/pa5/t161-observability-local-check.md](docs/pa5/t161-observability-local-check.md)
+  (12 dashboard panels read back, a controlled alert drill that fired and recovered in Grafana Cloud
+  on 2026-12-22 04:19:10 and 04:20:10 +07, a synthetic 12-span trace) and
+  [docs/pa5/t161-grafana-api-evidence.json](docs/pa5/t161-grafana-api-evidence.json).
+  TODO(T163): a trace and log query of a real submission on the deployment, with screenshots.
+
+## 4. SLO and alert
+
+- SLO: at least 95% of eligible submissions get a stored verdict within 30 s, over a rolling
+  15-minute window. A job becomes eligible 30 s after it is enqueued; a job still unfinished or
+  finished late counts as a miss; an empty window is no data, not a breach
+  ([deploy/OPERATIONS.md](deploy/OPERATIONS.md)).
+- Alert: Grafana rule on the latest `leetkob_judge_slo_ratio_15m`, fires below 0.95, evaluated
+  every 30 s with no pending period; no-data and error states are not reported as a breach.
+  Entering or leaving firing also writes a `judge_turnaround_slo` event to the service log.
+- TODO(T163): whether the alert fired during load run 2, with the Alert History entry and the
+  matching Loki event.
+
+## 5. Load test
+
+80 student accounts each submit once to one lab within 10 s through the public URL. Full runbook,
+including how the class, the 80 accounts and the lab are prepared: [load/README.md](load/README.md).
+Secrets are typed without echo and passed by name only:
+
+```sh
+docker build -t leetkob-load load
+export BASE_URL=https://tkob-leetkob.duckdns.org LAB_ID=<lab uuid> LOAD_CLASS_ID=<class uuid> TA_EMAIL=<ta email>
+read -rs LOAD_SEED_SECRET; export LOAD_SEED_SECRET
+read -rs TA_PASSWORD; export TA_PASSWORD
+docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
+  -e BASE_URL -e LAB_ID -e LOAD_CLASS_ID -e LOAD_SEED_SECRET -e TA_EMAIL -e TA_PASSWORD \
+  leetkob-load > load/RESULT.md
+unset LOAD_SEED_SECRET TA_PASSWORD
+```
+
+Results, the bottleneck and what changed because of it: [load/RESULT.md](load/RESULT.md).
+Local runs: [load/LOCAL-RESULT.md](load/LOCAL-RESULT.md).
+
+## 6. Post-mortem and video
+
+- Post-mortem: [docs/postmortem/2026-12-09-sandbox-exit-137.md](docs/postmortem/2026-12-09-sandbox-exit-137.md)
+  (TODO(T163): merge PR #133, which adds this file).
+- Video: TODO(T163): link.
+
+## 7. Feedback addressed
+
+| Feedback | What we changed |
+| --- | --- |
+| PA#3 C7, PA#4 C3: commits split or merged after the work was done | AGENTS.md rule: one commit is one complete part with its tests, committed as soon as it works; never squash or rewrite afterwards (AI-LOG, 2026-12-18 "Agent rules from the PA#3 and PA#4 feedback"). |
+| PA#4 C1: `eval` was a required check, but nothing in the repository showed it | AGENTS.md rule: a change outside the repository adds its exported JSON or a screenshot to `docs/`; the ruleset export is in section 1. |
+| Red team report on our deployment (AWAD-2Vinh-1Duong) | Limit cause per test (CPU, wall, output) shown to the student; all 14 scenarios answered in [docs/pa5/red-team-followup.md](docs/pa5/red-team-followup.md). |
+
+TODO(T163): the exact wording of the PA#4 feedback, and any other feedback item not listed here.
