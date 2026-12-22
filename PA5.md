@@ -12,7 +12,8 @@ Accounts for the site and for Grafana: see `ACCESS.md` in the zip (not in Git).
   2026-12-22 12:40 +07 it returned `661d012cd65ed1a12c75e563a7232e099e9c60f9` (`main` after PR #137,
   with #134 to #137). The submitted version is the tag `pa5`: `/api/version` must return the same
   SHA as `git rev-parse 'pa5^{commit}'`. On 2026-12-22 17:09 +07 the deployment ran `dc6290e`
-  (`main` after PR #145).
+  (`main` after PR #145). On 2026-12-22 19:16 +07 the deployment ran `b408d8e` (`main` after
+  PR #146).
 - The load test ([section 5](#5-load-test)) ran on `661d012`. What changed since then
   (`git diff --stat 661d012..origin/main`):
   - `frontend/`: the TA review page requests the review sample (PR #141), appeal views, lab list
@@ -126,7 +127,7 @@ From [LeeTKOB-FAQ](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md):
   submission was left in the window, not because the SLO was met again
   ([alert history seen as Viewer](docs/pa5/t163-viewer-alert-history-1848.png)).
 - With no submission in the last 15 minutes Grafana shows the rule as "DatasourceNoData" (No data).
-  That is not an SLO breach. To see both firings, choose the range 2026-12-22 12:00–14:30 +07.
+  That is not an SLO breach. To see both firings, choose the range 2026-12-22 12:00–14:35 +07.
 
 ## 5. Load test
 
@@ -134,7 +135,8 @@ From [LeeTKOB-FAQ](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md):
 including how the class, the 80 accounts and the lab are prepared: [load/README.md](load/README.md).
 The lab and class below are the ones of run 3, the official run. `TA_EMAIL`, `TA_PASSWORD` and
 `LOAD_SEED_SECRET`: see ACCESS.md in the zip. `LOAD_WINDOW_SECONDS=9` leaves a margin under the
-10 s of the rubric (see the clock note in [load/RESULT.md](load/RESULT.md)). Secrets are typed without echo and passed by name only:
+10 s of the rubric (see the clock note in [load/RESULT.md](load/RESULT.md)). Secrets are typed without echo and passed by name only.
+Run the block line by line: each `read -rs` waits for a secret.
 
 ```sh
 docker build -t leetkob-load load
@@ -174,7 +176,8 @@ Local runs: [load/LOCAL-RESULT.md](load/LOCAL-RESULT.md).
   with `POST /api/auth/login` ([contract](docs/contract/post-auth-login.md)), then send
   `POST /api/labs/<lab>/submissions/<submission>/appeals/C1` with `{"reason":"..."}`
   ([contract](docs/contract/appeals.md)). Accounts: see ACCESS.md in the zip. Needs `curl` and `jq`;
-  the password is read without echo and the token is never printed:
+  the password is read without echo and the token is never printed. Run the block line by line:
+  `read -rs` waits for the password.
 
   ```sh
   BASE=https://tkob-leetkob.duckdns.org/api
