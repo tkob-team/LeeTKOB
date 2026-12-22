@@ -525,26 +525,28 @@ function LabReviewQueue({ labId }: { labId: string }) {
       ) : null}
 
       {queue && queue.totalPages > 1 ? (
-        <nav className="lk-row" aria-label="Phân trang">
-          <Button
-            disabled={page === 0}
-            onClick={() => {
-              setPage(page - 1);
-            }}
-          >
-            Trang trước
-          </Button>
+        <nav className="lk-pagination" aria-label="Phân trang">
           <span>
             Trang {queue.page + 1}/{queue.totalPages}
           </span>
-          <Button
-            disabled={page + 1 >= queue.totalPages}
-            onClick={() => {
-              setPage(page + 1);
-            }}
-          >
-            Trang sau
-          </Button>
+          <div className="lk-pagination__buttons">
+            <Button
+              disabled={page === 0}
+              onClick={() => {
+                setPage(page - 1);
+              }}
+            >
+              Trang trước
+            </Button>
+            <Button
+              disabled={page + 1 >= queue.totalPages}
+              onClick={() => {
+                setPage(page + 1);
+              }}
+            >
+              Trang sau
+            </Button>
+          </div>
         </nav>
       ) : null}
 

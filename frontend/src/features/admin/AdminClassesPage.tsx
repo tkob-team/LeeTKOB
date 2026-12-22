@@ -1,12 +1,22 @@
-import { useEffect, useState, type SubmitEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { Link } from 'react-router';
 import { api } from '../../api/client';
 import { problemFrom } from '../../api/problem-message';
 import type { ProblemDetails } from '../../api/problem';
 import { EmptyState } from '../../app/EmptyState';
 import { usePageTitle } from '../../app/usePageTitle';
-import { Button, FormField, InviteCode, ProblemAlert, useToast } from '../../components/ui';
+import {
+  Button,
+  FormField,
+  InviteCode,
+  Pagination,
+  ProblemAlert,
+  usePaging,
+  useToast,
+} from '../../components/ui';
 import type { Classroom } from '../lab-authoring/lab-api';
+import { CreateAccountPanel } from './CreateAccountPanel';
 import { adminClassPath, classNameError, personName, type AdminClass } from './admin-api';
 
 /** Creates a class; reports an empty or too long name under the field before sending anything. */
@@ -95,6 +105,11 @@ export function PeopleList({ people }: { people: AdminClass['tas'] }) {
 export function AdminClassesPage() {
   const [classes, setClasses] = useState<AdminClass[]>();
   const [problem, setProblem] = useState<ProblemDetails>();
+  /** The class just created: its page of the list opens. */
+  const [createdId, setCreatedId] = useState<string>();
+  const paging = usePaging(classes ?? [], undefined, createdId);
+  const [creatingAccount, setCreatingAccount] = useState(false);
+  const accountButton = useRef<HTMLButtonElement>(null);
   const toast = useToast();
   usePageTitle('Lớp học');
 
@@ -115,6 +130,7 @@ export function AdminClassesPage() {
 
   function onCreated(classroom: Classroom) {
     toast.show(`Đã tạo lớp ${classroom.name}.`);
+    setCreatedId(classroom.id);
     const row: AdminClass = {
       id: classroom.id,
       name: classroom.name,
@@ -130,13 +146,36 @@ export function AdminClassesPage() {
   return (
     <section className="lk-section" aria-labelledby="admin-classes-title">
       <header className="lk-section__head">
-        <h1 id="admin-classes-title" className="lk-page__title">
-          Lớp học
-        </h1>
+        <div className="lk-title-row">
+          <h1 id="admin-classes-title" className="lk-page__title">
+            Lớp học
+          </h1>
+          <Button
+            ref={accountButton}
+            aria-expanded={creatingAccount}
+            disabled={creatingAccount}
+            onClick={() => {
+              setCreatingAccount(true);
+            }}
+          >
+            Tạo tài khoản
+          </Button>
+        </div>
         <p className="lk-page__note">
           Tạo lớp và gửi mã mời cho sinh viên. Mở một lớp để xem thành viên và gán trợ giảng.
         </p>
       </header>
+      {creatingAccount ? (
+        <CreateAccountPanel
+          onClose={() => {
+            // Rendered at once, so the button is enabled again and can take the focus.
+            flushSync(() => {
+              setCreatingAccount(false);
+            });
+            accountButton.current?.focus();
+          }}
+        />
+      ) : null}
       <CreateClassForm onCreated={onCreated} />
       {problem ? <ProblemAlert problem={problem} /> : null}
       {!classes && !problem ? <p className="lk-page__note">Đang tải danh sách lớp…</p> : null}
@@ -144,43 +183,46 @@ export function AdminClassesPage() {
         <EmptyState title="Chưa có lớp">Tạo lớp đầu tiên bằng biểu mẫu phía trên.</EmptyState>
       ) : null}
       {classes?.length ? (
-        // On a narrow screen the table scrolls inside this frame, which takes keyboard focus.
-        <div className="lk-table-wrap" role="region" aria-label="Danh sách lớp" tabIndex={0}>
-          <table className="lk-table">
-            <thead>
-              <tr>
-                <th scope="col">Lớp</th>
-                <th scope="col">Trợ giảng</th>
-                <th scope="col">Sinh viên</th>
-                <th scope="col">Mã mời</th>
-              </tr>
-            </thead>
-            <tbody>
-              {classes.map((c) => (
-                <tr key={c.id}>
-                  <td className="lk-wrap">
-                    <Link to={adminClassPath(c.id)}>{c.name}</Link>
-                  </td>
-                  <td className="lk-wrap">
-                    {c.tas.length === 0 ? (
-                      <span className="lk-page__note">Chưa có trợ giảng</span>
-                    ) : (
-                      <PeopleList people={c.tas} />
-                    )}
-                  </td>
-                  <td>{c.studentCount}</td>
-                  <td>
-                    {c.inviteCode ? (
-                      <InviteCode code={c.inviteCode} classLabel={c.name} />
-                    ) : (
-                      'Chưa có mã mời'
-                    )}
-                  </td>
+        <>
+          {/* On a narrow screen the table scrolls inside this frame, which takes keyboard focus. */}
+          <div className="lk-table-wrap" role="region" aria-label="Danh sách lớp" tabIndex={0}>
+            <table className="lk-table">
+              <thead>
+                <tr>
+                  <th scope="col">Lớp</th>
+                  <th scope="col">Trợ giảng</th>
+                  <th scope="col">Sinh viên</th>
+                  <th scope="col">Mã mời</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {paging.visible.map((c) => (
+                  <tr key={c.id}>
+                    <td className="lk-wrap">
+                      <Link to={adminClassPath(c.id)}>{c.name}</Link>
+                    </td>
+                    <td className="lk-wrap">
+                      {c.tas.length === 0 ? (
+                        <span className="lk-page__note">Chưa có trợ giảng</span>
+                      ) : (
+                        <PeopleList people={c.tas} />
+                      )}
+                    </td>
+                    <td>{c.studentCount}</td>
+                    <td>
+                      {c.inviteCode ? (
+                        <InviteCode code={c.inviteCode} classLabel={c.name} />
+                      ) : (
+                        'Chưa có mã mời'
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Pagination label="Danh sách lớp" paging={paging} />
+        </>
       ) : null}
     </section>
   );

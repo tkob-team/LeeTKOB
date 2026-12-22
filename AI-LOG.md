@@ -1528,6 +1528,39 @@
 - **Not covered:** no run against the deployment; the endpoint scan was done by reading the source, not by recording the network.
 - **By hand:** <SV viết>
 
+## 2026-12-22 - Student labs grouped by class (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the `classId` field, the page states, the fallback to the flat table and the test list).
+- **Task:** group the labs of the student page "Đề bài" by class. Source: Hiep tried the marking account and thought the student had not joined a class, because the page named none.
+- **Kept:** the labs listed, their order and their scores; `GET /classes` as it is; the flat table "Danh sách lab" for labs that cannot be matched to a class; no migration.
+- **Changed:** `GET /student/labs` adds `classId` (contract 1.6.0, `SubmissionStatusContractTest.labListNamesTheClassOfEachLab`). `StudentLabsPage` also reads `GET /classes` and shows one section and one named table per class, a sentence for a class without a lab, and a request for an invite code when the student is in no class. The page keeps "Đang tải danh sách lab…" until both answers are known, so neither the flat table nor the "no class" sentence flashes. The invite form keeps its text and focus while the content moves around it (`StudentLabsPage.classes.test.tsx`).
+- **Changed (existing test, approved exception):** the expected sentence at line 60 of `StudentLabsPage.join.test.tsx` is now "Bạn chưa vào lớp nào. Nhập mã mời để vào lớp.". The requirement changed on purpose: that test answers `[]` to `GET /classes`, which means the student is in no class. Claude Code stopped and reported the conflict; Hiep approved the exception on 2026-12-22. It is the only line of an existing test that was edited.
+- **Rejected:** requesting `/student/labs` and `/classes` in parallel. An existing test expects a single request when the labs carry no `classId` (a backend before 1.6.0), so the page asks for the labs first and skips `/classes` in that case; the cost is one more round trip before the list shows.
+- **Not covered:** nothing was run against the deployment.
+- **By hand:** <SV viết>
+
+## 2026-12-22 - Paging of long lists in the UI (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the lists, the page sizes, the selection rules and the test list).
+- **Task:** page the long lists of the student, TA and admin screens, with one shared component.
+- **Kept:** API, contract and backend; `ReviewQueuePage` and its server-side paging; every existing test.
+- **Changed:** `components/ui/Pagination.tsx` with the `usePaging` hook. 10 rows per page: labs of a student (each class on its own, and the flat fallback table), labs of a class for its TA, the TA's classes, the admin's classes, appeals. 20 rows: students in `AdminClassPage`. A reload keeps the page, a shorter list falls back to the last page that exists, and a class or lab just created opens its page. In `AdminClassPage` "select all" covers the rows on screen, the selection is kept across pages, and Shift+click never reaches rows of another page. Appeals on other pages stay mounted but hidden, so a reason already typed is not lost.
+- **Changed (removal dialog, decided by Hiep on 2026-12-22):** when a selected student is on another page the dialog names everyone in a list that scrolls inside it, with the buttons in view. When all are on screen it keeps "5 names and N more", which an existing test and `docs/design-system/README.md` require; that document now describes both cases.
+- **Rejected:** a row number column. The table had none, and an existing test fixes the column positions; Hiep decided to leave it out.
+- **Limit:** paging is done in the client. The API still returns the whole list, so this shortens the screens but not the responses or the queries.
+- **Not covered:** nothing was run against the deployment.
+- **By hand:** <SV viết>
+
+## 2026-12-22 - T148, first part: the admin creates accounts (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the endpoint rules, the page states, the limits and the test list).
+- **Task:** a small first part of T148: an administrator creates a TA or student account in the UI. T148 is Hoang's task; Hoang agreed on 2026-12-22 that Hiep does this part.
+- **Kept:** the database schema (no migration), login, the other `/admin/` endpoints and every existing test.
+- **Changed:** `POST /admin/users` (`docs/contract/admin-users.md` 1.0.0, `AdminUsersContractTest`) takes email, display name and role TA or STUDENT. The server generates a 144-bit password with `SecureRandom`, stores only its BCrypt hash and returns it once with `no-store`. An email taken in any letter case is 409 `email-already-exists`, also for simultaneous requests. The response record leaves the password out of `toString`, because Spring logs response bodies at debug level; a test at TRACE level checks the log. The admin page "Lớp học" has a "Tạo tài khoản" form that shows the email and password once with copy buttons and the next step (`CreateAccount.test.tsx`, including the flow from creating a TA to assigning them on the class page).
+- **Rejected:** accepting a password from the client; echoing the name of an unknown field in the error, because a client could send a password there; closing the form while the request runs, because the password on its way would be lost.
+- **Limits:** no forced password change at the first sign-in (the rest of T148, still Pending), no password change or reset, no self-registration (T147), no CSV import (T149). If the response is lost, the account exists but its password cannot be recovered.
+- **Not covered:** nothing was run against the deployment.
+
 ## 2026-12-22 - T164: PA#5 walkthrough result (A, Hiep)
 
 - **Tool:** Claude Code; claude.ai as the planning session (the Result section, the screenshot times, the PA5.md changes and the new AGENTS.md rule).

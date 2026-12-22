@@ -386,7 +386,7 @@ export function CreateLabPage({ classroom }: CreateLabPageProps) {
         body: JSON.stringify(body),
       });
       void navigate(`/ta/classes/${encodeURIComponent(classId)}`, {
-        state: { created: lab.title ?? '' },
+        state: { created: lab.title ?? '', createdId: lab.id },
       });
     } catch (cause) {
       setProblem(problemFrom(cause));

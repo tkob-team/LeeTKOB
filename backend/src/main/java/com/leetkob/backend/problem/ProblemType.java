@@ -25,6 +25,7 @@ public enum ProblemType {
   APPEAL_ALREADY_RESOLVED("appeal-already-resolved", 409, "Appeal is already resolved"),
   APPEAL_NOT_FOUND("appeal-not-found", 404, "Appeal not found"),
   MEMBER_HAS_SUBMISSIONS("member-has-submissions", 409, "Student has submissions in this class"),
+  EMAIL_ALREADY_EXISTS("email-already-exists", 409, "Email already has an account"),
   CODE_TOO_LARGE("code-too-large", 413, "Code is too large"),
   UNSUPPORTED_MEDIA_TYPE("unsupported-media-type", 415, "Unsupported media type"),
   IDEMPOTENCY_KEY_REUSED(

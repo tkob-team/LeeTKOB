@@ -5,7 +5,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Reads the account a sign-in names; this endpoint never writes {@code users}. */
+/** Reads the account a sign-in names; it never writes {@code users}. */
 @Repository
 class AuthRepository {
 
