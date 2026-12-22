@@ -87,9 +87,12 @@ read -rs LOAD_SEED_SECRET; export LOAD_SEED_SECRET
 read -rs TA_PASSWORD; export TA_PASSWORD
 docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
   -e BASE_URL -e LAB_ID -e LOAD_CLASS_ID -e LOAD_SEED_SECRET -e TA_EMAIL -e TA_PASSWORD \
-  leetkob-load > load/RESULT.md
+  leetkob-load > load-report.md
 unset LOAD_SEED_SECRET TA_PASSWORD
 ```
+
+The raw report goes to `load-report.md` (ignored by Git). [load/RESULT.md](load/RESULT.md) is
+written by hand: the numbers are copied from the report, with the analysis.
 
 Results, the bottleneck and what changed because of it: [load/RESULT.md](load/RESULT.md).
 Local runs: [load/LOCAL-RESULT.md](load/LOCAL-RESULT.md).

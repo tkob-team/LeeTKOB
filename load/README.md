@@ -53,9 +53,13 @@ read -rs LOAD_SEED_SECRET; export LOAD_SEED_SECRET
 read -rs TA_PASSWORD; export TA_PASSWORD
 docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
   -e BASE_URL -e LAB_ID -e LOAD_CLASS_ID -e LOAD_SEED_SECRET -e TA_EMAIL -e TA_PASSWORD \
-  leetkob-load > load/RESULT.md
+  leetkob-load > load-report.md
 unset LOAD_SEED_SECRET TA_PASSWORD
 ```
+
+The report goes to `load-report.md` in the current folder, which Git ignores. `load/RESULT.md` is
+written by hand: copy the numbers of each run from its report into it, so a new run never
+overwrites the analysis.
 
 `-e NAME` without a value passes the variable from the shell, so no secret appears in the
 command line or the shell history (it is in the container's environment while it runs, and
@@ -169,7 +173,7 @@ In a second terminal, choose a fresh path for the run manifest outside Git.
 
 ```sh
 node scripts/submission-load.mjs --pa5-load --url http://127.0.0.1:18080 \
-  --lab LAB_UUID --seed-class CLASS_UUID --receipt-manifest /tmp/leetkob-receipts.json > load/RESULT.md
+  --lab LAB_UUID --seed-class CLASS_UUID --receipt-manifest /tmp/leetkob-receipts.json > load-report.md
 unset LOAD_SEED_SECRET
 ```
 
