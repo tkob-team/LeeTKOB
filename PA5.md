@@ -10,8 +10,13 @@ Accounts for the site and for Grafana: see `ACCESS.md` in the zip (not in Git).
 - Version: <https://tkob-leetkob.duckdns.org/api/version> returns the deployed commit
   ([contract](docs/contract/get-version.md)); the page footer shows its first 7 characters. On
   2026-12-22 12:40 +07 it returned `661d012cd65ed1a12c75e563a7232e099e9c60f9` (`main` after PR #137,
-  with #134 to #137). `main` has one more merge, PR #138, which changes only the CI Maven cache.
-  TODO(T163): version and time of the final check before submission.
+  with #134 to #137). The submitted version is the tag `pa5`: `/api/version` must return the same
+  SHA as `git rev-parse 'pa5^{commit}'`.
+- The load test ([section 5](#5-load-test)) ran on `661d012`. Since then
+  (`git diff --stat 661d012..origin/main`) no file under `backend/` or `checker/` and no Compose
+  file changed: the changes are the TA review page and appeal views in `frontend/` (PR #141), the
+  Grafana provisioning files in `deploy/grafana/`, the CI Maven cache action, `.gitignore` and
+  documentation.
 - Deploy, from the clone on the VM ([README, Deployment runbook](README.md#deployment-runbook),
   step 5):
 
@@ -94,7 +99,9 @@ From [LeeTKOB-FAQ](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md):
   [both log events](docs/pa5/t163-slo-alert-log-events-1328.png),
   [Alert History](docs/pa5/t163-slo-alert-history-1331.png) (also shows the 04:19 / 04:20 local drill).
   80 submissions in 10 s with about 120 s of queue wait cannot meet 95% within 30 s, so the SLO
-  is breached on purpose by the load test; it recovered once the queue drained.
+  is breached on purpose by the load test. The queue was empty at 13:11, but the alert only
+  resolved at 13:24, when the 80 submissions had left the 15-minute window and a new submission
+  met the SLO (ratio 1 over 1 job).
 
 ## 5. Load test
 
@@ -131,7 +138,12 @@ Dashboard during run 3: [14:17](docs/pa5/t163-run3-dashboard-1417-traffic-queue.
 [infrastructure failures](docs/pa5/t163-run3-dashboard-1422-infra-failures.png).
 Local runs: [load/LOCAL-RESULT.md](load/LOCAL-RESULT.md).
 
-## 6. Post-mortem and video
+## 6. Walkthrough, post-mortem and video
+
+- Walkthrough of the six steps on the deployment, 2026-12-22, with screenshots:
+  [docs/pa5/t164-walkthrough-handoff.md, Result](docs/pa5/t164-walkthrough-handoff.md#result).
+  It found that the TA page never requested the review sample; fixed in PR #141 and checked
+  again through the UI only on `350bdb8`.
 
 - Post-mortem: [docs/postmortem/2026-12-09-sandbox-exit-137.md](docs/postmortem/2026-12-09-sandbox-exit-137.md).
 - Video: TODO(T163): link.
