@@ -1349,6 +1349,7 @@
 - **Rejected:** promising that every accepted appeal recalculates a score even when a manual correction overrides it.
 - **Validation:** the new UI regression passed. Full root gates and hosted CI are repeated after integrating the T106 review fixes.
 - **Not covered:** deployed acceptance and human review remain pending.
+- **By hand:** Requested one independent review agent and asked Codex to refine T106/T107 before handing them over for review.
 
 ## 2026-12-21 - T106 review: prevent stale appeal refresh results (Hoang)
 
@@ -1359,6 +1360,7 @@
 - **Rejected:** allowing overlapping refresh responses to replace a newer state.
 - **Validation:** all three new regression tests failed before the fix; all seven appeal UI tests passed after it. Full root gates and hosted CI are checked again before handoff.
 - **Not covered:** deployed walkthrough and independent human acceptance remain pending.
+- **By hand:** Asked Codex to review and improve the completed implementation before preparing my progress report for the lead.
 
 ## 2026-12-21 - T106 review: enforce the creation deadline atomically (Hoang)
 
@@ -1369,6 +1371,7 @@
 - **Rejected:** a second independent time check followed by an unconditional INSERT, which retains the same race.
 - **Validation:** the new PostgreSQL regression delays the finding lookup past the cutoff; before the fix the API returned 201 instead of the required 409. After the fix it and all seven existing appeal contract tests passed.
 - **Not covered:** deployed acceptance remains pending.
+- **By hand:** Authorized database migration changes and Docker-based verification for completing T106.
 
 ## 2026-12-21 - T106 review follow-up: route changes and deterministic cutoff regression
 
@@ -1378,6 +1381,7 @@
 - **Changed:** key the inner appeals view by lab/submission so switching targets resets pending state, old data and errors. Added a fourth request-lifecycle regression; it failed before and passed after the fix. The new cutoff regression now models an already-passed early check against an expired persisted window instead of depending on a two-second wall-clock margin; the INSERT and all other queries remain real.
 - **Rejected:** resetting component state synchronously in an effect, and a timing-dependent cutoff test that could fail on an overloaded runner before reaching the code under test.
 - **Validation:** eight appeal UI tests passed; the deterministic PostgreSQL cutoff regression passed. Full gates and hosted CI follow.
+- **By hand:** Confirmed that PA5 had not been submitted, keeping the work focused on T106/T107 before the remaining post-PA5 tasks.
 
 ## 2026-12-21 - T159 evidence: one gitleaks false positive ignored (A, Hiep)
 
