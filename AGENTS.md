@@ -40,6 +40,7 @@ make test
 - One commit is one complete part that one sentence can describe, together with its tests; commit the tests before or with the code, and commit as soon as the part works (PA#3 C7 and PA#4 C3 lost points: commits were split after the work was done, and three guardrails shared commit a33860b).
 - A change to configuration outside the repository (ruleset, required checks, secrets, host configuration) adds its exported JSON or a screenshot to `docs/` in the same pull request; for secrets, names only (PA#4 C1: `eval` was a required check, but nothing in the repository showed it).
 - A manual check (a walkthrough on the deployment, a load test, an alert) is recorded in a file under `docs/`: the time with its time zone, the commands, and the results.
+- An endpoint that a user flow needs has a UI that calls it and a whole-flow test through that UI; a script that calls the API does not replace walking the flow in the UI (PA#4 called `POST /labs/{labId}/review-sample` from a script, so the TA page that never called it was only found in the walkthrough of 2026-12-22, [PR #141](https://github.com/tkob-team/LeeTKOB/pull/141)).
 - A test that reads a file outside its service folder declares that path in the service's inputs in `.github/ci-services.json`, or the sparse checkout of its pull request fails ([ADR 0004](docs/decisions/0004-affected-services.md)).
 
 ## Never
