@@ -33,6 +33,10 @@ emitted entries and no record from excluded sources. This is local pipeline evid
 - Verify Viewer login, no secrets or student identifiers in exported data, and record sanitized
   screenshots under `docs/pa5/`. The local token is not used or exposed by this test.
 
+> Note (2026-12-22): the deployment evidence (metrics, the logs and trace of one real submission,
+> the SLO alert that fired and resolved) is in [PA5.md](../../PA5.md), sections 3 and 4. The Viewer
+> login is still pending.
+
 ## Cloud write-path smoke (2026-12-22 04:05:18 ICT)
 
 A disposable Alloy v1.23.0 container received the private Grafana variables through the
@@ -51,6 +55,9 @@ The collector reported:
 Synthetic submission UUID: `876a1c7f-30b4-4694-bd3b-c1c0374794bc`.
 The token never appears in the output. These counters prove cloud write-path connectivity
 from the local fixture; the deployment log correlation and Viewer read access are pending.
+
+> Note (2026-12-22): the deployment log correlation is in [PA5.md](../../PA5.md), section 3; Viewer
+> read access is still pending.
 
 ## Deployment follow-up, 2026-12-22
 
