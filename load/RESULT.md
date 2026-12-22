@@ -44,7 +44,8 @@ to 149.2 s and 142.0 s ([LOCAL-RESULT.md](LOCAL-RESULT.md)).
 
 Only one submission reached the model because all 80 sent the same code, and the checker reuses an
 earlier model verdict for an identical SHA-256 of the code. PR #137 also makes each student send a
-different accepted variant (commit `dfe5c13`), so run 2 measures 80 separate model decisions.
+different accepted variant (commit `dfe5c13`), so a run on a lab that has not seen the variants
+measures up to 80 separate model decisions.
 
 **Repeating a run on the same lab.** Since `dfe5c13` student `i` always sends variant `i - 1`, so
 every run sends the same 80 programs. A repeated run on a lab that already received them gets
