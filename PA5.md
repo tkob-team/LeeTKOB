@@ -71,10 +71,18 @@ From [LeeTKOB-FAQ](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md):
   ID). Spans: request acceptance, queue wait, judge grading, sandbox compile/run, verdict
   persistence, checker constraint, hard rule, semantic analysis, model attempt (with cost), finding
   persistence ([deploy/OPERATIONS.md](deploy/OPERATIONS.md), T161).
-- Evidence so far: [docs/pa5/t161-observability-local-check.md](docs/pa5/t161-observability-local-check.md)
+- Evidence: [docs/pa5/t161-observability-local-check.md](docs/pa5/t161-observability-local-check.md)
   (12 dashboard panels read back, a controlled alert drill that fired and recovered in Grafana Cloud
   on 2026-12-22 04:19:10 and 04:20:10 +07, a synthetic 12-span trace) and
   [docs/pa5/t161-grafana-api-evidence.json](docs/pa5/t161-grafana-api-evidence.json).
+- Viewer account, checked by Hiep on 2026-12-22 18:46–18:49 +07 in a private browser window: sign-in
+  without a code, role Viewer. The dashboard shows data, Loki returns 12 lines for
+  `33e0c108-78b6-479e-9539-2f8d8ceb2ab1`, Tempo shows its trace with 16 spans across 3 services, and
+  the SLO alert history is readable. Screenshots: [dashboard](docs/pa5/t163-viewer-dashboard-1846.png),
+  [trace](docs/pa5/t163-viewer-trace-33e0c108-1847.png),
+  [alert history](docs/pa5/t163-viewer-alert-history-1848.png),
+  [logs](docs/pa5/t163-viewer-logs-33e0c108-1848.png). Loki and Tempo search the last hours by
+  default: pick a range that contains 2026-12-22 12:24 +07.
 - A real submission on the deployment, `33e0c108-78b6-479e-9539-2f8d8ceb2ab1` (2026-12-22, about
   12:24 +07): the Loki query returns 12 log events (API, judge worker, checker worker), and the
   trace `33e0c10878b6479e95392f8d8ceb2ab1` in Tempo has 16 spans across api, judge-worker and

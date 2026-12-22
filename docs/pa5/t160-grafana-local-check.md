@@ -37,6 +37,11 @@ emitted entries and no record from excluded sources. This is local pipeline evid
 > the SLO alert that fired and resolved) is in [PA5.md](../../PA5.md), sections 3 and 4. The Viewer
 > login is still pending.
 
+> Note (2026-12-22, 18:46–18:49 +07): the Viewer login was checked: a private browser window, sign-in
+> without a code, role Viewer; the dashboard shows data, Loki returns 12 lines for `33e0c108-…`,
+> Tempo shows the 16-span trace across 3 services, and the SLO alert history is readable. See
+> [PA5.md](../../PA5.md), section 3.
+
 ## Cloud write-path smoke (2026-12-22 04:05:18 ICT)
 
 A disposable Alloy v1.23.0 container received the private Grafana variables through the
@@ -58,6 +63,11 @@ from the local fixture; the deployment log correlation and Viewer read access ar
 
 > Note (2026-12-22): the deployment log correlation is in [PA5.md](../../PA5.md), section 3; Viewer
 > read access is still pending.
+
+> Note (2026-12-22, 18:46–18:49 +07): the Viewer login was checked: a private browser window, sign-in
+> without a code, role Viewer; the dashboard shows data, Loki returns 12 lines for `33e0c108-…`,
+> Tempo shows the 16-span trace across 3 services, and the SLO alert history is readable. See
+> [PA5.md](../../PA5.md), section 3.
 
 ## Deployment follow-up, 2026-12-22
 
