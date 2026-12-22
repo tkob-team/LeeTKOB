@@ -1596,4 +1596,4 @@
 - **Changed:** `docs/contract/appeals.md` 1.1.0 adds `reviewerName` (`users.display_name` of the reviewer, null while pending or without a name), read by one left join in `AppealRepository.list`. `TaAppealsPage` shows the name, or the ID when there is none. Tests: two in `AppealContractTest`, `TaAppealsPage.reviewer.test.tsx`.
 - **Limit:** the student route returns the same record, so a student's response also carries the name; the student page does not show it.
 - **Not covered:** nothing was run against the deployment.
-- **By hand:** <SV viết>
+- **By hand:** Hiep asked which weak points of the self-assessment could still be fixed before the tag, and chose this one because the rubric asks for a record of who decided.
