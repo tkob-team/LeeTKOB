@@ -71,7 +71,7 @@ Run by Hiep on <https://tkob-leetkob.duckdns.org> on 2026-12-22, times +07, with
 
 | Step | Result | Screenshot |
 | --- | --- | --- |
-| 1 | Lab "PA5 walkthrough thử 22/12" with two tests, C1 −2 and C2 −3, visible to both students. | none (see below) |
+| 1 | Lab "PA5 walkthrough thử 22/12" with two tests, C1 −2 and C2 −3, visible to both students. | none for this lab; the same setup on another lab: [lab `6d63d627…`, two constraints](t164-ui-lab-two-constraints-1642.png) |
 | 2 | Both submissions reached AC and the judge status changed on the page without a reload. Student 2's appeal before publication: 409 `lab-not-published` (12:44). | [409](t164-step2-early-appeal-409-1244.png) |
 | 3 | The TA reviewed both violations of student 2 and the sampled pass, then published at 14:45. The sample had to be requested by hand (see below). | [violation](t164-step3-review-violation.png), [sample missing](t164-step3-bug-sample-missing-1442.png), [sampled pass](t164-step3-sampled-pass-1445.png), [published](t164-step3-published-1445.png) |
 | 4 | Student 1: 10/10, no deduction. Student 2: 5/10 with C1 (−2) and C2 (−3) and their evidence line. | [student 1](t164-step4-student1-10-1446.png), [student 2](t164-step4-student2-5-1447.png) |
@@ -97,5 +97,33 @@ On the same deployment the TA appeal page renders constraint text as code
 - `sleep_for(4s)`: TLE "Quá giới hạn thời gian thực (3000 ms)" ([screenshot](t164-regression-tle-wall-1242.png)).
 - Writing 2000 lines of 1000 characters (over 1 MiB): RE "Vượt giới hạn đầu ra 1 MiB" ([screenshot](t164-regression-re-output-1242.png)).
 
-No screenshot exists of step 1 or of the judge status changing during step 2. The continuous
-video is the evidence for those.
+Step 1 of lab `507df5c2…` has no screenshot; the screenshot linked in step 1 is of a different
+lab, `6d63d627…` below, with the same two constraints. The judge status changing during step 2
+has no screenshot; the continuous video is the evidence for it.
+
+**UI-only recheck on deployment `63efd78`, lab `6d63d627-611b-4699-a837-e50e4f775fcc`** ("Sắp xếp –
+đã công bố", due 16:05, class "PA5 marking"). Every step was done through the UI; the footer shows
+`63efd78`.
+
+- The student lab page shows C1 (−2) and C2 (−3) with code formatting, and the lab list is grouped
+  by class (16:42): [lab](t164-ui-lab-two-constraints-1642.png), [labs by class](t164-ui-labs-by-class-1642.png).
+- The admin class page lists the 80 load students in pages ("Trang 1/4 · 80 mục", 16:44):
+  [students](t164-ui-students-paged-1644.png).
+- The review queue took the sample by itself: a "Mẫu ngẫu nhiên" pass of one student and the two
+  violations of the other, "3 mục chưa duyệt" (16:44): [queue](t164-ui-queue-sampled-1644.png).
+- Published at 16:45: [published](t164-ui-published-1645.png). Student 1 reads 10/10 and student 2
+  reads 5/10 (16:45, 16:46): [student 1](t164-ui-student1-10-1645.png), [student 2](t164-ui-student2-5-1646.png).
+
+**Account creation on deployment `dc6290e`** (PR #145; the footer of every screenshot shows
+`dc6290e`):
+
+- Creating a second account with an existing email is refused in the form: "Email này đã có tài
+  khoản. Dùng email khác." (17:05): [duplicate email](t164-ui-account-duplicate-email-1705.png).
+- The new TA account "Trợ giảng Thu" was assigned to the class "[test] admin" (17:05; the invite code
+  is blacked out in the screenshot): [TA assigned](t164-ui-ta-assigned-1705.png).
+- The new student account, signed in with its one-time password, has no class and no lab (17:07),
+  then joins "[test] admin" with the invite code (17:08):
+  [no class](t164-ui-student-no-class-1707.png), [no lab](t164-ui-student-no-lab-1707.png),
+  [joined](t164-ui-student-joined-1708.png).
+- The screen that shows the one-time password and the 17:06 screenshot are not in the repository
+  because they hold a password or an invite code.
