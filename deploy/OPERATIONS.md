@@ -17,8 +17,8 @@ The sampler uses read-only transactions and refreshes every 30 seconds.
   The dashboard counts attempts without cost data separately. Historical jobs without
   timing or attempt rows contribute only to compatible metrics.
 - Failure metrics show judge infrastructure errors and model timeouts.
-- The proposed SLO is at least 95% of eligible judge jobs with a verdict within 30 seconds over 15
-  minutes. Jobs older than 30 seconds are eligible. An eligible job still unfinished or
+- The PA#5 SLO ([PA5.md](../PA5.md), section 4) is at least 95% of eligible judge jobs with a
+  verdict within 30 seconds over 15 minutes. Jobs older than 30 seconds are eligible. An eligible job still unfinished or
   finished late violates the SLO. Older unfinished jobs still count until resolved.
   An empty cohort means no data. A database outage means unknown.
   An active alert stays open during no data or a database outage. A fresh eligible

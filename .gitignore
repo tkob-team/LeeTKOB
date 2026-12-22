@@ -13,3 +13,6 @@ deploy/release.log
 
 # Private PA5 marking credentials, included only in the submission zip.
 /ACCESS.md
+
+# Raw report of a load run (load/README.md); load/RESULT.md is written by hand from it.
+/load-report.md
