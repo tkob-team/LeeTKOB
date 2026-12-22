@@ -28,9 +28,11 @@ Accounts for the site and for Grafana: see `ACCESS.md` in the zip (not in Git).
 - Rollback, checked on the VM twice on 2026-12-21 (the second time across migrations V9 and V10):
   [docs/pa5/rollback-check.md](docs/pa5/rollback-check.md).
 - `main` ruleset `main-protection`, exported with `gh api repos/tkob-team/LeeTKOB/rulesets/26913957`
-  (GET only) on 2026-12-22 05:40 UTC: [docs/pa5/ruleset-main-protection.json](docs/pa5/ruleset-main-protection.json).
-  Pull request required; required checks `lint`, `format-check`, `typecheck`, `test`, `secrets`,
-  `eval`, `sandbox`, up to date with `main`; no bypass actors.
+  (GET only) on 2026-12-22 05:57 UTC: [docs/pa5/ruleset-main-protection.json](docs/pa5/ruleset-main-protection.json).
+  Pull request required, merge commit only (`allowed_merge_methods: ["merge"]`; squash and rebase
+  were removed on 2026-12-22, ruleset `updated_at` 05:54 UTC); required checks `lint`,
+  `format-check`, `typecheck`, `test`, `secrets`, `eval`, `sandbox`, up to date with `main`; no
+  bypass actors.
 
 ## 2. FAQ entries we rely on
 
