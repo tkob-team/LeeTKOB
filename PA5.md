@@ -62,7 +62,11 @@ From [LeeTKOB-FAQ](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md):
   (12 dashboard panels read back, a controlled alert drill that fired and recovered in Grafana Cloud
   on 2026-12-22 04:19:10 and 04:20:10 +07, a synthetic 12-span trace) and
   [docs/pa5/t161-grafana-api-evidence.json](docs/pa5/t161-grafana-api-evidence.json).
-  TODO(T163): a trace and log query of a real submission on the deployment, with screenshots.
+- A real submission on the deployment, `33e0c108-78b6-479e-9539-2f8d8ceb2ab1` (2026-12-22, about
+  12:24 +07): the Loki query returns 12 log events (API, judge worker, checker worker), and the
+  trace `33e0c10878b6479e95392f8d8ceb2ab1` in Tempo has 16 spans across api, judge-worker and
+  checker-worker. It has two model attempts: the first ended with `server_error`, the second was
+  `answered` and cost USD 0.000326.
 
 ## 4. SLO and alert
 
@@ -71,26 +75,38 @@ From [LeeTKOB-FAQ](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md):
   finished late counts as a miss; an empty window is no data, not a breach
   ([deploy/OPERATIONS.md](deploy/OPERATIONS.md)).
 - Alert: Grafana rule on the latest `leetkob_judge_slo_ratio_15m`, fires below 0.95, evaluated
-  every 30 s with no pending period; no-data and error states are not reported as a breach.
+  every 1 minute with no pending period; no-data and error states are not reported as a breach.
   Entering or leaving firing also writes a `judge_turnaround_slo` event to the service log.
-- TODO(T163): whether the alert fired during load run 2, with the Alert History entry and the
-  matching Loki event.
+- A second alert, [judge infrastructure failures](https://fondmoss2861.grafana.net/alerting/grafana/leetkob-pa5-judge-infra-failures/view),
+  fires when `leetkob_judge_infrastructure_failures_15m` is above 0
+  ([deploy/grafana/pa5-infra-alert.template.json](deploy/grafana/pa5-infra-alert.template.json)).
+- The SLO alert fired for real during load run 2 (2026-12-22, +07):
+
+  | Event | Firing | Resolved |
+  | --- | --- | --- |
+  | `judge_turnaround_slo` log event (Loki) | 13:09:59 (ratio 0.2, 80 jobs) | 13:24:30 (ratio 1) |
+  | Grafana Alert History | 13:11:10 Normal → Alerting | 13:25:10 Alerting → Normal |
+
+  80 submissions in 10 s with about 120 s of queue wait cannot meet 95% within 30 s, so the SLO
+  is breached on purpose by the load test; it recovered once the queue drained.
 
 ## 5. Load test
 
 80 student accounts each submit once to one lab within 10 s through the public URL. Full runbook,
 including how the class, the 80 accounts and the lab are prepared: [load/README.md](load/README.md).
-The lab and class below are the ones of run 1. `TA_EMAIL`, `TA_PASSWORD` and `LOAD_SEED_SECRET`:
-see ACCESS.md in the zip. Secrets are typed without echo and passed by name only:
+The lab and class below are the ones of run 3, the official run. `TA_EMAIL`, `TA_PASSWORD` and
+`LOAD_SEED_SECRET`: see ACCESS.md in the zip. `LOAD_WINDOW_SECONDS=9` leaves a margin under the
+10 s of the rubric (see the clock note in [load/RESULT.md](load/RESULT.md)). Secrets are typed without echo and passed by name only:
 
 ```sh
 docker build -t leetkob-load load
-export BASE_URL=https://tkob-leetkob.duckdns.org LAB_ID=1e2314bf-18a5-4ac0-823d-d17b304bf738 \
-  LOAD_CLASS_ID=9bd496a7-d88b-4a89-98e0-18d387fd78fc TA_EMAIL=<see ACCESS.md in the zip>
+export BASE_URL=https://tkob-leetkob.duckdns.org LAB_ID=00d0813e-03d3-47b4-b90b-ccab4b9d1a8b \
+  LOAD_CLASS_ID=209731a3-1e52-49da-8bf0-946257c81288 TA_EMAIL=<see ACCESS.md in the zip>
 read -rs LOAD_SEED_SECRET; export LOAD_SEED_SECRET
 read -rs TA_PASSWORD; export TA_PASSWORD
 docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
   -e BASE_URL -e LAB_ID -e LOAD_CLASS_ID -e LOAD_SEED_SECRET -e TA_EMAIL -e TA_PASSWORD \
+  -e LOAD_WINDOW_SECONDS=9 \
   leetkob-load > load-report.md
 unset LOAD_SEED_SECRET TA_PASSWORD
 ```
@@ -98,13 +114,14 @@ unset LOAD_SEED_SECRET TA_PASSWORD
 The raw report goes to `load-report.md` (ignored by Git). [load/RESULT.md](load/RESULT.md) is
 written by hand: the numbers are copied from the report, with the analysis.
 
-Results, the bottleneck and what changed because of it: [load/RESULT.md](load/RESULT.md).
+Results (run 3 is official: 80/80 accepted and judged, 0 failed, 0 duplicates, server-measured
+p95 123.0 s and drain 137.2 s, 80 submissions sent to the model for USD 0.026079), the bottleneck
+and what changed because of it: [load/RESULT.md](load/RESULT.md).
 Local runs: [load/LOCAL-RESULT.md](load/LOCAL-RESULT.md).
 
 ## 6. Post-mortem and video
 
-- Post-mortem: [docs/postmortem/2026-12-09-sandbox-exit-137.md](docs/postmortem/2026-12-09-sandbox-exit-137.md)
-  (TODO(T163): merge PR #133, which adds this file).
+- Post-mortem: [docs/postmortem/2026-12-09-sandbox-exit-137.md](docs/postmortem/2026-12-09-sandbox-exit-137.md).
 - Video: TODO(T163): link.
 
 ## 7. Feedback addressed
