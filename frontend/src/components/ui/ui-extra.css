@@ -799,6 +799,21 @@ a.lk-btn {
 .lk-dialog__list {
   padding-left: var(--space-6);
 }
+/* A long list in a dialog scrolls in its own box; the buttons stay in view on a low screen too. */
+.lk-dialog__scroll {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.lk-dialog__scroll:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.lk-dialog:has(.lk-dialog__scroll) .lk-dialog__actions {
+  position: sticky;
+  bottom: 0;
+  padding-block: var(--space-2);
+  background: var(--surface-raised);
+}
 
 /* Whole submission in the review panel: scrolls inside its own box; the line number can be a
    button that picks that line as the evidence line. */

@@ -11,7 +11,9 @@ import {
   ConfirmDialog,
   FormField,
   InviteCode,
+  Pagination,
   ProblemAlert,
+  usePaging,
   useToast,
 } from '../../components/ui';
 import type { Classroom } from '../lab-authoring/lab-api';
@@ -32,6 +34,9 @@ const NOT_FOUND_TYPES = new Set([
   'urn:leetkob:problem:class-not-found',
   'urn:leetkob:problem:invalid-request',
 ]);
+
+/** Students per page. */
+const STUDENT_PAGE_SIZE = 20;
 
 /** What removing a member does, by role (A1). */
 function consequence(member: AdminMember) {
@@ -214,11 +219,11 @@ export function AdminClassPage() {
   const [tas, setTas] = useState<TaAccount[]>([]);
   const [problem, setProblem] = useState<ProblemDetails>();
   const [removal, setRemoval] = useState<RemovalState>();
-  /** Ids of the selected students (B1); kept across reloads for the students still listed. */
+  /** Ids of the selected students (B1), on any page; kept across pages and reloads. */
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  /** Index of the last row whose checkbox was clicked, for Shift+click ranges. */
-  const lastClicked = useRef<number>(undefined);
-  const [bulkTargets, setBulkTargets] = useState<AdminMember[]>();
+  /** The student whose checkbox was clicked last, for Shift+click ranges within a page. */
+  const lastClicked = useRef<string>(undefined);
+  const [bulk, setBulk] = useState<{ targets: AdminMember[]; listAll: boolean }>();
   /** Bumped to focus the students heading after the next render. */
   const [focusStudents, setFocusStudents] = useState(0);
   const selectAll = useRef<HTMLInputElement>(null);
@@ -282,12 +287,18 @@ export function AdminClassPage() {
   );
 
   const studentsNow = members?.filter((m) => m.role === 'STUDENT') ?? [];
-  const selectable = studentsNow.filter((m) => m.submissionCount === 0);
-  const selectedCount = selectable.filter((m) => selected.has(m.id)).length;
+  const paging = usePaging(studentsNow, STUDENT_PAGE_SIZE);
+  /** Everyone who will be removed, on every page. */
+  const chosen = studentsNow.filter((m) => m.submissionCount === 0 && selected.has(m.id));
+  const selectedCount = chosen.length;
+  /** The rows "select all" acts on: the current page only. */
+  const pageSelectable = paging.visible.filter((m) => m.submissionCount === 0);
+  const pageSelectedCount = pageSelectable.filter((m) => selected.has(m.id)).length;
 
   useEffect(() => {
     if (selectAll.current) {
-      selectAll.current.indeterminate = selectedCount > 0 && selectedCount < selectable.length;
+      selectAll.current.indeterminate =
+        pageSelectedCount > 0 && pageSelectedCount < pageSelectable.length;
     }
   });
 
@@ -339,24 +350,33 @@ export function AdminClassPage() {
     setRemoval({ member, pending: false, blocked: false });
   }
 
-  /** A row checkbox; with Shift held, every selectable row between it and the last click follows. */
+  /**
+   * A row checkbox; with Shift held, every selectable row between it and the last click follows,
+   * if that click was on the same page (rows that are not shown are never selected unseen).
+   */
   function toggleRow(index: number, event: ChangeEvent<HTMLInputElement>) {
     const on = event.target.checked;
     const shift = 'shiftKey' in event.nativeEvent && (event.nativeEvent as MouseEvent).shiftKey;
-    const from = shift && lastClicked.current !== undefined ? lastClicked.current : index;
+    const last = paging.visible.findIndex((m) => m.id === lastClicked.current);
+    const from = shift && last >= 0 ? last : index;
     const [lo, hi] = from < index ? [from, index] : [index, from];
     const next = new Set(selected);
-    students.slice(lo, hi + 1).forEach((m) => {
+    paging.visible.slice(lo, hi + 1).forEach((m) => {
       if (m.submissionCount > 0) return;
       if (on) next.add(m.id);
       else next.delete(m.id);
     });
-    lastClicked.current = index;
+    lastClicked.current = paging.visible[index]?.id;
     setSelected(next);
   }
 
   function toggleAll(event: ChangeEvent<HTMLInputElement>) {
-    setSelected(event.target.checked ? new Set(selectable.map((m) => m.id)) : new Set());
+    const next = new Set(selected);
+    pageSelectable.forEach((m) => {
+      if (event.target.checked) next.add(m.id);
+      else next.delete(m.id);
+    });
+    setSelected(next);
   }
 
   const idle = selectedCount === 0;
@@ -450,7 +470,7 @@ export function AdminClassPage() {
                 <Button
                   variant="danger"
                   onClick={() => {
-                    setBulkTargets(selectable.filter((m) => selected.has(m.id)));
+                    setBulk({ targets: chosen, listAll: chosen.length > pageSelectedCount });
                   }}
                 >
                   {`Gỡ ${String(selectedCount)} sinh viên`}
@@ -465,9 +485,11 @@ export function AdminClassPage() {
                       <input
                         ref={selectAll}
                         type="checkbox"
-                        aria-label={`Chọn tất cả ${String(selectable.length)} sinh viên đang hiện`}
-                        checked={selectable.length > 0 && selectedCount === selectable.length}
-                        disabled={selectable.length === 0}
+                        aria-label={`Chọn tất cả ${String(pageSelectable.length)} sinh viên đang hiện`}
+                        checked={
+                          pageSelectable.length > 0 && pageSelectedCount === pageSelectable.length
+                        }
+                        disabled={pageSelectable.length === 0}
                         onChange={toggleAll}
                       />
                     </th>
@@ -480,7 +502,7 @@ export function AdminClassPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {students.map((student, index) => {
+                  {paging.visible.map((student, index) => {
                     const name = personName(student);
                     const locked = student.submissionCount > 0;
                     return (
@@ -523,6 +545,7 @@ export function AdminClassPage() {
                 </tbody>
               </table>
             </div>
+            <Pagination label="Sinh viên" paging={paging} />
           </>
         )}
       </section>
@@ -534,15 +557,16 @@ export function AdminClassPage() {
         onChange={setRemoval}
         onRemoved={onRemoved}
       />
-      {bulkTargets ? (
+      {bulk ? (
         <BulkRemoveDialog
-          targets={bulkTargets}
+          targets={bulk.targets}
+          listAll={bulk.listAll}
           className={classroom.name}
           classId={classroom.id}
           onFinished={onBulkFinished}
           onClose={() => {
-            setBulkTargets(undefined);
-            if (selectable.every((m) => !selected.has(m.id))) setFocusStudents((n) => n + 1);
+            setBulk(undefined);
+            if (selectedCount === 0) setFocusStudents((n) => n + 1);
           }}
         />
       ) : null}
