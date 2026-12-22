@@ -1,4 +1,5 @@
-import { useEffect, useState, type SubmitEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { Link } from 'react-router';
 import { api } from '../../api/client';
 import { problemFrom } from '../../api/problem-message';
@@ -15,6 +16,7 @@ import {
   useToast,
 } from '../../components/ui';
 import type { Classroom } from '../lab-authoring/lab-api';
+import { CreateAccountPanel } from './CreateAccountPanel';
 import { adminClassPath, classNameError, personName, type AdminClass } from './admin-api';
 
 /** Creates a class; reports an empty or too long name under the field before sending anything. */
@@ -106,6 +108,8 @@ export function AdminClassesPage() {
   /** The class just created: its page of the list opens. */
   const [createdId, setCreatedId] = useState<string>();
   const paging = usePaging(classes ?? [], undefined, createdId);
+  const [creatingAccount, setCreatingAccount] = useState(false);
+  const accountButton = useRef<HTMLButtonElement>(null);
   const toast = useToast();
   usePageTitle('Lớp học');
 
@@ -142,13 +146,36 @@ export function AdminClassesPage() {
   return (
     <section className="lk-section" aria-labelledby="admin-classes-title">
       <header className="lk-section__head">
-        <h1 id="admin-classes-title" className="lk-page__title">
-          Lớp học
-        </h1>
+        <div className="lk-title-row">
+          <h1 id="admin-classes-title" className="lk-page__title">
+            Lớp học
+          </h1>
+          <Button
+            ref={accountButton}
+            aria-expanded={creatingAccount}
+            disabled={creatingAccount}
+            onClick={() => {
+              setCreatingAccount(true);
+            }}
+          >
+            Tạo tài khoản
+          </Button>
+        </div>
         <p className="lk-page__note">
           Tạo lớp và gửi mã mời cho sinh viên. Mở một lớp để xem thành viên và gán trợ giảng.
         </p>
       </header>
+      {creatingAccount ? (
+        <CreateAccountPanel
+          onClose={() => {
+            // Rendered at once, so the button is enabled again and can take the focus.
+            flushSync(() => {
+              setCreatingAccount(false);
+            });
+            accountButton.current?.focus();
+          }}
+        />
+      ) : null}
       <CreateClassForm onCreated={onCreated} />
       {problem ? <ProblemAlert problem={problem} /> : null}
       {!classes && !problem ? <p className="lk-page__note">Đang tải danh sách lớp…</p> : null}
