@@ -21,6 +21,9 @@ Accounts for the site and for Grafana: see `ACCESS.md` in the zip (not in Git).
   - `backend/`: `GET /student/labs` returns `classId` for each lab (one more column in the student
     lab list query of `SubmissionRepository`), and the new `POST /admin/users`
     (`AdminUserController`, `AdminUserService`, problem type `email-already-exists`) with its tests.
+  - Appeal records carry `reviewerName`, the display name of the TA who resolved the appeal (null
+    while pending), shown on the TA appeal page ([PR #146](https://github.com/tkob-team/LeeTKOB/pull/146),
+    [contract](docs/contract/appeals.md) 1.1.0; one left join in `AppealRepository`, no migration).
   - Not changed, checked with the same diff: submission creation, the judge (`backend/.../judge`),
     the checker (`checker/`), database migrations and Compose files. The rest is the Grafana
     provisioning files in `deploy/grafana/`, the CI Maven cache action, `.gitignore` and
