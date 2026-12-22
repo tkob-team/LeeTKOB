@@ -78,11 +78,13 @@ From [LeeTKOB-FAQ](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md):
 
 80 student accounts each submit once to one lab within 10 s through the public URL. Full runbook,
 including how the class, the 80 accounts and the lab are prepared: [load/README.md](load/README.md).
-Secrets are typed without echo and passed by name only:
+The lab and class below are the ones of run 1. `TA_EMAIL`, `TA_PASSWORD` and `LOAD_SEED_SECRET`:
+see ACCESS.md in the zip. Secrets are typed without echo and passed by name only:
 
 ```sh
 docker build -t leetkob-load load
-export BASE_URL=https://tkob-leetkob.duckdns.org LAB_ID=<lab uuid> LOAD_CLASS_ID=<class uuid> TA_EMAIL=<ta email>
+export BASE_URL=https://tkob-leetkob.duckdns.org LAB_ID=1e2314bf-18a5-4ac0-823d-d17b304bf738 \
+  LOAD_CLASS_ID=9bd496a7-d88b-4a89-98e0-18d387fd78fc TA_EMAIL=<see ACCESS.md in the zip>
 read -rs LOAD_SEED_SECRET; export LOAD_SEED_SECRET
 read -rs TA_PASSWORD; export TA_PASSWORD
 docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
