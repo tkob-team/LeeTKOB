@@ -1692,3 +1692,13 @@
 - **Validation:** `CreateAccount.test.tsx` in WSL on 4 CPUs. 20 runs one after another with 12 busy loops: 1 of 20 failed before, 0 of 20 after. 60 more runs, 4 at a time with 8 busy loops: 0 of 60 failed before, 0 of 60 after. The failure is too rare on this machine for these numbers to prove the fix; the reason to expect it to hold is the order in which React runs the two kinds of effect.
 - **Not covered:** other components that move the focus in `useEffect` were not checked.
 - **By hand:** Hiep saw the red CI on `main` after merging PR #154, copied the failed test from the CI log, re-ran the job and found the same test failing in attempt 2, then chose to fix the component instead of re-running until it passed.
+
+## 2026-12-23 - T189 sandbox exit 137 OOM recheck and container state logging (B, Hoa)
+
+- Tool: Gemini (agent), Maven (Spotless, Checkstyle, Surefire) on Windows JDK 25, WSL bash syntax check.
+- Task: follow up the unexplained 2026-12-16 exit 137 failure (run 49865996088) from the PA#5 post-mortem by rechecking `State.OOMKilled` and capturing container state when exit 137 lacks OOM evidence.
+- Kept: run-phase exit 137 invariant (`MEMORY` only when Docker reports `OOMKilled=true`; otherwise infrastructure failure and retry), `DockerSandbox.decode`, `DockerSandboxOutcomeTest.java`, `DockerSandboxTest.java`, and existing `scripts/sandbox-stress.sh` modes.
+- Changed: added bounded 4-attempt `State.OOMKilled` rechecks (50, 100, 150 ms) and 6-field container-state parsing/logging (`sandbox_oom_delayed`, `sandbox_exit_137_without_oom`) in `DockerSandbox.java`; added `DockerSandboxOomInspectionTest.java` (8 unit tests); added `memory-inspect` mode to `scripts/sandbox-stress.sh`; wrote `docs/pa6/t189-sandbox-exit-137.md` and updated the post-mortem follow-up row.
+- Rejected: classifying exit 137 as `MEMORY` without Docker `OOMKilled=true` evidence, claiming the 2026-12-16 root cause is proven, logging student code or PII, and fabricating local Docker stress output while Docker Desktop is stopped.
+- Validation: `spotless:check` (0 issues), `checkstyle:check` (0 violations), `DockerSandboxOomInspectionTest` (8/8) and `DockerSandboxOutcomeTest` (4/4) passed locally on Windows JDK 25; `bash -n scripts/sandbox-stress.sh` passed in WSL. Live Docker sandbox verification runs in the PR `sandbox` CI job. Local heavy-load stress probe (`scripts/sandbox-stress.sh memory-inspect 60 12`) remains pending on a running Docker host.
+- By hand: Hoa scoped T189 from the PA#5 post-mortem follow-up and will review the Draft PR diff and decide whether to run the local Docker heavy-load probe before marking ready for Hiep.
