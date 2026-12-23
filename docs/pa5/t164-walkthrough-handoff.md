@@ -1,7 +1,8 @@
 # T164 PA#5 criterion 2 deployment walkthrough handoff
 
 Operator: Hiep. Status: the walkthrough was run on the deployment on 2026-12-22 ([Result](#result));
-the continuous post-tag video is still to be recorded.
+the continuous post-tag video was recorded on 2026-12-23 01:25 +07 on `67103f2`:
+<https://youtu.be/U-jvY18RqsQ> (9:21, unlisted).
 The operator must use a dedicated synthetic class and the marking TA and two student accounts.
 Record the deployment version before testing. Do not use real student records or commit passwords.
 After the PA5 tag is deployed, record one continuous video of these six steps (at most 10 minutes)
@@ -46,7 +47,7 @@ specific limit captions in the student page (contract 1.5.0, PR #131). Retain sa
 Record UTC+07 timestamp, URL, commit, actual result for each step, any failure and the screenshot
 or video reference. Capture Grafana trace/log link for one synthetic submission while rehearsing
 T160/T161. Update PA5.md with the continuous post-tag recording link. The checklist was completed
-on 2026-12-22 ([Result](#result)); only the video link is missing.
+on 2026-12-22 ([Result](#result)); the video link is in [PA5.md](../../PA5.md), section 6.
 
 ## Related review evidence before handoff (2026-12-22 ICT)
 
