@@ -27,6 +27,7 @@ import {
 } from '../../components/ui';
 import { formatDateTime, labTitle, type Classroom, type LabDetail } from '../lab-authoring/lab-api';
 import { labPhase } from '../lab-authoring/lab-phase';
+import { verdictCaption } from '../submit-judge/verdict-text';
 import { taClassPath } from '../ta-classes/ta-classes-api';
 import { SourceViewer } from './SourceViewer';
 import {
@@ -623,6 +624,12 @@ function SubmissionBlock({
         </span>
         <span>
           Chấm test <JudgeResult code={item.verdict ?? 'pending'} />
+          {item.limitCause && item.verdict && item.verdict !== 'pending' ? (
+            <span className="lk-page__note">
+              {' '}
+              {verdictCaption(item.verdict, undefined, item.limitCause)}
+            </span>
+          ) : null}
         </span>
         <span className="lk-page__note">
           Mã bài nộp <span className="lk-mono">{label}</span>

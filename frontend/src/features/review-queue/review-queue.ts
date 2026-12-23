@@ -1,4 +1,5 @@
 import type { JudgeCode, Verdict } from '../../components/ui';
+import type { LimitCause } from '../submit-judge/verdict-events';
 
 /** Response of GET /labs/{labId}/review-queue (docs/contract/get-review-queue.md). */
 export interface ReviewQueuePage {
@@ -44,6 +45,7 @@ export interface ReviewItem {
   submittedAt: string;
   judgeStatus: 'queued' | 'grading' | 'completed';
   verdict: JudgeCode | null;
+  limitCause?: LimitCause;
   reviewStatus: 'reviewing' | 'checked' | 'not_checked';
   needsReview: boolean;
   constraints: ConstraintFinding[];
