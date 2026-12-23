@@ -1622,6 +1622,25 @@
 - **Not covered:** the load test was not run again, and the server's times of run 4 were not read. The Playwright and Safari results are as reported by the people who started them; no log or screenshot of them is in the repository.
 - **By hand:** Hiep ran the marker's load command himself (2026-12-22 22:35 +07), then created the tag, deployed it and compared `/api/version` with it. At 23:40 he checked on the VM that automatic reboot is off and every service restarts by itself. He recorded the six steps in one take and sent the two refused appeals from the console; earlier takes were dropped when the assistant's snippet failed. On 2026-12-23 he fixed the panel axis in Grafana, and corrected one grade and read it back as the student (T107). He decided to keep the tag where it was and to change only documents and one dashboard panel after it.
 
+## 2026-12-23 - T175 rollback-compatible migrations (B, Hoa)
+
+- Tool: Codex.
+- Task: record the rule derived from the deployed rollback rehearsal.
+- Kept: existing Flyway migrations, release script and review/approval policy.
+- Changed: append-only migration rule; compatibility of the previous release; expand, backfill, switch and delayed contract with an explicit point of no return.
+- Rejected: editing applied migrations, renaming columns in place, and claiming that a code rollback undoes SQL.
+- Evidence: the T159 run 2 record in docs/pa5/rollback-check.md shows release 149c529 starting successfully on schema V10; V10 adds objects and remains after rollback. Documentation-only change.
+- By hand: Hoa scoped T175 from the T159 run 2 rollback check, verified the docs/pa5/rollback-check.md#not-covered-in-run-2 anchor and AGENTS.md wording in the PR #150 diff, and confirmed no migrations or code files were modified.
+
+## 2026-12-23 - T176 TA queue displays sandbox limit causes (B, Hoa)
+
+- Tool: Codex.
+- Kept: contract 1.4.0, existing verdict badges and student-facing caption formatter.
+- Changed: optional limitCause in the queue response type and a visible caption next to the judge badge when a cause exists.
+- Rejected: guessing CPU for older TLE results when no cause is present, and changing the backend contract.
+- Validation: new regression failed before the fix; 118 tests passed afterwards, frontend lint/format/typecheck passed. See docs/pa6/t176-ta-limit-cause.md. Deployment acceptance remains pending.
+- By hand: Hoa scoped T176 to reuse verdictCaption without changing contract 1.4.0, checked the ReviewQueuePage.tsx diff and the six cases in ReviewQueuePage.limit-cause.test.tsx (cpu, wall, memory, output, legacy TLE without cause, pending), and deferred live VM verification until after the PA#5 freeze.
+
 ## 2026-12-23 - T178 Vietnamese model reasons (B, Hoa)
 
 - Tool: Codex.
