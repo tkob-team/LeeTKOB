@@ -115,6 +115,45 @@ Commit `661d012`. Started 2026-12-22 14:13:31 +07 (UTC 2026-12-22T07:13:31.116Z)
 | Cost of those calls (USD, attempts / calls) | 0.026079 / 0.026079 |
 | Result | PASS |
 
+## Run 4 (rehearsal of the marker's command)
+
+The command of [PA5.md, section 5](../PA5.md#5-load-test), run as a marker would run it. Commit `b408d8e`;
+the tag `pa5` (`67103f2`) has the same code: `git diff --stat b408d8e..67103f2` lists only
+documentation and screenshots. Started 2026-12-22 22:35:32 +07 (UTC 2026-12-22T15:35:32.515Z), the lab
+of run 3 (`00d0813e-03d3-47b4-b90b-ccab4b9d1a8b`), `LOAD_WINDOW_SECONDS=9`.
+
+| Measure | Value |
+| --- | --- |
+| Students (distinct accounts) | 80 |
+| Requests sent within the window | 80/80 (last sent at 8887 ms) |
+| Submissions accepted (201, or 200 replay) | 80 |
+| Different code variants / distinct SHA-256 among accepted | 80 / 80 |
+| Responses by status | `{"201":80}` |
+| Students who retried after 429 or 5xx | 0 |
+| Final judge result (verdict) received | 80/80 |
+| Checker finished (TA queue no longer "reviewing") | 80/80 |
+| Verdicts | `{"AC":80}` |
+| Created twice (duplicates) | 0 |
+| Students whose count changed by other than 1 | 0 |
+| New submissions in the lab (model-usage) | 80 |
+| Submit → verdict p50 / p95 | 68486 ms / 119857 ms |
+| Queue drained (first send → last verdict) | 134475 ms |
+| Queue drained incl. checker (first send → last checked) | 134759 ms |
+| Submissions sent to the model | 0 |
+| Model calls / provider attempts | 0 / 0 (0 without price) |
+| Cost of those calls (USD, attempts / calls) | 0 / 0 |
+| Result | PASS |
+
+What to expect when you run this command again on this lab; both are correct behaviour:
+
+- **Almost no model calls** (0 in this run). The lab already received the same 80 programs in run 3, so
+  the checker reuses those verdicts. To measure the model again, create a new lab with `prepare`.
+- **The SLO alert fires.** 80 submissions within 10 s wait longer than 30 s in the queue (p50 above:
+  68.5 s), so fewer than 95% get a verdict within 30 s. It resolves when they leave the 15-minute window.
+
+The times are the script's. The server's times and the alert history of this run were not recorded
+here, so it is not in the table below. Run 3 stays the official result.
+
 ## Measured by the server
 
 From `judge_jobs` (`enqueued_at` → `finished_at`) of the 80 submissions of each run:
