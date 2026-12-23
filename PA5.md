@@ -210,7 +210,7 @@ Local runs: [load/LOCAL-RESULT.md](load/LOCAL-RESULT.md).
 
   The quick way: on the TA page that creates a lab, press "Nhập thư mục" and choose
   `eval/dev/problems/sort-merge`. Its C1 is written this way and its C2 goes to the model. The
-  deductions in that folder are 3 and 4 (the walkthrough used 2 and 3).
+  walkthrough of 2026-12-22 used deductions of 2 and 3; the video uses 3 and 4, as in that folder.
 
 ## 7. Feedback addressed
 
