@@ -81,7 +81,8 @@ Rules:
 - "pass": the code satisfies the constraint. Evidence is an empty list.
 - "unsure": the code alone does not let you decide. Evidence is an empty list.
 - "reason": one or two sentences in Vietnamese with full diacritics (proper accents, never
-  unaccented ASCII Vietnamese) for the teaching assistant. Keep C++ identifiers,
+  unaccented ASCII Vietnamese; write "tiếng Việt có dấu đầy đủ", e.g. "Đoạn mã vi phạm ràng
+  buộc.") for the teaching assistant. Keep C++ identifiers,
   JSON keys, verdict values and quoted evidence exactly as required by the schema.
 - Answer only with JSON that matches the response schema. Never give points or grades.
 
@@ -126,7 +127,8 @@ Rules:
   what it requires. If they are ordinary code that the constraint does not address, or you
   are not sure, answer false: a wrong violation costs the student points.
 - "reason": one or two sentences in Vietnamese with full diacritics (proper accents, never
-  unaccented ASCII Vietnamese) for the teaching assistant. Keep C++ identifiers,
+  unaccented ASCII Vietnamese; write "tiếng Việt có dấu đầy đủ", e.g. "Đoạn mã vi phạm ràng
+  buộc.") for the teaching assistant. Keep C++ identifiers,
   JSON keys, verdict values and quoted evidence exactly as required by the schema.
 - Answer only with JSON that matches the response schema. Never give points or grades.
 
