@@ -1601,3 +1601,11 @@
 - **Limit:** the student route returns the same record, so a student's response also carries the name; the student page does not show it.
 - **Not covered:** nothing was run against the deployment.
 - **By hand:** Hiep asked which weak points of the self-assessment could still be fixed before the tag, and chose this one because the rubric asks for a record of who decided.
+
+## 2026-12-23 - T166 PA6 self-assessment preparation (B, Hoa)
+
+- Tool: Codex.
+- Kept: official report template and assessment weights, existing evidence and honest scope.
+- Changed: prepared the four-section draft and a companion evidence index with all feature and workflow rows.
+- Rejected: guessing contribution shares or scores, reporting PA5 CI as final PA6 CI, or claiming a Tool: none task for the team without the member's confirmation.
+- Validation: compared F1-F11 and W1.1-W4.3 to the supplied template and checked cited PR authors. T184, final deployment/demo evidence, team agreement and PDF export/submission remain pending.
