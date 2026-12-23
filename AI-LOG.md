@@ -1601,3 +1601,12 @@
 - **Limit:** the student route returns the same record, so a student's response also carries the name; the student page does not show it.
 - **Not covered:** nothing was run against the deployment.
 - **By hand:** Hiep asked which weak points of the self-assessment could still be fixed before the tag, and chose this one because the rubric asks for a record of who decided.
+
+## 2026-12-23 - T175 rollback-compatible migrations (B, Hoa)
+
+- Tool: Codex.
+- Task: record the rule derived from the deployed rollback rehearsal.
+- Kept: existing Flyway migrations, release script and review/approval policy.
+- Changed: append-only migration rule; compatibility of the previous release; expand, backfill, switch and delayed contract with an explicit point of no return.
+- Rejected: editing applied migrations, renaming columns in place, and claiming that a code rollback undoes SQL.
+- Evidence: the T159 run 2 record in docs/pa5/rollback-check.md shows release 149c529 starting successfully on schema V10; V10 adds objects and remains after rollback. Documentation-only change.
