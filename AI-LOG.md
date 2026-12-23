@@ -1681,3 +1681,14 @@
   wrongful 0, recall 100%, unsure 16.7%. CI eval on existing dev and own remains required.
 - By hand: Hoa supplied the PA6 rubric and authorized the separate local eval key and independent
   diagnostic dataset.
+
+## 2026-12-23 - Focus after creating an account (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the change from `useEffect` to `useLayoutEffect` and the measurement).
+- **Task:** fix the red CI on `main` after PR #154 (`f243e52`). In [run 51282557738](https://github.com/tkob-team/LeeTKOB/actions/runs/51282557738) `test-frontend` failed in both attempts with 1 of 588 tests, the same one: `CreateAccount.test.tsx:103`, focus still on `<body>` when the heading "Đã tạo tài khoản" was already shown ([attempt 1](https://github.com/tkob-team/LeeTKOB/actions/runs/51282557738/job/158413659057), 08:05 UTC; [attempt 2](https://github.com/tkob-team/LeeTKOB/actions/runs/51282557738/job/158421275484), 08:18 UTC). PR #154 did not touch the frontend.
+- **Cause:** `CreateAccountPanel` moved the focus in `useEffect`, which React may run after the new heading is already in the page. The test looks at the focus as soon as it finds the heading, so it can look too early.
+- **Changed:** that effect is now `useLayoutEffect`, which runs in the same step that puts the heading in the page.
+- **Kept:** every existing test, and the focus targets (the email field, then the heading).
+- **Validation:** `CreateAccount.test.tsx` in WSL on 4 CPUs. 20 runs one after another with 12 busy loops: 1 of 20 failed before, 0 of 20 after. 60 more runs, 4 at a time with 8 busy loops: 0 of 60 failed before, 0 of 60 after. The failure is too rare on this machine for these numbers to prove the fix; the reason to expect it to hold is the order in which React runs the two kinds of effect.
+- **Not covered:** other components that move the focus in `useEffect` were not checked.
+- **By hand:** Hiep saw the red CI on `main` after merging PR #154, copied the failed test from the CI log, re-ran the job and found the same test failing in attempt 2, then chose to fix the component instead of re-running until it passed.
