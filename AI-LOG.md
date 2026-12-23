@@ -1692,3 +1692,11 @@
 - **Validation:** `CreateAccount.test.tsx` in WSL on 4 CPUs. 20 runs one after another with 12 busy loops: 1 of 20 failed before, 0 of 20 after. 60 more runs, 4 at a time with 8 busy loops: 0 of 60 failed before, 0 of 60 after. The failure is too rare on this machine for these numbers to prove the fix; the reason to expect it to hold is the order in which React runs the two kinds of effect.
 - **Not covered:** other components that move the focus in `useEffect` were not checked.
 - **By hand:** Hiep saw the red CI on `main` after merging PR #154, copied the failed test from the CI log, re-ran the job and found the same test failing in attempt 2, then chose to fix the component instead of re-running until it passed.
+
+## 2026-12-23 - T166 PA6 self-assessment preparation (B, Hoa)
+
+- Tool: Codex.
+- Kept: official report template and assessment weights, existing evidence and honest scope.
+- Changed: prepared the four-section draft and a companion evidence index with all feature and workflow rows.
+- Rejected: guessing contribution shares or scores, reporting PA5 CI as final PA6 CI, or claiming a Tool: none task for the team without the member's confirmation.
+- Validation: compared F1-F11 and W1.1-W4.3 to the supplied template and checked cited PR authors. T184, final deployment/demo evidence, team agreement and PDF export/submission remain pending.
