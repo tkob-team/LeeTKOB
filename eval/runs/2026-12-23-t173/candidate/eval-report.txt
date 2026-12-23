@@ -1,4 +1,4 @@
-LeeTKOB eval · data .\eval\t173-heldout · predictions .-model-eval\candidate\predictions.jsonl
+LeeTKOB eval · data eval/t173-heldout · predictions eval/runs/2026-12-23-t173/candidate/predictions.jsonl
 6 solutions, 12 (solution, constraint) pairs: 7 labelled pass, 5 labelled violation
 
 Metrics
