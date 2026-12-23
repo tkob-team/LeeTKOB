@@ -1629,3 +1629,4 @@
 - Changed: optional limitCause in the queue response type and a visible caption next to the judge badge when a cause exists.
 - Rejected: guessing CPU for older TLE results when no cause is present, and changing the backend contract.
 - Validation: new regression failed before the fix; 118 tests passed afterwards, frontend lint/format/typecheck passed. See docs/pa6/t176-ta-limit-cause.md. Deployment acceptance remains pending.
+- By hand: Hoa scoped T176 to reuse verdictCaption without changing contract 1.4.0, checked the ReviewQueuePage.tsx diff and the six cases in ReviewQueuePage.limit-cause.test.tsx (cpu, wall, memory, output, legacy TLE without cause, pending), and deferred live VM verification until after the PA#5 freeze.
