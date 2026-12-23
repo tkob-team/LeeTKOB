@@ -1601,3 +1601,11 @@
 - **Limit:** the student route returns the same record, so a student's response also carries the name; the student page does not show it.
 - **Not covered:** nothing was run against the deployment.
 - **By hand:** Hiep asked which weak points of the self-assessment could still be fixed before the tag, and chose this one because the rubric asks for a record of who decided.
+
+## 2026-12-23 - T176 TA queue displays sandbox limit causes (B, Hoa)
+
+- Tool: Codex.
+- Kept: contract 1.4.0, existing verdict badges and student-facing caption formatter.
+- Changed: optional limitCause in the queue response type and a visible caption next to the judge badge when a cause exists.
+- Rejected: guessing CPU for older TLE results when no cause is present, and changing the backend contract.
+- Validation: new regression failed before the fix; 118 tests passed afterwards, frontend lint/format/typecheck passed. See docs/pa6/t176-ta-limit-cause.md. Deployment acceptance remains pending.
