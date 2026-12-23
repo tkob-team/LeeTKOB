@@ -1,0 +1,25 @@
+{
+  "pairs": 12,
+  "passLabels": 7,
+  "violationLabels": 5,
+  "wrongful": 2,
+  "caught": 3,
+  "recall": 0.6,
+  "unsure": 2,
+  "unsureRate": 0.16666666666666666,
+  "missing": 0,
+  "thresholds": {
+    "maxWrongful": 0,
+    "minRecall": 0.9,
+    "maxUnsure": 0.2
+  },
+  "pass": false,
+  "wrongfulPairs": [
+    "absolute-sum/s01 C1",
+    "absolute-sum/s04 C1"
+  ],
+  "missedPairs": [
+    "absolute-sum/s03 C2",
+    "absolute-sum/s04 C2"
+  ]
+}

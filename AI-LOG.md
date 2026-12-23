@@ -1601,3 +1601,17 @@
 - **Limit:** the student route returns the same record, so a student's response also carries the name; the student page does not show it.
 - **Not covered:** nothing was run against the deployment.
 - **By hand:** Hiep asked which weak points of the self-assessment could still be fixed before the tag, and chose this one because the rubric asks for a record of who decided.
+
+## 2026-12-23 - T173 investigate wrongful deductions (B, Hoa)
+
+- Tool: Codex, local C++ compiler and real Gemini eval.
+- Kept: existing dev/own labels, thresholds and verification gate, no access to examiner data.
+- Changed: independent six-solution dataset; ambiguous user-defined imports become unsure;
+  primary and verification prompts require evidence of actual computation, respecting exceptions.
+- Rejected: attributing the two examiner cases to this synthetic reproduction, loosening eval
+  thresholds, and accepting the intermediate run (60% recall, 33.3% unsure) as complete.
+- Validation: 24 C++ test executions, 79 targeted Python tests, Ruff and source/new-test mypy passed.
+  Real-model baseline/intermediate/final evidence is in eval/runs/2026-12-23-t173; final
+  wrongful 0, recall 100%, unsure 16.7%. CI eval on existing dev and own remains required.
+- By hand: Hoa supplied the PA6 rubric and authorized the separate local eval key and independent
+  diagnostic dataset.
