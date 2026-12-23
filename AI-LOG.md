@@ -1638,3 +1638,13 @@
 - Validation: 17 pairs, zero wrongful deductions, 10/10 recall, zero unsure; five primary and
   three verification explanations observed in Vietnamese (some without full diacritics).
   Evidence: eval/runs/2026-12-23-t178-own.
+
+## 2026-12-23 - T178 Vietnamese diacritics follow-up (B, Hoa)
+
+- Tool: Gemini (agent), pytest/ruff/mypy, and local `gemini-3.5-flash-lite` eval on `eval/own`.
+- Task: address PR #152 review feedback that 4/8 reasons lacked Vietnamese diacritics.
+- Kept: JSON schema, verdict semantics, evidence matching, existing tests, and `eval/runs/2026-12-23-t178-own`.
+- Changed: added explicit full-diacritics wording (`8b3cf83`) and a short accented Vietnamese example cue (`efaeeb7`) to both prompts with two new unit tests; saved sanitized v2 evidence in `eval/runs/2026-12-23-t178-own-v2/`.
+- Rejected: accepting the intermediate `8b3cf83` run (7/8 accented, `modpow-fast/s01` verification still unaccented ASCII Vietnamese).
+- Validation: 27 targeted tests, Ruff lint/format, and mypy passed. Local v2 `eval/own` run: 17 pairs, 0 wrongful, 10/10 recall, 0 unsure (PASS), 8/8 explanations with full Vietnamese diacritics.
+- By hand: Hoa acted on Hiep's review feedback (4/8 unaccented reasons), authorized the local real-model re-runs on `eval/own`, rejected the 7/8 intermediate run where `modpow-fast/s01` verification still omitted diacritics, and inspected every sentence of the final 8/8 run for proper Vietnamese diacritics.
