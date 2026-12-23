@@ -1601,3 +1601,11 @@
 - **Limit:** the student route returns the same record, so a student's response also carries the name; the student page does not show it.
 - **Not covered:** nothing was run against the deployment.
 - **By hand:** Hiep asked which weak points of the self-assessment could still be fixed before the tag, and chose this one because the rubric asks for a record of who decided.
+
+## 2026-12-23 - T178 Vietnamese model reasons (B, Hoa)
+
+- Tool: Codex.
+- Kept: provider schema, verdict semantics, evidence matching, PII filters and independent verification.
+- Changed: ask Gemini for one or two Vietnamese sentences in both prompts; test the instructions.
+- Rejected: translating JSON keys, evidence or code; model unit tests do not call Gemini.
+- Validation: 25 targeted tests passed, Ruff and source/new-test mypy passed. Full Linux CI and the real eval are required; see docs/pa6/t178-model-reasons.md.

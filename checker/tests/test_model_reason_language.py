@@ -1,0 +1,15 @@
+"""Both model prompts request Vietnamese explanations without translating code evidence."""
+
+from checker.model_judge import build_prompt, build_verification_prompt
+
+
+def test_initial_and_verification_prompts_request_vietnamese_reasons() -> None:
+    code = "int main() {}"
+    prompts = (
+        build_prompt("Statement", "Constraint", code),
+        build_verification_prompt("Statement", "Constraint", code, [(1, code)]),
+    )
+    for prompt in prompts:
+        assert '"reason": one or two sentences in Vietnamese' in prompt
+        assert "JSON keys, verdict values and quoted evidence exactly" in prompt
+        assert code in prompt
