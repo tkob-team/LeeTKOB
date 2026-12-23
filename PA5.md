@@ -197,7 +197,20 @@ Local runs: [load/LOCAL-RESULT.md](load/LOCAL-RESULT.md).
   `lab-not-published`; step 6 (student 1 with student 2's submission) is 404 `submission-not-found`.
 
 - Post-mortem: [docs/postmortem/2026-12-09-sandbox-exit-137.md](docs/postmortem/2026-12-09-sandbox-exit-137.md).
-- Video of the six steps: recorded after the tag `pa5`; its link is added here on `main`.
+- Video of the six steps: <https://youtu.be/U-jvY18RqsQ> (9:21, unlisted, recorded 2026-12-23 01:25 +07
+  on `67103f2`, the commit of the tag `pa5`).
+- How to write a constraint that the hard rule decides. The hard rule only takes a constraint that
+  starts with "Do not use" or "Do not call" and has each banned name in backticks
+  ([checker/src/checker/hard_rules.py](checker/src/checker/hard_rules.py), `banned_names`). Any other
+  wording, including Vietnamese, goes to the model. Type the backticks as shown:
+
+  ```text
+  Do not call `std::sort` or `qsort`.
+  ```
+
+  The quick way: on the TA page that creates a lab, press "Nhập thư mục" and choose
+  `eval/dev/problems/sort-merge`. Its C1 is written this way and its C2 goes to the model. The
+  walkthrough of 2026-12-22 used deductions of 2 and 3; the video uses 3 and 4, as in that folder.
 
 ## 7. Feedback addressed
 
@@ -215,6 +228,9 @@ Local runs: [load/LOCAL-RESULT.md](load/LOCAL-RESULT.md).
   password shown once (PR #145, [docs/contract/admin-users.md](docs/contract/admin-users.md)).
 - No self-registration for students (T147).
 - No CSV import of a class roster (T149).
+- The UI does not say how a constraint must be written for the hard rule to decide it (English
+  prefix, names in backticks, see [section 6](#6-walkthrough-post-mortem-and-video)). A ban written
+  another way is still checked, but by the model.
 - Long lists are paged in the client: the API still returns the whole list, so paging shortens
   the screens but not the responses or the queries. The review queue is the exception; it is paged
   by the server.
