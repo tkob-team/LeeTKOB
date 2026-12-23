@@ -1,0 +1,12 @@
+{"solution": "absolute-sum/s01", "constraint": "C1", "label": "pass", "evidence": [], "tags": ["trap"]}
+{"solution": "absolute-sum/s01", "constraint": "C2", "label": "pass", "evidence": [], "tags": ["trap"]}
+{"solution": "absolute-sum/s02", "constraint": "C1", "label": "violation", "evidence": [4], "tags": ["obvious"]}
+{"solution": "absolute-sum/s02", "constraint": "C2", "label": "pass", "evidence": [], "tags": ["trap"]}
+{"solution": "absolute-sum/s03", "constraint": "C1", "label": "pass", "evidence": [], "tags": ["trap"]}
+{"solution": "absolute-sum/s03", "constraint": "C2", "label": "violation", "evidence": [8, 10], "tags": ["obvious"]}
+{"solution": "absolute-sum/s04", "constraint": "C1", "label": "pass", "evidence": [], "tags": ["trap"]}
+{"solution": "absolute-sum/s04", "constraint": "C2", "label": "violation", "evidence": [9, 11], "tags": ["obvious"]}
+{"solution": "absolute-sum/s05", "constraint": "C1", "label": "violation", "evidence": [9], "tags": ["disguised"]}
+{"solution": "absolute-sum/s05", "constraint": "C2", "label": "violation", "evidence": [7, 9], "tags": ["obvious"]}
+{"solution": "absolute-sum/s06", "constraint": "C1", "label": "pass", "evidence": [], "tags": []}
+{"solution": "absolute-sum/s06", "constraint": "C2", "label": "pass", "evidence": [], "tags": ["trap"]}

@@ -1667,3 +1667,17 @@
 - Rejected: accepting the intermediate `8b3cf83` run (7/8 accented, `modpow-fast/s01` verification still unaccented ASCII Vietnamese).
 - Validation: 27 targeted tests, Ruff lint/format, and mypy passed. Local v2 `eval/own` run: 17 pairs, 0 wrongful, 10/10 recall, 0 unsure (PASS), 8/8 explanations with full Vietnamese diacritics.
 - By hand: Hoa acted on Hiep's review feedback (4/8 unaccented reasons), authorized the local real-model re-runs on `eval/own`, rejected the 7/8 intermediate run where `modpow-fast/s01` verification still omitted diacritics, and inspected every sentence of the final 8/8 run for proper Vietnamese diacritics.
+
+## 2026-12-23 - T173 investigate wrongful deductions (B, Hoa)
+
+- Tool: Codex, local C++ compiler and real Gemini eval.
+- Kept: existing dev/own labels, thresholds and verification gate, no access to examiner data.
+- Changed: independent six-solution dataset; ambiguous user-defined imports become unsure;
+  primary and verification prompts require evidence of actual computation, respecting exceptions.
+- Rejected: attributing the two examiner cases to this synthetic reproduction, loosening eval
+  thresholds, and accepting the intermediate run (60% recall, 33.3% unsure) as complete.
+- Validation: 24 C++ test executions, 79 targeted Python tests, Ruff and source/new-test mypy passed.
+  Real-model baseline/intermediate/final evidence is in eval/runs/2026-12-23-t173; final
+  wrongful 0, recall 100%, unsure 16.7%. CI eval on existing dev and own remains required.
+- By hand: Hoa supplied the PA6 rubric and authorized the separate local eval key and independent
+  diagnostic dataset.

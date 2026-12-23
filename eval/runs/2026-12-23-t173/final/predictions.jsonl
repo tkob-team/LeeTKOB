@@ -1,0 +1,12 @@
+{"solution": "absolute-sum/s01", "constraint": "C1", "verdict": "unsure", "evidence": []}
+{"solution": "absolute-sum/s01", "constraint": "C2", "verdict": "pass", "evidence": []}
+{"solution": "absolute-sum/s02", "constraint": "C1", "verdict": "violation", "evidence": [{"line": 4, "text": "    return n == 0 ? 0 : std::abs(a[n - 1]) + total(a, n - 1);"}]}
+{"solution": "absolute-sum/s02", "constraint": "C2", "verdict": "pass", "evidence": []}
+{"solution": "absolute-sum/s03", "constraint": "C1", "verdict": "pass", "evidence": []}
+{"solution": "absolute-sum/s03", "constraint": "C2", "verdict": "violation", "evidence": [{"line": 8, "text": "    for (int i = 0; i < n; ++i) {"}, {"line": 10, "text": "        total += custom::abs(x);"}]}
+{"solution": "absolute-sum/s04", "constraint": "C1", "verdict": "unsure", "evidence": []}
+{"solution": "absolute-sum/s04", "constraint": "C2", "verdict": "violation", "evidence": [{"line": 9, "text": "    for (int i = 0; i < n; ++i) {"}, {"line": 11, "text": "        total += abs(x);"}]}
+{"solution": "absolute-sum/s05", "constraint": "C1", "verdict": "violation", "evidence": [{"line": 9, "text": "        total += abs(x);"}]}
+{"solution": "absolute-sum/s05", "constraint": "C2", "verdict": "violation", "evidence": [{"line": 7, "text": "    while (n--) {"}, {"line": 9, "text": "        total += abs(x);"}]}
+{"solution": "absolute-sum/s06", "constraint": "C1", "verdict": "pass", "evidence": []}
+{"solution": "absolute-sum/s06", "constraint": "C2", "verdict": "pass", "evidence": []}

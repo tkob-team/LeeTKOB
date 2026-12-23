@@ -115,6 +115,10 @@ def check(source: str, constraint_text: str) -> RuleResult | None:
         )
         found = ", ".join(f"`{name}`" for name in sorted(analysis.found))
         return RuleResult("violation", evidence, f"uses banned {found}")
+    if analysis.ambiguous_import:
+        return RuleResult(
+            "unsure", (), "a user-defined import makes the banned name ambiguous", "evidence"
+        )
     if tree.root_node.has_error and not _errors_come_from_macros(tree.root_node, analysis.macros):
         return RuleResult("unsure", (), "the source could not be parsed")
     return RuleResult("pass", (), "no banned name is used")
@@ -147,6 +151,7 @@ def _hits_through_macros(source: str, analysis: _Analysis, ban: _Ban) -> set[int
     }
     second = _Analysis(ban, _PARSER.parse(expanded.encode("utf-8")).root_node)
     extra = {row for row in second.run() if row in changed}
+    analysis.ambiguous_import |= second.ambiguous_import
     if extra:
         analysis.found |= second.found
     return extra
@@ -185,6 +190,8 @@ class _Analysis:
     # `namespace x { using namespace std; }`: the directive is visible in x, not everywhere.
     namespace_usings: dict[tuple[str, ...], set[str]] = field(default_factory=dict)
     using_decls: set[tuple[str, ...]] = field(default_factory=set)
+    using_sites: list[tuple[tuple[str, ...], Node]] = field(default_factory=list)
+    ambiguous_import: bool = False
     namespace_aliases: dict[str, tuple[str, ...]] = field(default_factory=dict)
     defined_anywhere: set[str] = field(default_factory=set)
     defined_in_namespace: dict[str, set[tuple[str, ...]]] = field(default_factory=dict)
@@ -229,6 +236,7 @@ class _Analysis:
                         self.using_namespaces.add(directive)
                 elif parts:
                     self.using_decls.add(parts)
+                    self.using_sites.append((parts, node))
             elif kind == "namespace_alias_definition":
                 alias, *rest = node.named_children
                 if rest:
@@ -437,6 +445,22 @@ class _Analysis:
             return True
         return False
 
+    def _has_visible_user_import(self, name: str, use: Node) -> bool:
+        # A using-declaration may import a student's overload with the same final name as a
+        # banned library function. The syntax tree cannot resolve overloads; do not deduct.
+        namespaces = self.defined_in_namespace.get(name, set())
+        for parts, site in self.using_sites:
+            if parts[-1] != name or parts[:-1] not in namespaces:
+                continue
+            scope = site.parent
+            if (
+                scope is not None
+                and site.end_byte <= use.start_byte
+                and scope.start_byte <= use.start_byte < scope.end_byte
+            ):
+                return True
+        return False
+
     def _match_unqualified(self, node: Node, *, in_macro: bool) -> bool:
         name = _text(node)
         if name in self.tainted:
@@ -461,6 +485,9 @@ class _Analysis:
                 or (not in_macro and len(banned) == 2 and banned[0] == "std" and _is_call(node))
             )
             if visible:
+                if not in_macro and self._has_visible_user_import(name, node):
+                    self.ambiguous_import = True
+                    return False
                 self.found.add("::".join(banned))
                 return True
         return False

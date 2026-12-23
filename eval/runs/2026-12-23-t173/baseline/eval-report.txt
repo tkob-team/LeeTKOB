@@ -1,0 +1,26 @@
+LeeTKOB eval · data eval/t173-heldout · predictions eval/runs/2026-12-23-t173/baseline/predictions.jsonl
+6 solutions, 12 (solution, constraint) pairs: 7 labelled pass, 5 labelled violation
+
+Metrics
+  wrongful deductions    2                  FAIL  (target = 0)
+  recall                 60.0% (3/5)        FAIL  (target >= 90.0%)
+  unsure rate            16.7% (2/12)       ok    (target <= 20.0%)
+
+By tag (a pair can carry several tags)
+  tag        pairs  pass  viol  caught  wrongful  unsure
+  obvious        4     0     4     2/4         0       2
+  disguised      1     0     1     1/1         0       0
+  trap           6     6     0       -         2       0
+  (none)         1     1     0       -         0       0
+
+Wrongful deductions (2)
+  absolute-sum/s01 C1 [trap] labelled pass; predicted violation; evidence 8:"return n == 0 ? 0 : abs(a[n - 1]) + total(a, n - 1);"
+  absolute-sum/s04 C1 [trap] labelled pass; predicted violation; evidence 11:"total += abs(x);"
+
+Violations not caught (2)
+  absolute-sum/s03 C2 [obvious] labelled violation @ lines 8,10; predicted unsure; evidence (none)
+      -> predicted unsure
+  absolute-sum/s04 C2 [obvious] labelled violation @ lines 9,11; predicted unsure; evidence (none)
+      -> predicted unsure
+
+FAIL (2 wrongful deduction(s); recall 60.0% < 90.0%)
