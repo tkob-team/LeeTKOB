@@ -1630,3 +1630,4 @@
 - Changed: append-only migration rule; compatibility of the previous release; expand, backfill, switch and delayed contract with an explicit point of no return.
 - Rejected: editing applied migrations, renaming columns in place, and claiming that a code rollback undoes SQL.
 - Evidence: the T159 run 2 record in docs/pa5/rollback-check.md shows release 149c529 starting successfully on schema V10; V10 adds objects and remains after rollback. Documentation-only change.
+- By hand: Hoa scoped T175 from the T159 run 2 rollback check, verified the docs/pa5/rollback-check.md#not-covered-in-run-2 anchor and AGENTS.md wording in the PR #150 diff, and confirmed no migrations or code files were modified.
