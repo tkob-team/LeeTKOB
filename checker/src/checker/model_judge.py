@@ -78,6 +78,9 @@ Rules:
   entry: the line number shown before "|" and the text of that line exactly as shown after
   "| ". If you are not sure, answer unsure: a wrong violation costs the student points,
   while unsure only asks the teaching assistant to look.
+  When a required technique is missing, cite the operations that actually compute the result
+  and their relevant control flow. Read exceptions in the constraint carefully: cite the
+  prohibited computation itself, not an allowed operation that happens nearby.
 - "pass": the code satisfies the constraint. Evidence is an empty list.
 - "unsure": the code alone does not let you decide. Evidence is an empty list.
 - "reason": one or two sentences for the teaching assistant.
@@ -121,7 +124,10 @@ Rules:
   library functions); they are checked separately and do not count here. Code that would
   break a different rule does not confirm this violation.
 - Answer true only if the evidence lines do what the constraint forbids, or clearly fail to do
-  what it requires. If they are ordinary code that the constraint does not address, or you
+  what it requires. Examine the surrounding code to distinguish an allowed operation
+  from computation performed in the same block. For a required technique, evidence of computing
+  the result by a different technique can establish its absence if the full code confirms it.
+  If the evidence is only ordinary code that the constraint does not address, or you
   are not sure, answer false: a wrong violation costs the student points.
 - "reason": one or two sentences for the teaching assistant.
 - Answer only with JSON that matches the response schema. Never give points or grades.
