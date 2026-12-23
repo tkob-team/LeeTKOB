@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type SubmitEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type SubmitEvent } from 'react';
 import { api } from '../../api/client';
 import { localizedFieldErrors, problemFrom } from '../../api/problem-message';
 import type { ProblemDetails } from '../../api/problem';
@@ -23,7 +23,7 @@ export function CreateAccountPanel({ onClose }: { onClose: () => void }) {
   const email = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (account) heading.current?.focus();
     else email.current?.focus();
   }, [account]);

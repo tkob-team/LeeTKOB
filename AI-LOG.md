@@ -1622,6 +1622,77 @@
 - **Not covered:** the load test was not run again, and the server's times of run 4 were not read. The Playwright and Safari results are as reported by the people who started them; no log or screenshot of them is in the repository.
 - **By hand:** Hiep ran the marker's load command himself (2026-12-22 22:35 +07), then created the tag, deployed it and compared `/api/version` with it. At 23:40 he checked on the VM that automatic reboot is off and every service restarts by itself. He recorded the six steps in one take and sent the two refused appeals from the console; earlier takes were dropped when the assistant's snippet failed. On 2026-12-23 he fixed the panel axis in Grafana, and corrected one grade and read it back as the student (T107). He decided to keep the tag where it was and to change only documents and one dashboard panel after it.
 
+## 2026-12-23 - T175 rollback-compatible migrations (B, Hoa)
+
+- Tool: Codex.
+- Task: record the rule derived from the deployed rollback rehearsal.
+- Kept: existing Flyway migrations, release script and review/approval policy.
+- Changed: append-only migration rule; compatibility of the previous release; expand, backfill, switch and delayed contract with an explicit point of no return.
+- Rejected: editing applied migrations, renaming columns in place, and claiming that a code rollback undoes SQL.
+- Evidence: the T159 run 2 record in docs/pa5/rollback-check.md shows release 149c529 starting successfully on schema V10; V10 adds objects and remains after rollback. Documentation-only change.
+- By hand: Hoa scoped T175 from the T159 run 2 rollback check, verified the docs/pa5/rollback-check.md#not-covered-in-run-2 anchor and AGENTS.md wording in the PR #150 diff, and confirmed no migrations or code files were modified.
+
+## 2026-12-23 - T176 TA queue displays sandbox limit causes (B, Hoa)
+
+- Tool: Codex.
+- Kept: contract 1.4.0, existing verdict badges and student-facing caption formatter.
+- Changed: optional limitCause in the queue response type and a visible caption next to the judge badge when a cause exists.
+- Rejected: guessing CPU for older TLE results when no cause is present, and changing the backend contract.
+- Validation: new regression failed before the fix; 118 tests passed afterwards, frontend lint/format/typecheck passed. See docs/pa6/t176-ta-limit-cause.md. Deployment acceptance remains pending.
+- By hand: Hoa scoped T176 to reuse verdictCaption without changing contract 1.4.0, checked the ReviewQueuePage.tsx diff and the six cases in ReviewQueuePage.limit-cause.test.tsx (cpu, wall, memory, output, legacy TLE without cause, pending), and deferred live VM verification until after the PA#5 freeze.
+
+## 2026-12-23 - T178 Vietnamese model reasons (B, Hoa)
+
+- Tool: Codex.
+- Kept: provider schema, verdict semantics, evidence matching, PII filters and independent verification.
+- Changed: ask Gemini for one or two Vietnamese sentences in both prompts; test the instructions.
+- Rejected: translating JSON keys, evidence or code; model unit tests do not call Gemini.
+- Validation: 25 targeted tests passed, Ruff and source/new-test mypy passed. Full Linux CI and the real eval are required; see docs/pa6/t178-model-reasons.md.
+
+## 2026-12-23 - T178 local real-model language check (B, Hoa)
+
+- Tool: Codex and the privately supplied local evaluation key.
+- Task: check the prompt language change on existing eval/own with the real model.
+- Kept: dataset and thresholds. Removed provider request IDs and prompts from saved call metadata.
+- Validation: 17 pairs, zero wrongful deductions, 10/10 recall, zero unsure; five primary and
+  three verification explanations observed in Vietnamese (some without full diacritics).
+  Evidence: eval/runs/2026-12-23-t178-own.
+
+## 2026-12-23 - T178 Vietnamese diacritics follow-up (B, Hoa)
+
+- Tool: Gemini (agent), pytest/ruff/mypy, and local `gemini-3.5-flash-lite` eval on `eval/own`.
+- Task: address PR #152 review feedback that 4/8 reasons lacked Vietnamese diacritics.
+- Kept: JSON schema, verdict semantics, evidence matching, existing tests, and `eval/runs/2026-12-23-t178-own`.
+- Changed: added explicit full-diacritics wording (`8b3cf83`) and a short accented Vietnamese example cue (`efaeeb7`) to both prompts with two new unit tests; saved sanitized v2 evidence in `eval/runs/2026-12-23-t178-own-v2/`.
+- Rejected: accepting the intermediate `8b3cf83` run (7/8 accented, `modpow-fast/s01` verification still unaccented ASCII Vietnamese).
+- Validation: 27 targeted tests, Ruff lint/format, and mypy passed. Local v2 `eval/own` run: 17 pairs, 0 wrongful, 10/10 recall, 0 unsure (PASS), 8/8 explanations with full Vietnamese diacritics.
+- By hand: Hoa acted on Hiep's review feedback (4/8 unaccented reasons), authorized the local real-model re-runs on `eval/own`, rejected the 7/8 intermediate run where `modpow-fast/s01` verification still omitted diacritics, and inspected every sentence of the final 8/8 run for proper Vietnamese diacritics.
+
+## 2026-12-23 - T173 investigate wrongful deductions (B, Hoa)
+
+- Tool: Codex, local C++ compiler and real Gemini eval.
+- Kept: existing dev/own labels, thresholds and verification gate, no access to examiner data.
+- Changed: independent six-solution dataset; ambiguous user-defined imports become unsure;
+  primary and verification prompts require evidence of actual computation, respecting exceptions.
+- Rejected: attributing the two examiner cases to this synthetic reproduction, loosening eval
+  thresholds, and accepting the intermediate run (60% recall, 33.3% unsure) as complete.
+- Validation: 24 C++ test executions, 79 targeted Python tests, Ruff and source/new-test mypy passed.
+  Real-model baseline/intermediate/final evidence is in eval/runs/2026-12-23-t173; final
+  wrongful 0, recall 100%, unsure 16.7%. CI eval on existing dev and own remains required.
+- By hand: Hoa supplied the PA6 rubric and authorized the separate local eval key and independent
+  diagnostic dataset.
+
+## 2026-12-23 - Focus after creating an account (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the change from `useEffect` to `useLayoutEffect` and the measurement).
+- **Task:** fix the red CI on `main` after PR #154 (`f243e52`). In [run 51282557738](https://github.com/tkob-team/LeeTKOB/actions/runs/51282557738) `test-frontend` failed in both attempts with 1 of 588 tests, the same one: `CreateAccount.test.tsx:103`, focus still on `<body>` when the heading "Đã tạo tài khoản" was already shown ([attempt 1](https://github.com/tkob-team/LeeTKOB/actions/runs/51282557738/job/158413659057), 08:05 UTC; [attempt 2](https://github.com/tkob-team/LeeTKOB/actions/runs/51282557738/job/158421275484), 08:18 UTC). PR #154 did not touch the frontend.
+- **Cause:** `CreateAccountPanel` moved the focus in `useEffect`, which React may run after the new heading is already in the page. The test looks at the focus as soon as it finds the heading, so it can look too early.
+- **Changed:** that effect is now `useLayoutEffect`, which runs in the same step that puts the heading in the page.
+- **Kept:** every existing test, and the focus targets (the email field, then the heading).
+- **Validation:** `CreateAccount.test.tsx` in WSL on 4 CPUs. 20 runs one after another with 12 busy loops: 1 of 20 failed before, 0 of 20 after. 60 more runs, 4 at a time with 8 busy loops: 0 of 60 failed before, 0 of 60 after. The failure is too rare on this machine for these numbers to prove the fix; the reason to expect it to hold is the order in which React runs the two kinds of effect.
+- **Not covered:** other components that move the focus in `useEffect` were not checked.
+- **By hand:** Hiep saw the red CI on `main` after merging PR #154, copied the failed test from the CI log, re-ran the job and found the same test failing in attempt 2, then chose to fix the component instead of re-running until it passed.
+
 ## 2026-12-23 - T166 PA6 self-assessment preparation (B, Hoa)
 
 - Tool: Codex.
