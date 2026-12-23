@@ -1609,3 +1609,12 @@
 - Changed: ask Gemini for one or two Vietnamese sentences in both prompts; test the instructions.
 - Rejected: translating JSON keys, evidence or code; model unit tests do not call Gemini.
 - Validation: 25 targeted tests passed, Ruff and source/new-test mypy passed. Full Linux CI and the real eval are required; see docs/pa6/t178-model-reasons.md.
+
+## 2026-12-23 - T178 local real-model language check (B, Hoa)
+
+- Tool: Codex and the privately supplied local evaluation key.
+- Task: check the prompt language change on existing eval/own with the real model.
+- Kept: dataset and thresholds. Removed provider request IDs and prompts from saved call metadata.
+- Validation: 17 pairs, zero wrongful deductions, 10/10 recall, zero unsure; five primary and
+  three verification explanations observed in Vietnamese (some without full diacritics).
+  Evidence: eval/runs/2026-12-23-t178-own.
