@@ -1640,3 +1640,30 @@
 - Rejected: guessing CPU for older TLE results when no cause is present, and changing the backend contract.
 - Validation: new regression failed before the fix; 118 tests passed afterwards, frontend lint/format/typecheck passed. See docs/pa6/t176-ta-limit-cause.md. Deployment acceptance remains pending.
 - By hand: Hoa scoped T176 to reuse verdictCaption without changing contract 1.4.0, checked the ReviewQueuePage.tsx diff and the six cases in ReviewQueuePage.limit-cause.test.tsx (cpu, wall, memory, output, legacy TLE without cause, pending), and deferred live VM verification until after the PA#5 freeze.
+
+## 2026-12-23 - T178 Vietnamese model reasons (B, Hoa)
+
+- Tool: Codex.
+- Kept: provider schema, verdict semantics, evidence matching, PII filters and independent verification.
+- Changed: ask Gemini for one or two Vietnamese sentences in both prompts; test the instructions.
+- Rejected: translating JSON keys, evidence or code; model unit tests do not call Gemini.
+- Validation: 25 targeted tests passed, Ruff and source/new-test mypy passed. Full Linux CI and the real eval are required; see docs/pa6/t178-model-reasons.md.
+
+## 2026-12-23 - T178 local real-model language check (B, Hoa)
+
+- Tool: Codex and the privately supplied local evaluation key.
+- Task: check the prompt language change on existing eval/own with the real model.
+- Kept: dataset and thresholds. Removed provider request IDs and prompts from saved call metadata.
+- Validation: 17 pairs, zero wrongful deductions, 10/10 recall, zero unsure; five primary and
+  three verification explanations observed in Vietnamese (some without full diacritics).
+  Evidence: eval/runs/2026-12-23-t178-own.
+
+## 2026-12-23 - T178 Vietnamese diacritics follow-up (B, Hoa)
+
+- Tool: Gemini (agent), pytest/ruff/mypy, and local `gemini-3.5-flash-lite` eval on `eval/own`.
+- Task: address PR #152 review feedback that 4/8 reasons lacked Vietnamese diacritics.
+- Kept: JSON schema, verdict semantics, evidence matching, existing tests, and `eval/runs/2026-12-23-t178-own`.
+- Changed: added explicit full-diacritics wording (`8b3cf83`) and a short accented Vietnamese example cue (`efaeeb7`) to both prompts with two new unit tests; saved sanitized v2 evidence in `eval/runs/2026-12-23-t178-own-v2/`.
+- Rejected: accepting the intermediate `8b3cf83` run (7/8 accented, `modpow-fast/s01` verification still unaccented ASCII Vietnamese).
+- Validation: 27 targeted tests, Ruff lint/format, and mypy passed. Local v2 `eval/own` run: 17 pairs, 0 wrongful, 10/10 recall, 0 unsure (PASS), 8/8 explanations with full Vietnamese diacritics.
+- By hand: Hoa acted on Hiep's review feedback (4/8 unaccented reasons), authorized the local real-model re-runs on `eval/own`, rejected the 7/8 intermediate run where `modpow-fast/s01` verification still omitted diacritics, and inspected every sentence of the final 8/8 run for proper Vietnamese diacritics.
