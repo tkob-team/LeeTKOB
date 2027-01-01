@@ -167,7 +167,7 @@ class Calls:
             return None
         kinds = [self.kind(a) for a in args]
         for decl in functions:
-            self._steps.spend(1 + len(kinds))
+            self._steps.spend(2 + 2 * len(kinds))
             takes = self._signature(decl)
             if takes is None:
                 return None
