@@ -1713,3 +1713,25 @@
 - **Found:** a new worker that starts before V11 is applied claims a job, fails and is restarted, one job per restart; each of those jobs then waits for its 600 s lease. Measured and written down in `docs/pa6/t135-lab-cost-cap.md`, not changed in code.
 - **Validation:** new tests `LabCostCapMigrationTest` (7), `LabCostCapContractTest` (17), `test_lab_cost_cap.py` (10) and `CreateLabPage.cost-cap.test.tsx` (15); `pa5` run on schema V11 and the start order run on a throwaway PostgreSQL, no model called. The four `make` commands passed before the push.
 - **By hand:** Hiep approved adding migration V11 in the task brief, kept the re-check at lab closing out of scope, read the report on the start-order problem, and decided not to change the worker before the demo: the deployment checks that no check job is waiting instead.
+
+## 2027-01-01 - Model API keys and their values (A, Hiep)
+
+Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-01 that first use these keys.
+
+- **Tool:** none. The claude.ai session only suggested separate Google projects and the variable names.
+- **Task:** create the Google AI Studio projects and keys `leetkob-pa4-marking` (held-out marking run) and `leetkob-dev-runs` (development runs), check their quotas, and type the values into env files that are not committed.
+- **Why it was not given to the assistant:** a key that the assistant can read can end up in a prompt, a log or a commit, and this repository is public.
+- **Kept:** the assistant gets the file name only and passes it with `--env-file`. `AGENTS.md` forbids reading or editing any file that holds real secrets.
+- **Limits:** the deny rules in `.claude/settings.json` match files named `.env`; `marking.env` and `dev.env` are protected by the instruction in `AGENTS.md`, not by those rules. The older key `leetkob-pa02` is not part of this entry: an assistant created it in the browser at Hoang's request (T12, 2026-11-10) without showing its value.
+- **By hand:** Hiep chose to keep this task for himself. He created both projects and keys in Google AI Studio, read the quotas on its rate limit page, and typed the values into `marking.env` and `dev.env` on his own machine. He gave the assistant the file names only.
+
+## 2027-01-01 - T184 evidence for the LLM workflow rows of PA#6 (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the choice of evidence for each row, the change of the W2.2 example to T126, the W4.3 task).
+- **Task:** collect the evidence for W1.1–W4.3 in `docs/pa6/t184-workflow-evidence.md` with fixed links, a `git` command per row, the weak points and a four-minute script; find the original T134 briefs.
+- **Kept:** code, tests, eval files and every older entry of this file unchanged; W2.1 and W2.3 stay pending.
+- **Changed:** `docs/pa6/t184-brief-t134.md` holds the #81 and #82 briefs, copied by a script from the local prompt history. W2.2 now uses T126 (#89), and the focus fix (#155) is the second example. The first version said that `.claude/settings.json` has no entry for migrations; it has one (ask before an edit under `backend/src/main/resources/db/`), and W4.2 is corrected.
+- **Rejected:** writing the #78 brief from memory, since it was not found; presenting the T126 gate as a discovery, since T73 had already listed both gaps.
+- **Correction** to the "By hand" line of "2026-12-01 — T134 (addendum)", which says Hiep approved the reverts and blocked a third iteration: Claude Code reverted prompts v2 and v3 by the stop rule written in the brief; Hiep read the results afterwards and merged #81; one more round followed, #82.
+- **Validation:** every SHA is in `main`; the recall numbers were read again from the saved reports and the CI job logs; every GitHub link was opened; `make lint` and `make format-check` passed.
+- **By hand:** Hiep listed the tasks he had kept from the assistant, agreed to present T134 for W1 and the API keys for W4.3, accepted the correction to his own T134 line, and read the two original briefs (`#81` and `#82` in `docs/pa6/t184-brief-t134.md`) to confirm they name only env files and contain no key values before merging.
