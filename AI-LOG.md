@@ -1735,3 +1735,13 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Correction** to the "By hand" line of "2026-12-01 — T134 (addendum)", which says Hiep approved the reverts and blocked a third iteration: Claude Code reverted prompts v2 and v3 by the stop rule written in the brief; Hiep read the results afterwards and merged #81; one more round followed, #82.
 - **Validation:** every SHA is in `main`; the recall numbers were read again from the saved reports and the CI job logs; every GitHub link was opened; `make lint` and `make format-check` passed.
 - **By hand:** Hiep listed the tasks he had kept from the assistant, agreed to present T134 for W1 and the API keys for W4.3, accepted the correction to his own T134 line, and read the two original briefs (`#81` and `#82` in `docs/pa6/t184-brief-t134.md`) to confirm they name only env files and contain no key values before merging.
+
+## 2027-01-01 - T191 a source that the hard rules never finished (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (two pull requests with the hang first, `unsure` at the step limit and on an exception, no trial on the VM).
+- **Task:** make every hard-rule check end, and keep an exception in a hard rule from stopping the checker worker.
+- **Kept:** every existing test, eval file and label; the verdicts of all T190 programs that had one (8,017 of 8,020; the other three were hangs).
+- **Changed:** `_forwarded` stops at a name the namespace declares itself; a step budget covers `#if` conditions, macro expansion and `_forwarded`; `decide()` turns an exception into `unsure` with the type of the error only.
+- **Rejected:** a wall-clock limit inside the rule, because the same source could then get different verdicts on a slow and a fast machine; a limit on `_forwarded` alone, because files written to be slow showed two more ways to block or kill the process.
+- **Validation:** the new tests were red first (9 of 11; the two controls were green), each in a child process that is killed after 20 s; a worker test on PostgreSQL finishes the job when the rule raises. The four `make` commands passed before the push.
+- **By hand:** <SV viết>
