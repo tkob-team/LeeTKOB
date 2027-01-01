@@ -1,6 +1,6 @@
 # Contract: lab authoring
 
-Status: 1.0.0 (PA#03). Source of truth for these endpoints: code and tests must follow this file. Product rules come from the FAQ (FAQ-05 limits, FAQ-06 constraints and deductions shown to students) and [PA3 data boundaries](pa3-boundaries.md): lab authoring is the only writer of `labs` (title, statement, limits), `lab_tests` and `lab_constraints`.
+Status: 1.1.0 (PA#03; cost cap T135). Source of truth for these endpoints: code and tests must follow this file. Product rules come from the FAQ (FAQ-05 limits, FAQ-06 constraints and deductions shown to students) and [PA3 data boundaries](pa3-boundaries.md): lab authoring is the only writer of `labs` (title, statement, limits, model cost cap), `lab_tests` and `lab_constraints`.
 
 | Method and path | Purpose |
 | --- | --- |
@@ -37,6 +37,7 @@ Content-Type: application/json
   "dueAt": "2026-12-01T16:59:59Z",
   "cpuTimeMs": 1000,
   "memoryMb": 256,
+  "costCapUsd": 0.5,
   "tests": [{ "input": "6\n5 2 9 1 5 6\n", "expectedOutput": "1 2 5 5 6 9\n" }],
   "constraints": [
     { "code": "C1", "text": "Do not call a library sort function: `std::sort`.", "deduction": 3 },
@@ -54,6 +55,7 @@ Content-Type: application/json
 | `opensAt`, `dueAt` | Required RFC 3339 timestamps with an offset (`Z` or `±hh:mm`); `opensAt` < `dueAt`. |
 | `cpuTimeMs` | Optional integer 1000–5000, default 1000 (FAQ-05). Wall time is 3 × CPU time and is not stored. |
 | `memoryMb` | Optional integer 64–512, default 256 (FAQ-05). |
+| `costCapUsd` | Optional number 0–10 (USD) with at most four decimals: what the lab may spend on model calls (G4, [cost cap](../pa4/cost-cap.md)). Omitted: the formula applies. 0: the lab never calls the model. A string or an explicit `null` is 400. |
 | `tests` | Required array of 1–100 objects `{input, expectedOutput}`, both strings (may be empty) of at most 1 MiB each. Stored with `ordinal` = position + 1. |
 | `constraints` | Optional array (default empty) of at most 20 objects `{code, text, deduction}`. Stored with `ordinal` = position + 1. |
 | `constraints[].code` | `C` followed by a number 1–99 without leading zero (`C1`, `C2`, … `C99`); unique within the lab. |
@@ -131,6 +133,7 @@ Cache-Control: no-store
   "constraints": [
     { "code": "C1", "text": "Do not call a library sort function: `std::sort`.", "deduction": 3.00 }
   ],
+  "costCapUsd": 0.5000,
   "tests": [{ "ordinal": 1, "input": "6\n5 2 9 1 5 6\n", "expectedOutput": "1 2 5 5 6 9\n" }]
 }
 ```
@@ -139,6 +142,7 @@ Cache-Control: no-store
 | --- | --- |
 | `wallTimeMs` | 3 × `cpuTimeMs` (FAQ-05), computed. |
 | `constraints` | Every constraint in `ordinal` order with its deduction, for TAs and students (FAQ-06). |
+| `costCapUsd` | **TA view only.** Number, or null when the TA set no cap. The student view has no `costCapUsd` field at all. |
 | `tests` | **TA view only.** The student view has no `tests` field at all (pa3-boundaries: tests are never returned to students). |
 
 ## 5. Errors (RFC 9457)
@@ -162,7 +166,7 @@ Every error is `application/problem+json` with `type`, `title`, `status`, `detai
 ## 6. Data the contract assumes
 
 Writes `labs` (`id`, `class_id`, `title`, `statement_md`, `opens_at`, `due_at`, `cpu_time_ms`,
-`memory_mb`), `lab_tests` and `lab_constraints` (V1, V4). Reads `class_tas`, `class_members`,
+`memory_mb`, `cost_cap_usd`), `lab_tests` and `lab_constraints` (V1, V4, V11). Reads `class_tas`, `class_members`,
 `users.role` and `submissions` (counts only).
 
 ## 7. Changing this contract
@@ -174,6 +178,7 @@ The rules of [the intake contract](post-labs-submissions.md#7-changing-this-cont
 | Version | Change |
 | --- | --- |
 | 1.0.0 | First version (T82). |
+| 1.1.0 | Non-breaking: optional `costCapUsd` in the `POST` body and `costCapUsd` in the TA view of a lab (T135). A request without it behaves as in 1.0.0. |
 
 ## 8. Contract tests this file requires
 
@@ -190,6 +195,7 @@ The rules of [the intake contract](post-labs-submissions.md#7-changing-this-cont
 | `listShowsLabsWithSubmissionCounts` | Section 3 fields and order. |
 | `LabCreationRateLimitTest` (own file) | Section 2: the eleventh lab in an hour is 429 with `Retry-After`; per TA, not per class; rejected requests do not count; the window slides. |
 | `ControlCharacterContractTest` (own file) | Section 2: control characters in lab text are 400 with the field path. |
+| `LabCostCapContractTest` (own file) | Sections 2 and 4: `costCapUsd` stored and shown to the TA as a number or null; out of range, five decimals, a string or null is 400 `costCapUsd` and writes nothing; never in the student view. |
 | `studentSeesStatementAndDeductionsButNoTests` | Section 4: student view without `tests`; 404 for a student of another class; 409 before `opensAt`. |
 
 ## 9. Scope
