@@ -197,14 +197,13 @@ not touch the frontend, and `AI-LOG.md` says the repeated runs do not prove the 
 - **Claim:** Hiep created the model API keys `leetkob-pa4-marking` and `leetkob-dev-runs` and typed
   their values into env files that are not committed. An assistant that can read a key can leak it
   into a prompt, a log or a commit, and the repository is public.
-- **Open:** [AI-LOG, Model API keys and their values](https://github.com/tkob-team/LeeTKOB/blob/7f242af435021b9d65f943aca5853a6775382f53/AI-LOG.md?plain=1#L1717) (`Tool: none`);
+- **Open:** [AI-LOG, Model API keys and their values](https://github.com/tkob-team/LeeTKOB/blob/93618edbfe8a6ceb9ce6455f24a979ec8fa23ebd/AI-LOG.md?plain=1#L1717) (`Tool: none`);
   [AGENTS.md, line 75](https://github.com/tkob-team/LeeTKOB/blob/1682d4db3f8b28477cdc79ebe19aece6bf1b4ca7/AGENTS.md?plain=1#L75) (never read or edit `.env` or any file holding real
   secrets); [.claude/settings.json, line 29](https://github.com/tkob-team/LeeTKOB/blob/1682d4db3f8b28477cdc79ebe19aece6bf1b4ca7/.claude/settings.json?plain=1#L29) (reading and editing
   `.env` is denied).
 - **Command:** `git check-ignore -v marking.env .env; git log --all --oneline -- marking.env dev.env .env`
   (the second part prints nothing: none was ever committed)
-- **Weak:** the entry was written on 2027-01-01 for earlier work, and its "By hand" line is still to be
-  written; move the link to the new commit afterwards. The [T116 entry](https://github.com/tkob-team/LeeTKOB/blob/1682d4db3f8b28477cdc79ebe19aece6bf1b4ca7/AI-LOG.md?plain=1#L976) of
+- **Weak:** the entry was written on 2027-01-01 for earlier work. The [T116 entry](https://github.com/tkob-team/LeeTKOB/blob/1682d4db3f8b28477cdc79ebe19aece6bf1b4ca7/AI-LOG.md?plain=1#L976) of
   2026-12-01 already says Hiep created the marking key without showing it to the agents. The deny rules
   match files named `.env`, so `marking.env` and `dev.env` are protected by the instruction only. The
   older key `leetkob-pa02` was created by an assistant in the browser ([T12](https://github.com/tkob-team/LeeTKOB/blob/1682d4db3f8b28477cdc79ebe19aece6bf1b4ca7/AI-LOG.md?plain=1#L326)), so do
