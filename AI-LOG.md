@@ -1744,7 +1744,7 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Changed:** `_forwarded` stops at a name the namespace declares itself; a step budget covers `#if` conditions, macro expansion and `_forwarded`; `decide()` turns an exception into `unsure` with the type of the error only.
 - **Rejected:** a wall-clock limit inside the rule, because the same source could then get different verdicts on a slow and a fast machine; a limit on `_forwarded` alone, because files written to be slow showed two more ways to block or kill the process.
 - **Validation:** the new tests were red first (9 of 11; the two controls were green), each in a child process that is killed after 20 s; a worker test on PostgreSQL finishes the job when the rule raises. The four `make` commands passed before the push.
-- **By hand:** <SV viết>
+- **By hand:** Hiep decided to fix the hang before the wrongful deductions and not to try it on the VM, because the deployed version has the same code.
 
 ## 2027-01-01 - T190 wrongful deductions of the ban-list hard rules (A, Hiep)
 
@@ -1755,4 +1755,4 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Rejected:** copying the prototype, which still marked `new` in "Use `new` instead" as a violation and had no step limit; putting the 8,020 programs into the repository; reading an unknown argument type as a library call, which would catch more and bring wrongful deductions back.
 - **Found:** the first version of `constraint_text.py` read "Use of `b` is forbidden" as advice; four sentences of this kind became red tests before the fix.
 - **Validation:** 506 programs with new seeds, generated after the last rule: no wrongful and no missed. 61 files written to be slow: at most 1.4 s. The programs are generated, so this is no error rate; details in `docs/pa6/t190-hard-rule-false-positives.md`. The four `make` commands passed before the push.
-- **By hand:** <SV viết>
+- **By hand:** Hiep doubted that T173 had found every kind of wrongful deduction and asked for a wider search. He accepted the labels for the doubtful cases, with `unsure` whenever the rule cannot be certain, and asked what happens when a constraint requires or allows `new`, which led to the rule for advice in a ban sentence.
