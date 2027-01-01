@@ -145,6 +145,7 @@ const FIELD_LABEL: Record<string, string> = {
   dueAt: 'Hạn nộp',
   cpuTimeMs: 'Thời gian CPU',
   memoryMb: 'Bộ nhớ',
+  costCapUsd: 'Hạn mức chi phí model',
   tests: 'Test',
   constraints: 'Ràng buộc',
   input: 'Đầu vào',
@@ -170,6 +171,8 @@ const FIELD_RULE: Record<string, string> = {
   dueAt: 'Chọn hạn nộp sau thời điểm mở.',
   cpuTimeMs: 'Thời gian CPU phải là số nguyên từ 1000 đến 5000 ms.',
   memoryMb: 'Bộ nhớ phải là số nguyên từ 64 đến 512 MB.',
+  costCapUsd:
+    'Hạn mức chi phí phải là số từ 0 đến 10 USD, dùng dấu chấm, nhiều nhất 4 chữ số thập phân.',
   tests: 'Lab cần từ 1 đến 100 test.',
   constraints: 'Lab có tối đa 20 ràng buộc.',
   input: 'Đầu vào tối đa 1 MiB.',

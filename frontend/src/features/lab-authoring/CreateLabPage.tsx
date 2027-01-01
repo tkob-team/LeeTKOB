@@ -91,6 +91,7 @@ export function CreateLabPage({ classroom }: CreateLabPageProps) {
   const [dueAt, setDueAt] = useState('');
   const [cpuTimeMs, setCpuTimeMs] = useState('1000');
   const [memoryMb, setMemoryMb] = useState('256');
+  const [costCapUsd, setCostCapUsd] = useState('');
   const [constraints, setConstraints] = useState<DraftConstraint[]>([]);
   const [tests, setTests] = useState<FormTest[]>([FIRST_TEST]);
   /** What the last import could not use; the form itself shows what it filled. */
@@ -354,6 +355,7 @@ export function CreateLabPage({ classroom }: CreateLabPageProps) {
       dueAt,
       cpuTimeMs,
       memoryMb,
+      costCapUsd,
       tests,
     });
     setClientErrors(invalid);
@@ -371,6 +373,7 @@ export function CreateLabPage({ classroom }: CreateLabPageProps) {
       dueAt: toIso(dueAt),
       cpuTimeMs: Number(cpuTimeMs),
       memoryMb: Number(memoryMb),
+      ...(costCapUsd.trim() === '' ? {} : { costCapUsd: Number(costCapUsd) }),
       tests: tests.map(({ input, expectedOutput }) => ({ input, expectedOutput })),
       constraints: constraints.map((c) => ({
         code: c.code.trim(),
@@ -570,6 +573,22 @@ export function CreateLabPage({ classroom }: CreateLabPageProps) {
               onChange={(e) => {
                 setMemoryMb(e.target.value);
                 clearErrors('memoryMb');
+              }}
+            />
+          </FormField>
+          <FormField
+            label="Hạn mức chi phí model (USD)"
+            error={errors.costCapUsd}
+            help="Không bắt buộc, 0–10. Để trống: tự tính theo số sinh viên và ràng buộc. 0: không gọi model."
+          >
+            {/* Text, not number: a number input reports "0,5" as blank, which would mean "no cap". */}
+            <input
+              data-field="costCapUsd"
+              inputMode="decimal"
+              value={costCapUsd}
+              onChange={(e) => {
+                setCostCapUsd(e.target.value);
+                clearErrors('costCapUsd');
               }}
             />
           </FormField>
