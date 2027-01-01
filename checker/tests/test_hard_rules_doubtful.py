@@ -72,3 +72,10 @@ def test_break_in_a_switch_is_unsure_and_in_a_loop_a_violation() -> None:
     assert answer(switch + "for (;;) break;\n}\n", ban) == ("violation", [7])
     nested = "int main() { switch (1) { case 1:\nfor (;;) { break; }\n} }\n"
     assert answer(nested, ban) == ("violation", [3])
+
+
+@pytest.mark.parametrize("place", ["using my::sort;\nint main() {", "int main() { using my::sort;"])
+def test_an_own_function_imported_under_the_banned_name_is_unsure(place: str) -> None:
+    source = f"namespace my {{ void sort(int* a, int n) {{ a[0] = n; }} }}\n{place}\n"
+    call = "int a[2]; sort(a, 2); }\n"
+    assert answer(source + call, "Do not call `std::sort`.") == ("unsure", [])
