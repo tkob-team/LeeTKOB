@@ -16,7 +16,7 @@ from typing import Literal
 import tree_sitter_cpp
 from tree_sitter import Language, Node, Parser
 
-from checker.macro_expand import Macro, expand, tokens_of
+from checker.macro_expand import Expansion, Macro, expand, is_name
 from checker.preprocess import drop_dead_branches, join_continued_lines
 from checker.steps import Steps, TooManySteps
 
@@ -115,58 +115,57 @@ def check(source: str, constraint_text: str) -> RuleResult | None:
 
 def _check(source: str, names: list[str], steps: Steps) -> RuleResult:
     lines = source.split("\n")  # the evidence shows these original lines
-    source = drop_dead_branches(join_continued_lines(source), steps)
-    tree = _PARSER.parse(source.encode("utf-8"))
-    analysis = _Analysis(_Ban.from_names(names), tree.root_node, steps)
+    ban = _Ban.from_names(names)
+    plain = drop_dead_branches(join_continued_lines(source), steps)
+    expansion = expand(plain, steps)
+    tree = _PARSER.parse(expansion.source.encode("utf-8"))
+    analysis = _Analysis(ban, tree.root_node, steps)
     hits = analysis.run()
-    if analysis.macros:
-        hits |= _hits_through_macros(source, analysis, _Ban.from_names(names))
+    opened = analysis.using_namespaces or analysis.namespace_usings or analysis.using_decls
+    naming = _macros_that_name(expansion, ban, opened=bool(opened))
     if hits:
+        found = set(analysis.found)
+        for row in list(hits):
+            # A macro is part of the evidence when it is used on the line and names the item.
+            for macro in expansion.uses.get(row, set()) & naming:
+                hits.add(macro.row)
+                found.add(macro.name)
         evidence = tuple(
             Evidence(row + 1, lines[row].rstrip("\r")) for row in sorted(hits) if row < len(lines)
         )
-        found = ", ".join(f"`{name}`" for name in sorted(analysis.found))
-        return RuleResult("violation", evidence, f"uses banned {found}")
+        listed = ", ".join(f"`{name}`" for name in sorted(found))
+        return RuleResult("violation", evidence, f"uses banned {listed}")
+    if expansion.alternatives & naming:
+        return RuleResult("unsure", (), "a macro may stand for a banned name", "evidence")
     if analysis.ambiguous_import:
         return RuleResult(
             "unsure", (), "a user-defined import makes the banned name ambiguous", "evidence"
         )
-    if tree.root_node.has_error and not _errors_come_from_macros(tree.root_node, analysis.macros):
+    if tree.root_node.has_error:
         return RuleResult("unsure", (), "the source could not be parsed")
     return RuleResult("pass", (), "no banned name is used")
 
 
-def _hits_through_macros(source: str, analysis: _Analysis, ban: _Ban) -> set[int]:
-    """Rows whose macro uses expand into a banned name (``LIB ARRANGE(a, n)``, ``a##b``).
+def _macros_that_name(expansion: Expansion, ban: _Ban, *, opened: bool) -> set[Macro]:
+    """Macros whose own text names a banned item, directly or through another such macro.
 
-    Only rows the expansion changed count, so a row that is clean without macros stays clean.
+    ``sort`` alone names ``std::sort`` only when some using-directive ``opened`` a namespace.
     """
-    macros: dict[str, Macro] = {}
-    for name, node in analysis.macros.items():
-        value = re.sub(r"\\\r?\n", " ", _text(node.child_by_field_name("value"))).strip()
-        params_node = node.child_by_field_name("parameters")
-        params = (
-            None
-            if params_node is None
-            else [p.strip() for p in _text(params_node).strip()[1:-1].split(",") if p.strip()]
-        )
-        macros[name] = (params, tokens_of(value))
-    expanded = expand(source, macros, analysis.steps)
-    if expanded == source:
-        return set()
-    changed = {
-        row
-        for row, (before, after) in enumerate(
-            zip(source.split("\n"), expanded.split("\n"), strict=True)
-        )
-        if before != after
-    }
-    second = _Analysis(ban, _PARSER.parse(expanded.encode("utf-8")).root_node, analysis.steps)
-    extra = {row for row in second.run() if row in changed}
-    analysis.ambiguous_import |= second.ambiguous_import
-    if extra:
-        analysis.found |= second.found
-    return extra
+    users: dict[str, set[Macro]] = {}
+    naming: list[Macro] = []
+    for macro in expansion.macros:
+        words = [text for text in macro.body if text != " "]
+        for word in words:
+            if is_name(word):
+                users.setdefault(word, set()).add(macro)
+        if any(ban.named_at(words, index, opened=opened) for index in range(len(words))):
+            naming.append(macro)
+    found = set(naming)
+    while naming:
+        for user in users.get(naming.pop().name, set()) - found:
+            found.add(user)
+            naming.append(user)
+    return found
 
 
 @dataclass(frozen=True)
@@ -192,6 +191,26 @@ class _Ban:
             else:
                 qualified.append(parts)
         return _Ban(frozenset(keywords), tuple(qualified), frozenset(bare))
+
+    def named_at(self, words: list[str], index: int, *, opened: bool) -> bool:
+        """Whether the token list ``words`` names a banned item at ``index``."""
+        word = words[index]
+        if word in self.keywords:
+            return True
+        if word not in self.bare and all(path[-1] != word for path in self.qualified):
+            return False
+        scope: tuple[str, ...] = ()
+        at = index
+        while at >= 2 and words[at - 1] == "::" and is_name(words[at - 2]):
+            scope = (words[at - 2], *scope)
+            at -= 2
+        if word in self.bare and scope in ((), ("std",)):
+            return True
+        return any(
+            path[-1] == word and path[len(path) - 1 - len(scope) : -1] == scope
+            for path in self.qualified
+            if len(scope) < len(path) and (opened or len(scope) == len(path) - 1)
+        )
 
 
 @dataclass
@@ -528,27 +547,6 @@ class _Analysis:
         if cleaned and cleaned[0] in self.namespace_aliases:
             cleaned = self.namespace_aliases[cleaned[0]] + cleaned[1:]
         return cleaned
-
-
-def _errors_come_from_macros(root: Node, macros: dict[str, Node]) -> bool:
-    """True when every parse error sits on a use of the student's own macro.
-
-    ``LOOP(i, n) { ... }`` is valid after preprocessing but parses as a call with a missing
-    ``;``. Such an error does not make the rest of the tree unreliable.
-    """
-    if not macros:
-        return False
-    for node in _walk(root):
-        if not (node.is_missing or node.type == "ERROR"):
-            continue
-        nearby = [node]
-        if node.prev_sibling is not None:
-            nearby.append(node.prev_sibling)
-        if not any(
-            n.type == "identifier" and _text(n) in macros for near in nearby for n in _walk(near)
-        ):
-            return False
-    return True
 
 
 def _declares_function(name: Node) -> bool:
