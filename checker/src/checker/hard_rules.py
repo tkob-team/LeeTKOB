@@ -16,6 +16,7 @@ import tree_sitter_cpp
 from tree_sitter import Language, Node, Parser
 
 from checker.macro_expand import Expansion, Macro, expand, is_name
+from checker.overloads import Calls
 from checker.preprocess import drop_dead_branches, join_continued_lines
 from checker.scopes import Table, text
 from checker.steps import Steps, TooManySteps
@@ -92,7 +93,7 @@ def _check(source: str, names: list[str], steps: Steps) -> RuleResult:
     expansion = expand(plain, steps)
     root = _PARSER.parse(expansion.source.encode("utf-8")).root_node
     table = Table(root, steps)
-    uses = Uses(ban.qualified, ban.bare, table)
+    uses = Uses(ban.qualified, ban.bare, table, Calls(table, steps))
     hits, found = _keywords(ban.keywords, table)
     doubtful = False
     for node in table.nodes:

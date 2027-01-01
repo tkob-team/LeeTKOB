@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Literal
 
 from tree_sitter import Node
 
+from checker.overloads import Calls, Use
 from checker.scopes import NAMES, Decl, Found, Path, Table, name_parts, text, walk
-
-Use = Literal["library", "own", "unsure"]
 
 _TEMPLATED = frozenset({"template_function", "template_type", "template_method"})
 # Places where a name belongs to something else than a lookup in the scopes around it.
@@ -63,6 +61,7 @@ class Uses:
     qualified: tuple[Path, ...]  # ("std", "sort")
     bare: frozenset[str]  # written without a namespace: "qsort", "rbegin"
     table: Table
+    calls: Calls
     found: set[str] = field(default_factory=set)
     _aliases: dict[int, bool] = field(default_factory=dict)
     _relevant: set[str] = field(default_factory=set)
@@ -176,6 +175,12 @@ class Uses:
             added = self._banned(parts)  # the student added to namespace std
             if added is not None:
                 return self._hit(added)
+        if (
+            library is not None
+            and all(d.kind == "fn" for d in found.own)
+            and self.calls.fits(found.own, self.call_of(node)) is False
+        ):
+            return self._hit(library)
         return "own"
 
     def _type_hidden(self, node: Node, found: Found) -> bool:
@@ -210,6 +215,8 @@ class Uses:
                 return "own"  # `find(x)` inside a class derived from std::string is the member
             if any(base not in _LIBRARY_MEMBERS and base not in _PLAIN_BASES for base in bases):
                 return "unsure"
+        if call is not None:
+            return self.calls.by_argument(name, call, [])
         return "library"
 
     def _beside_own(self, name: str, call: Node | None, found: Found, visible: str | None) -> Use:
@@ -225,6 +232,12 @@ class Uses:
             return "own"  # a variable, a type or a member hides every outer name
         if found.block and not found.imported:
             return "own"  # a function declared in the block: arguments add no namespace
+        if (
+            call is not None
+            and self.calls.fits(functions, call) is False
+            and (visible is not None or self.calls.has_library_type(call))
+        ):
+            return self.calls.by_argument(name, call, functions)
         return "unsure" if found.imported else "own"
 
     def _member(self, node: Node, access: Node) -> Use | None:
@@ -233,7 +246,13 @@ class Uses:
             return None
         if not any(d.scope.kind == "class" for d in self.table.by_name.get(name, ())):
             return self._hit(name)
-        return "own"
+        kind = self.calls.kind(access.child_by_field_name("argument"))
+        if kind.owner is not None:
+            own = self.table.class_member(kind.owner, name)
+            return "own" if own else self._hit(name)
+        if kind.base in ("container", "library") and not self.calls.associated(kind)[1]:
+            return self._hit(name)
+        return "unsure"
 
     def call_of(self, node: Node) -> Node | None:
         """The call expression whose function is ``node``."""
