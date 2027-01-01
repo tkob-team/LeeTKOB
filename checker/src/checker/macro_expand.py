@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import re
 
+from checker.steps import Steps
+
 _TOKEN = re.compile(
     r"""
     "(?:\\.|[^"\\])*"          # string literal
@@ -167,8 +169,12 @@ def _next_token(pieces: list[str], position: int) -> tuple[str, str] | None:
     return (rest[0], rest[1]) if len(rest) >= 2 else None
 
 
-def expand(source: str, macros: dict[str, Macro]) -> str:
-    """``source`` with every macro use rewritten, line by line."""
+def expand(source: str, macros: dict[str, Macro], steps: Steps) -> str:
+    """``source`` with every macro use rewritten, line by line.
+
+    Raises ``TooManySteps`` when all lines together grow beyond the budget: a 64 KB file can
+    otherwise expand into gigabytes.
+    """
     if not macros:
         return source
     lines = source.split("\n")
@@ -190,8 +196,11 @@ def expand(source: str, macros: dict[str, Macro]) -> str:
             in_block = True
         elif in_block:
             in_block = False
+        budget = [0]
         try:
-            lines[row] = head + "".join(_expand(tokens_of(tail), macros, frozenset(), [0]))
+            lines[row] = head + "".join(_expand(tokens_of(tail), macros, frozenset(), budget))
         except _TooBig:
             continue
+        finally:
+            steps.spend(budget[0])
     return "\n".join(lines)

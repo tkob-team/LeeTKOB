@@ -21,6 +21,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from checker.steps import Steps
+
 _CONTINUATION = re.compile(r"\\[ \t]*\r?$")
 _DIRECTIVE = re.compile(r"^[ \t]*#[ \t]*([A-Za-z_]+)(.*)$", re.DOTALL)
 _TOKEN = re.compile(
@@ -134,7 +136,10 @@ class _Unknown(Exception):
 
 
 class _Evaluator:
-    def __init__(self, defined: dict[str, str | None], maybe: set[str], text: str) -> None:
+    def __init__(
+        self, defined: dict[str, str | None], maybe: set[str], text: str, steps: Steps
+    ) -> None:
+        self._steps = steps
         self._defined = defined
         self._maybe = maybe
         self._tokens: list[str] = []
@@ -250,6 +255,7 @@ class _Evaluator:
         return self._atom()
 
     def _atom(self) -> int | None:
+        self._steps.spend()  # macros that repeat each other grow exponentially when written out
         token = self._take()
         if re.fullmatch(r"0[xX][0-9A-Fa-f]+", token):
             return int(token, 16)
@@ -289,7 +295,7 @@ class _Evaluator:
             return None
         self._depth += 1
         try:
-            inner = _Evaluator(self._defined, self._maybe, body)
+            inner = _Evaluator(self._defined, self._maybe, body, self._steps)
             inner._depth = self._depth
             if not inner._tokens:
                 return None
@@ -301,7 +307,9 @@ class _Evaluator:
             self._depth -= 1
 
 
-def _decide(kind: str, rest: str, defined: dict[str, str | None], maybe: set[str]) -> bool | None:
+def _decide(
+    kind: str, rest: str, defined: dict[str, str | None], maybe: set[str], steps: Steps
+) -> bool | None:
     text = _strip_comments(rest)
     try:
         if kind in ("ifdef", "ifndef", "elifdef", "elifndef"):
@@ -315,7 +323,7 @@ def _decide(kind: str, rest: str, defined: dict[str, str | None], maybe: set[str
             return result if kind in ("ifdef", "elifdef") else not result
         if not text:
             return None
-        evaluator = _Evaluator(defined, maybe, text)
+        evaluator = _Evaluator(defined, maybe, text, steps)
         value = evaluator._or()
         if evaluator._at != len(evaluator._tokens):
             return None
@@ -324,8 +332,11 @@ def _decide(kind: str, rest: str, defined: dict[str, str | None], maybe: set[str
         return None
 
 
-def drop_dead_branches(source: str) -> str:
-    """Blank the lines of preprocessor branches that this file never compiles."""
+def drop_dead_branches(source: str, steps: Steps) -> str:
+    """Blank the lines of preprocessor branches that this file never compiles.
+
+    Raises ``TooManySteps`` when the conditions cost more than the budget.
+    """
     lines = source.split("\n")
     directives = _directives(lines)
     if not any(name in ("if", "ifdef", "ifndef") for name, _ in directives.values()):
@@ -358,7 +369,8 @@ def drop_dead_branches(source: str) -> str:
         name, rest = directive
         if name in ("if", "ifdef", "ifndef"):
             frame = _Frame(parent_active=active())
-            enter(frame, _decide(name, rest, defined, maybe) if frame.parent_active else None)
+            decided = _decide(name, rest, defined, maybe, steps) if frame.parent_active else None
+            enter(frame, decided)
             out.append(line if frame.parent_active else "")
             stack.append(frame)
         elif name in ("elif", "elifdef", "elifndef", "else", "endif") and stack:
@@ -368,7 +380,8 @@ def drop_dead_branches(source: str) -> str:
             elif name == "else":
                 enter(frame, True)
             else:
-                enter(frame, _decide(name, rest, defined, maybe) if frame.parent_active else None)
+                live = frame.parent_active
+                enter(frame, _decide(name, rest, defined, maybe, steps) if live else None)
             out.append(line if frame.parent_active else "")
         elif not active():
             out.append("")

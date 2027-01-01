@@ -18,8 +18,13 @@ from tree_sitter import Language, Node, Parser
 
 from checker.macro_expand import Macro, expand, tokens_of
 from checker.preprocess import drop_dead_branches, join_continued_lines
+from checker.steps import Steps, TooManySteps
 
 Verdict = Literal["pass", "violation", "unsure"]
+
+# Steps one check may spend on `#if` conditions, on tokens that macros produce and on following
+# using-directives. It stops a source that would never end or grow into gigabytes (T191).
+MAX_STEPS = 500_000
 
 _BAN_PREFIXES = ("Do not use", "Do not call")
 _BACKTICK = re.compile(r"`([^`]+)`")
@@ -102,10 +107,17 @@ def check(source: str, constraint_text: str) -> RuleResult | None:
     names = banned_names(constraint_text)
     if names is None:
         return None
+    try:
+        return _check(source, names, Steps(MAX_STEPS))
+    except TooManySteps:
+        return RuleResult("unsure", (), "the source needs too many steps to decide")
+
+
+def _check(source: str, names: list[str], steps: Steps) -> RuleResult:
     lines = source.split("\n")  # the evidence shows these original lines
-    source = drop_dead_branches(join_continued_lines(source))
+    source = drop_dead_branches(join_continued_lines(source), steps)
     tree = _PARSER.parse(source.encode("utf-8"))
-    analysis = _Analysis(_Ban.from_names(names), tree.root_node)
+    analysis = _Analysis(_Ban.from_names(names), tree.root_node, steps)
     hits = analysis.run()
     if analysis.macros:
         hits |= _hits_through_macros(source, analysis, _Ban.from_names(names))
@@ -139,7 +151,7 @@ def _hits_through_macros(source: str, analysis: _Analysis, ban: _Ban) -> set[int
             else [p.strip() for p in _text(params_node).strip()[1:-1].split(",") if p.strip()]
         )
         macros[name] = (params, tokens_of(value))
-    expanded = expand(source, macros)
+    expanded = expand(source, macros, analysis.steps)
     if expanded == source:
         return set()
     changed = {
@@ -149,7 +161,7 @@ def _hits_through_macros(source: str, analysis: _Analysis, ban: _Ban) -> set[int
         )
         if before != after
     }
-    second = _Analysis(ban, _PARSER.parse(expanded.encode("utf-8")).root_node)
+    second = _Analysis(ban, _PARSER.parse(expanded.encode("utf-8")).root_node, analysis.steps)
     extra = {row for row in second.run() if row in changed}
     analysis.ambiguous_import |= second.ambiguous_import
     if extra:
@@ -186,6 +198,7 @@ class _Ban:
 class _Analysis:
     ban: _Ban
     root: Node
+    steps: Steps
     using_namespaces: set[str] = field(default_factory=set)
     # `namespace x { using namespace std; }`: the directive is visible in x, not everywhere.
     namespace_usings: dict[tuple[str, ...], set[str]] = field(default_factory=dict)
@@ -200,6 +213,7 @@ class _Analysis:
     tainted: set[str] = field(default_factory=set)  # aliases and macros of banned names
     found: set[str] = field(default_factory=set)
     goto_labels: set[str] = field(default_factory=set)
+    forwarded: dict[tuple[str, ...], list[tuple[str, ...]]] = field(default_factory=dict)
 
     def run(self) -> set[int]:
         self._collect(self.root)
@@ -392,26 +406,32 @@ class _Analysis:
         """Names that ``parts`` also denotes through ``namespace x { using namespace y; }``.
 
         ``x::sort`` is ``y::sort`` unless x declares its own ``sort``. Directives chain
-        (x uses y, y uses std); a visited set keeps cycles finite.
+        (x uses y, y uses std); a visited set keeps cycles finite. Names can also grow
+        (``app::out``, ``app::io::out``, ``app::io::io::out``...), which only the steps stop.
         """
+        known = self.forwarded.get(parts)
+        if known is not None:
+            return known
         found: list[tuple[str, ...]] = []
         seen = {parts}
         queue = [parts]
         while queue:
             current = queue.pop()
             for cut in range(len(current) - 1, 0, -1):
+                self.steps.spend(len(current))  # the cost of the two slices
                 scope, rest = current[:cut], current[cut:]
                 directives = self.namespace_usings.get(scope)
                 if not directives:
                     continue
-                if len(rest) == 1 and scope in self.defined_in_namespace.get(rest[0], ()):
-                    continue  # x::name is x's own declaration
+                if scope in self.defined_in_namespace.get(rest[0], ()):
+                    continue  # x::name, or the y of x::y::name, is x's own declaration
                 for directive in directives:
                     variant = tuple(directive.split("::")) + rest
                     if variant not in seen:
                         seen.add(variant)
                         found.append(variant)
                         queue.append(variant)
+        self.forwarded[parts] = found
         return found
 
     def _match_qualified(self, parts: tuple[str, ...]) -> bool:
