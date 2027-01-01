@@ -1745,3 +1745,14 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Rejected:** a wall-clock limit inside the rule, because the same source could then get different verdicts on a slow and a fast machine; a limit on `_forwarded` alone, because files written to be slow showed two more ways to block or kill the process.
 - **Validation:** the new tests were red first (9 of 11; the two controls were green), each in a child process that is killed after 20 s; a worker test on PostgreSQL finishes the job when the rule raises. The four `make` commands passed before the push.
 - **By hand:** <SV viết>
+
+## 2027-01-01 - T190 wrongful deductions of the ban-list hard rules (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the order of the groups, the label of each doubtful case, the rule for names a constraint allows or recommends, the 2-second limit).
+- **Task:** bring the fixes of a local prototype into the checker group by group (`#if`, macros, scopes, overloads), each with tests that were red first, and measure both directions.
+- **Kept:** `banned_names()`, every existing test, eval file and label, and the results of the ban lists in `eval/dev` and `eval/own` (15/15 and 7/7, no wrongful deduction).
+- **Changed:** new modules `scopes.py`, `usage.py`, `overloads.py` and `constraint_text.py`; `preprocess.py` and `macro_expand.py` decide more of what the compiler decides. On the 6,686 generated programs: wrongful 1,242 to 0, missed 789 to 11.
+- **Rejected:** copying the prototype, which still marked `new` in "Use `new` instead" as a violation and had no step limit; putting the 8,020 programs into the repository; reading an unknown argument type as a library call, which would catch more and bring wrongful deductions back.
+- **Found:** the first version of `constraint_text.py` read "Use of `b` is forbidden" as advice; four sentences of this kind became red tests before the fix.
+- **Validation:** 506 programs with new seeds, generated after the last rule: no wrongful and no missed. 61 files written to be slow: at most 1.4 s. The programs are generated, so this is no error rate; details in `docs/pa6/t190-hard-rule-false-positives.md`. The four `make` commands passed before the push.
+- **By hand:** <SV viết>
