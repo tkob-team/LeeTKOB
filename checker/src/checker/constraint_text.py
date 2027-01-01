@@ -17,7 +17,7 @@ _SENTENCE = re.compile(r"[.!?;]+(?=\s|$|\))|\n\s*\n")
 # What follows one of these words is read on its own, not as more of the list before it.
 _CONTRAST = re.compile(
     r"\b(?=(?:but|however|except|excluding|unless|although|though|whereas|while)\b)"
-    r"|\b(?:and|or|then)\b(?=\s+(?:please\s+)?(?:use|write|prefer)\b)",
+    r"|\b(?:and|then)\b(?=\s+(?:please\s+)?(?:use|write|prefer)\b)",
     re.IGNORECASE,
 )
 _CLAUSE = re.compile(r"[,:()\u2013\u2014]|\s-+\s")
@@ -34,8 +34,8 @@ _ALLOWS = re.compile(
     re.IGNORECASE,
 )
 _ADVISES = re.compile(
-    r"^\W*(?:(?:but|and|or|then|instead|please|just|only|rather)\W+)*"
-    r"(?:use|write|call|prefer|implement|try|choose|except|excluding|other\s+than)\b",
+    r"^\W*(?:(?:but|and|then|instead|please|just|only|rather)\W+)*"
+    r"(?:use|write|call|prefer|implement|try|choose|except|excluding|other\s+than)\b(?!\s+(?:of|to)\b)",
     re.IGNORECASE,
 )
 
@@ -50,7 +50,8 @@ def advised_names(text: str) -> set[str]:
         for passage in _CONTRAST.split(sentence):
             readings = _read(passage)
             # A list takes the reading it ends with: "`a`, `b` and `c` are allowed".
-            reading = next((r for _, r in readings if r is not None), before)
+            named = (r for part, r in readings if r is not None and _MASK in part)
+            reading = next(named, before)
             for part, own in readings:
                 reading = reading if own is None else own
                 for _ in range(part.count(_MASK)):
