@@ -9,7 +9,7 @@ count. Every other constraint is semantic and is left to the model (``check`` re
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 import tree_sitter_cpp
@@ -18,7 +18,7 @@ from tree_sitter import Language, Node, Parser
 from checker.macro_expand import Expansion, Macro, expand, is_name
 from checker.overloads import Calls
 from checker.preprocess import drop_dead_branches, join_continued_lines
-from checker.scopes import Table, text
+from checker.scopes import Decl, Table, text
 from checker.steps import Steps, TooManySteps
 from checker.usage import Uses
 
@@ -43,6 +43,8 @@ _KEYWORD_NODES: dict[str, frozenset[str]] = {
     "new": frozenset({"new_expression"}),
     "delete": frozenset({"delete_expression"}),
 }
+
+_LOOPS = frozenset({"for_statement", "for_range_loop", "while_statement", "do_statement"})
 
 # `operator new` and `operator new[]` named in a call or an address: the allocation function.
 _OPERATOR_NEW = re.compile(r"operator\s+new(\s*\[\s*\])?")
@@ -96,18 +98,11 @@ def _check(source: str, names: list[str], steps: Steps) -> RuleResult:
     root = _PARSER.parse(expansion.source.encode("utf-8")).root_node
     table = Table(root, steps)
     uses = Uses(ban.qualified, ban.bare, table, Calls(table, steps, _headers(plain)))
-    hits, found = _keywords(ban.keywords, table)
-    doubtful = False
-    for node in table.nodes:
-        use = uses.judge(node)
-        if use == "library" and root.has_error and _may_be_own(node, table):
-            use = "unsure"  # the tree is not reliable enough to tell them apart
-        if use == "library":
-            hits.add(node.start_point.row)
-        elif use == "unsure":
-            doubtful = True
-    found |= uses.found
+    tally = _Tally()
+    _keywords(ban.keywords, table, expansion, tally)
+    _names(uses, table, root.has_error, tally)
     naming = _macros_that_name(expansion, ban, opened=_opens_a_library(table))
+    hits, found = tally.hits, tally.found
     if hits:
         for row in list(hits):
             # A macro is part of the evidence when it is used on the line and names the item.
@@ -121,12 +116,53 @@ def _check(source: str, names: list[str], steps: Steps) -> RuleResult:
         return RuleResult("violation", evidence, f"uses banned {listed}")
     if expansion.alternatives & naming:
         return RuleResult("unsure", (), "a macro may stand for a banned name", "evidence")
-    if doubtful:
-        reason = "the banned name may be the student's own or the library's"
-        return RuleResult("unsure", (), reason, "evidence")
+    if tally.doubts:
+        return RuleResult("unsure", (), tally.doubts[0], "evidence")
     if root.has_error:
         return RuleResult("unsure", (), "the source could not be parsed")
     return RuleResult("pass", (), "no banned name is used")
+
+
+@dataclass
+class _Tally:
+    hits: set[int] = field(default_factory=set)  # rows of certain uses
+    found: set[str] = field(default_factory=set)  # what they use
+    doubts: list[str] = field(default_factory=list)  # why a person has to look
+
+    def hit(self, node: Node, name: str) -> None:
+        self.hits.add(node.start_point.row)
+        self.found.add(name)
+
+
+def _names(uses: Uses, table: Table, has_error: bool, tally: _Tally) -> None:
+    """Every use of a banned name. An alias counts when something else uses it."""
+    waiting: list[tuple[Node, str, list[Decl]]] = []
+    used: list[Decl] = []
+    for node in table.nodes:
+        use = uses.judge(node)
+        if use == "library" and has_error and _may_be_own(node, table):
+            use = "unsure"  # the tree is not reliable enough to tell them apart
+        if use == "unsure":
+            tally.doubts.append("the banned name may be the student's own or the library's")
+        elif use == "library":
+            around = uses.aliases_around(node)
+            if around:
+                waiting.append((node, uses.name, around))
+                continue
+            tally.hit(node, uses.name)
+            if node.id in uses.through:
+                used.append(uses.through[node.id])
+    parts: dict[int, list[tuple[Node, str]]] = {}
+    for node, name, around in waiting:
+        for alias in around:
+            parts.setdefault(id(alias), []).append((node, name))
+    while used:
+        for node, name in parts.pop(id(used.pop()), []):
+            tally.hit(node, name)
+            if node.id in uses.through:
+                used.append(uses.through[node.id])
+    if parts:
+        tally.doubts.append("an alias that is never used names a banned type")
 
 
 def _headers(source: str) -> frozenset[str]:
@@ -149,10 +185,8 @@ def _opens_a_library(table: Table) -> bool:
     )
 
 
-def _keywords(banned: frozenset[str], table: Table) -> tuple[set[int], set[str]]:
-    """Rows and names of the banned statements and expressions."""
-    hits: set[int] = set()
-    found: set[str] = set()
+def _keywords(banned: frozenset[str], table: Table, expansion: Expansion, tally: _Tally) -> None:
+    """The banned statements and expressions."""
     kinds = {kind: word for word in banned for kind in _KEYWORD_NODES[word]}
     labels: set[str] = set()
     for node in table.nodes:
@@ -161,18 +195,35 @@ def _keywords(banned: frozenset[str], table: Table) -> tuple[set[int], set[str]]
             word = "new"
         if word is None:
             continue
-        hits.add(node.start_point.row)
-        found.add(word)
-        if word == "goto":
-            labels.add(text(node.child_by_field_name("label")))
-    if labels:
-        hits |= {
-            node.start_point.row
-            for node in table.nodes
-            if node.type == "labeled_statement"
-            and text(node.child_by_field_name("label")) in labels
-        }
-    return hits, found
+        if word == "do" and _is_macro_wrapper(node, expansion):
+            tally.doubts.append("a macro uses `do { } while (0)`, which never repeats")
+        elif word == "break" and _leaves_a_switch(node, table):
+            tally.doubts.append("`break` ends a case of a `switch`")
+        else:
+            tally.hit(node, word)
+            if word == "goto":
+                labels.add(text(node.child_by_field_name("label")))
+    for node in table.nodes if labels else ():
+        if node.type == "labeled_statement":
+            label = text(node.child_by_field_name("label"))
+            if label in labels:
+                tally.hit(node, "goto")
+
+
+def _is_macro_wrapper(loop: Node, expansion: Expansion) -> bool:
+    """``do { ... } while (0)`` written in a macro, to make it one statement."""
+    condition = text(loop.child_by_field_name("condition")).strip("() \t\n")
+    macros = expansion.uses.get(loop.start_point.row, set())
+    return condition in ("0", "false") and any("do" in macro.body for macro in macros)
+
+
+def _leaves_a_switch(node: Node, table: Table) -> bool:
+    above = table.parent(node)
+    while above is not None and above.type not in _LOOPS:
+        if above.type == "switch_statement":
+            return True
+        above = table.parent(above)
+    return False
 
 
 def _names_operator_new(node: Node, table: Table) -> bool:

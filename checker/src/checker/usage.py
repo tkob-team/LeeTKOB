@@ -21,6 +21,7 @@ _NOT_LOOKED_UP = frozenset(
         "nested_namespace_specifier",
     }
 )
+_BODIES = frozenset({"field_declaration_list", "compound_statement", "translation_unit"})
 # Members that hide a banned algorithm inside a class derived from a standard container.
 _SEQUENCE = frozenset({"sort", "reverse", "unique"})
 _ORDERED = frozenset({"find", "lower_bound", "upper_bound", "equal_range"})
@@ -62,7 +63,9 @@ class Uses:
     bare: frozenset[str]  # written without a namespace: "qsort", "rbegin"
     table: Table
     calls: Calls
-    found: set[str] = field(default_factory=set)
+    name: str = ""  # the banned item, or the alias of one, of the last "library" answer
+    through: dict[int, Decl] = field(default_factory=dict)  # use -> the alias it goes through
+    _alias_types: dict[int, list[Decl]] = field(default_factory=dict)  # type node -> aliases
     _aliases: dict[int, bool] = field(default_factory=dict)
     _relevant: set[str] = field(default_factory=set)
 
@@ -78,7 +81,8 @@ class Uses:
             for decl in decls:
                 if decl.kind == "nsalias":
                     todo.append(decl.name)
-                elif decl.kind == "alias":
+                elif decl.kind == "alias" and decl.type_node is not None:
+                    self._alias_types.setdefault(decl.type_node.id, []).append(decl)
                     for leaf in walk(decl.type_node):
                         if leaf.type in NAMES:
                             users.setdefault(text(leaf), set()).add(decl.name)
@@ -107,7 +111,7 @@ class Uses:
         return name if name in self.bare else None
 
     def _hit(self, name: str) -> Use:
-        self.found.add(name)
+        self.name = name
         return "library"
 
     # --- one node -----------------------------------------------------------------------------
@@ -149,6 +153,7 @@ class Uses:
         scope = table.at[node.id]
         head = table.head(parts[0], table.root if rooted else scope)
         if head is not None and len(parts) > 1 and self._alias_is_banned(head):
+            self.through[node.id] = head
             return self._hit(parts[0])
         found = table.qualified(parts, scope, rooted)
         if found.own:
@@ -165,6 +170,7 @@ class Uses:
     def _qualified_own(self, node: Node, parts: Path, found: Found) -> Use:
         alias = next((d for d in found.own if self._alias_is_banned(d)), None)
         if alias is not None:
+            self.through[node.id] = alias
             return self._hit(parts[-1])
         library = None
         if found.lib_names or len(parts) == 1:
@@ -184,14 +190,19 @@ class Uses:
         return "own"
 
     def _type_hidden(self, node: Node, found: Found) -> bool:
-        """A function hides a class with the same name in the same scope."""
-        return self.call_of(node) is not None and all(d.kind == "type" for d in found.own)
+        """A function or a template hides a class of the same name in the same scope."""
+        if any(d.kind != "type" or d.template for d in found.own):
+            return False
+        parent = self.table.parent(node)
+        templated = parent is not None and parent.type == "template_type"
+        return templated or self.call_of(node) is not None
 
     def _unqualified(self, node: Node) -> Use | None:
         name = text(node)
         found = self.table.lookup(name, self.table.at[node.id], node.start_byte)
         alias = next((d for d in found.own if self._alias_is_banned(d)), None)
         if alias is not None:
+            self.through[node.id] = alias
             return self._hit(name)
         if name not in self.bare and all(path[-1] != name for path in self.qualified):
             return None
@@ -203,7 +214,7 @@ class Uses:
         if reachable is None:
             return "own" if found.own else None
         if found.own:
-            use = self._beside_own(name, call, found, visible)
+            use = self._beside_own(node, call, found, visible)
         else:
             use = self._without_own(name, call, found)
         return self._hit(reachable) if use == "library" else use
@@ -219,14 +230,14 @@ class Uses:
             return self.calls.by_argument(name, call, [])
         return "library"
 
-    def _beside_own(self, name: str, call: Node | None, found: Found, visible: str | None) -> Use:
-        only_types = all(d.kind == "type" for d in found.own)
+    def _beside_own(self, node: Node, call: Node | None, found: Found, visible: str | None) -> Use:
+        name = text(node)
         if (
-            call is not None
-            and only_types
-            and self._library(name, Found(lib_names=found.lib_names))
+            found.lib_names
+            and self._library(name, Found(lib_names=found.lib_names)) is not None
+            and self._type_hidden(node, found)
         ):
-            return "library"  # a function hides a class of the same name in the same scope
+            return "library"
         functions = [d for d in found.own if d.kind == "fn"]
         if not functions or any(d.kind not in ("fn", "type") for d in found.own) or found.member:
             return "own"  # a variable, a type or a member hides every outer name
@@ -280,14 +291,21 @@ class Uses:
 
     # --- aliases --------------------------------------------------------------------------------
 
+    def aliases_around(self, node: Node) -> list[Decl]:
+        """The aliases whose type ``node`` is a part of; a class body in between ends it."""
+        current: Node | None = node
+        while current is not None and current.type not in _BODIES:
+            if current.id in self._alias_types:
+                return self._alias_types[current.id]
+            current = self.table.parent(current)
+        return []
+
     def _alias_is_banned(self, decl: Decl) -> bool:
         if decl.kind != "alias" or decl.type_node is None or decl.name not in self._relevant:
             return False
         known = self._aliases.get(id(decl))
         if known is None:
             self._aliases[id(decl)] = False  # a cycle ends here
-            kept = set(self.found)
             known = any(self.judge(n) == "library" for n in walk(decl.type_node))
-            self.found = kept
             self._aliases[id(decl)] = known
         return known
