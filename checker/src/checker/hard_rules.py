@@ -15,6 +15,7 @@ from typing import Literal
 import tree_sitter_cpp
 from tree_sitter import Language, Node, Parser
 
+from checker.constraint_text import advised_names
 from checker.macro_expand import Expansion, Macro, expand, is_name
 from checker.overloads import Calls
 from checker.preprocess import drop_dead_branches, join_continued_lines
@@ -44,6 +45,21 @@ _KEYWORD_NODES: dict[str, frozenset[str]] = {
     "delete": frozenset({"delete_expression"}),
 }
 
+_IDENTIFIER = re.compile(r"(::)?[A-Za-z_]\w*(::[A-Za-z_]\w*)*")
+# Keywords are no identifiers; the rules only know the ones of _KEYWORD_NODES.
+_KEYWORDS = frozenset(
+    [
+        *("alignas", "alignof", "asm", "auto", "bool", "break", "case", "catch", "char", "class"),
+        *("const", "const_cast", "constexpr", "continue", "decltype", "default", "delete", "do"),
+        *("double", "dynamic_cast", "else", "enum", "explicit", "export", "extern", "false"),
+        *("float", "for", "friend", "goto", "if", "inline", "int", "long", "mutable"),
+        *("namespace", "new", "noexcept", "nullptr", "operator", "private", "protected"),
+        *("public", "register", "reinterpret_cast", "return", "short", "signed", "sizeof"),
+        *("static", "static_assert", "static_cast", "struct", "switch", "template", "this"),
+        *("thread_local", "throw", "true", "try", "typedef", "typeid", "typename", "union"),
+        *("unsigned", "using", "virtual", "void", "volatile", "wchar_t", "while"),
+    ]
+)
 _LOOPS = frozenset({"for_statement", "for_range_loop", "while_statement", "do_statement"})
 
 # `operator new` and `operator new[]` named in a call or an address: the allocation function.
@@ -84,10 +100,43 @@ def check(source: str, constraint_text: str) -> RuleResult | None:
     names = banned_names(constraint_text)
     if names is None:
         return None
+    advised = advised_names(constraint_text)
     try:
-        return _check(source, names, Steps(MAX_STEPS))
+        return _decide(source, names, advised, Steps(MAX_STEPS))
     except TooManySteps:
         return RuleResult("unsure", (), "the source needs too many steps to decide")
+
+
+def _decide(source: str, names: list[str], advised: set[str], steps: Steps) -> RuleResult:
+    """A certain use of a banned name first, then every reason to leave it to a person."""
+    banned = [name for name in names if name not in advised]
+    result = _check(source, [name for name in banned if _can_be_checked(name)], steps)
+    if result.verdict == "violation":
+        return result
+    unreadable = [name for name in banned if not _can_be_checked(name)]
+    if unreadable:
+        listed = ", ".join(f"`{name}`" for name in unreadable)
+        return RuleResult("unsure", (), f"cannot check {listed}: not a C++ identifier", "evidence")
+    if result.verdict == "unsure" or not advised:
+        return result
+    allowed = _check(source, [name for name in names if name in advised], steps)
+    if allowed.verdict == "violation":
+        used = allowed.reason.removeprefix("uses banned ")
+        reason = f"uses only {used}, which the constraint allows or recommends"
+        return RuleResult("unsure", (), reason, "evidence")
+    return result
+
+
+def _plain(name: str) -> str:
+    return name.removesuffix("()").removesuffix("[]").strip()
+
+
+def _can_be_checked(name: str) -> bool:
+    """Whether the rules know how to find ``name``: an identifier or a listed keyword."""
+    plain = _plain(name)
+    if _IDENTIFIER.fullmatch(plain) is None:
+        return False
+    return plain in _KEYWORD_NODES or _KEYWORDS.isdisjoint(plain.split("::")) and plain != "std"
 
 
 def _check(source: str, names: list[str], steps: Steps) -> RuleResult:
@@ -269,8 +318,7 @@ class _Ban:
         qualified: list[tuple[str, ...]] = []
         bare: set[str] = set()
         for raw in names:
-            name = raw.removesuffix("()").removesuffix("[]").strip()
-            parts = tuple(p for p in name.split("::") if p)
+            parts = tuple(p for p in _plain(raw).split("::") if p)
             if not parts:
                 continue
             if len(parts) == 1 and parts[0] in _KEYWORD_NODES:
