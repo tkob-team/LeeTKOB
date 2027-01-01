@@ -1,4 +1,4 @@
-# Cost cap, verdict reuse and output limit (T91a)
+# Cost cap, verdict reuse and output limit (T91a, T135)
 
 PA#4 rubric, section 3, G4: when a lab reaches its cost cap the remaining constraints are
 `unsure` and the TA sees why. Tests and the removal check: `docs/pa4/guardrail-tests.md`.
@@ -7,7 +7,16 @@ PA#4 rubric, section 3, G4: when a lab reaches its cost cap the remaining constr
 
 - Worker: one cap per lab, `max(0.05, 2 × students of the class × constraints of the lab ×
   0.0005)` USD (`checker/src/checker/cost_cap.py:lab_cost_cap_usd`). Students are the
-  `STUDENT` members of the lab's class. T91b can pass a per-lab override to the same function.
+  `STUDENT` members of the lab's class.
+- The TA can set the lab's own cap when creating it (`costCapUsd`, 0–10 USD, at most four
+  decimals; `labs.cost_cap_usd`, V11; [contract](../contract/lab-authoring.md)). It replaces the
+  formula, also below the 0.05 floor. Empty (null) keeps the formula. 0 means the lab never
+  calls the model: every semantic constraint is `unsure` with cause `cost_cap`. The cap of a lab
+  cannot be changed after the lab is created.
+- The cap per day over all labs (`CHECKER_DAILY_COST_CAP_USD`) still applies to a lab with its
+  own cap.
+- The operations page divides the spend by the same cap (`model_max_lab_cap_ratio`). A lab
+  capped at 0 has no ratio and is left out of the maximum.
 - Spent: the sum of `estimated_cost_usd` over `checker_model_attempts` for the lab's
   submissions, one row per attempt. An attempt with no price (a failed or timed-out call, or an
   unknown model) counts as 0.0005 USD.
