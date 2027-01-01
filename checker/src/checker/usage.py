@@ -238,6 +238,12 @@ class Uses:
             and (visible is not None or self.calls.has_library_type(call))
         ):
             return self.calls.by_argument(name, call, functions)
+        if (
+            call is not None
+            and visible is not None
+            and self.calls.library_is_closer(name, functions, call)
+        ):
+            return "unsure"  # the student meant the own function, and C++ calls the library's
         return "unsure" if found.imported else "own"
 
     def _member(self, node: Node, access: Node) -> Use | None:

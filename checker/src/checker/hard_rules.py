@@ -47,6 +47,8 @@ _KEYWORD_NODES: dict[str, frozenset[str]] = {
 # `operator new` and `operator new[]` named in a call or an address: the allocation function.
 _OPERATOR_NEW = re.compile(r"operator\s+new(\s*\[\s*\])?")
 
+_INCLUDE = re.compile(r"^[ \t]*#[ \t]*include[ \t]*[<\"]([^>\"\n]+)[>\"]", re.MULTILINE)
+
 _PARSER = Parser(Language(tree_sitter_cpp.language()))
 
 
@@ -93,7 +95,7 @@ def _check(source: str, names: list[str], steps: Steps) -> RuleResult:
     expansion = expand(plain, steps)
     root = _PARSER.parse(expansion.source.encode("utf-8")).root_node
     table = Table(root, steps)
-    uses = Uses(ban.qualified, ban.bare, table, Calls(table, steps))
+    uses = Uses(ban.qualified, ban.bare, table, Calls(table, steps, _headers(plain)))
     hits, found = _keywords(ban.keywords, table)
     doubtful = False
     for node in table.nodes:
@@ -125,6 +127,10 @@ def _check(source: str, names: list[str], steps: Steps) -> RuleResult:
     if root.has_error:
         return RuleResult("unsure", (), "the source could not be parsed")
     return RuleResult("pass", (), "no banned name is used")
+
+
+def _headers(source: str) -> frozenset[str]:
+    return frozenset(_INCLUDE.findall(source))
 
 
 def _may_be_own(node: Node, table: Table) -> bool:

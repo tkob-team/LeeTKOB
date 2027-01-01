@@ -77,3 +77,23 @@ def test_the_members_of_a_standard_and_an_own_class_are_told_apart() -> None:
     assert answer(own + "int main() { V x, y; x.swap(y); }\n", SWAP) == ("pass", [])
     library = "int main() { vector<int> x, y; x.swap(y); }\n"
     assert answer(own + library, SWAP) == ("violation", [4])
+
+
+GCD = "Do not use a library gcd function: `std::gcd`."
+OWN_GCD = "long long gcd(long long a, long long b) { return b ? gcd(b, a % b) : a; }\n"
+
+
+def test_an_own_gcd_that_loses_to_the_library_template_is_unsure() -> None:
+    """C++ calls std::gcd here; the student wrote, and meant, the own function."""
+    assert answer(OWN_GCD + "int main() { int a = 4, b = 6; gcd(a, b); }\n", GCD) == ("unsure", [])
+    elements = "int main() { vector<int> v{4, 6}; gcd(v[0], v[1]); }\n"
+    assert answer(OWN_GCD + elements, GCD) == ("unsure", [])
+
+
+def test_an_own_gcd_that_cpp_really_calls_passes() -> None:
+    exact = "int main() { long long a = 4, b = 6; gcd(a, b); }\n"
+    assert answer(OWN_GCD + exact, GCD) == ("pass", [])
+    # <iostream> does not declare std::gcd, so there is nothing else to call.
+    source = "#include <iostream>\nusing namespace std;\n" + OWN_GCD + "int x = gcd(4, 6);\n"
+    result = check(source, GCD)
+    assert result is not None and result.verdict == "pass"

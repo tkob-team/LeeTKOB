@@ -64,6 +64,11 @@ _SIZED = {
 }
 Use = Literal["library", "own", "unsure"]
 
+# Library templates that take any two integer types, and the headers that declare them (checked
+# with g++ 13): without one of these the student's function is the only one.
+_ANY_INTEGERS = frozenset({"gcd", "lcm"})
+_INTEGER_HEADERS = frozenset({"numeric", "random", "bits/stdc++.h"})
+
 _DEPTH = 12  # expressions and aliases followed one inside the other
 
 
@@ -87,6 +92,8 @@ def _number(name: str, depth: int = 0) -> Kind:
 
 def _spelled(words: str) -> str:
     """One name for ``long``, ``long int`` and ``int long``."""
+    if words == "bool":
+        return words
     parts = words.split()
     if set(parts) - {"signed", "unsigned", "short", "long", "int", "char", "float", "double"}:
         return ""
@@ -99,7 +106,7 @@ def _spelled(words: str) -> str:
 
 
 def _promoted(number: str) -> str:
-    small = ("char", "signed char", "unsigned char", "short", "unsigned short")
+    small = ("bool", "char", "signed char", "unsigned char", "short", "unsigned short")
     return "int" if number in small else number
 
 
@@ -125,8 +132,9 @@ def _literal(written: str) -> str:
 
 
 class Calls:
-    def __init__(self, table: Table, steps: Steps) -> None:
+    def __init__(self, table: Table, steps: Steps, headers: frozenset[str]) -> None:
         self._table = table
+        self._headers = headers
         self._steps = steps
         self._kinds: dict[int, Kind] = {}
         self._parameters: dict[int, Kind] = {}
@@ -156,9 +164,7 @@ class Calls:
             listed = decl.node.child_by_field_name("parameters")
             if listed is None:
                 return None
-            params = [c for c in listed.named_children if c.type.endswith("parameter_declaration")]
-            if len(params) == 1 and text(params[0]).strip() == "void":
-                params = []
+            params = _parameters(listed)
             packed = any(p.type == "variadic_parameter_declaration" for p in params)
             open_end = packed or any(c.type == "..." for c in listed.children)
             required = sum(p.type == "parameter_declaration" for p in params)
@@ -171,6 +177,29 @@ class Calls:
             ):
                 return True
         return False
+
+    def library_is_closer(self, name: str, functions: list[Decl], call: Node) -> bool:
+        """``gcd(long long, long long)`` called with two ints: C++ converts for the student's
+        function and not for the template ``std::gcd``, so it calls the library's."""
+        if name not in _ANY_INTEGERS or self._headers.isdisjoint(_INTEGER_HEADERS):
+            return False
+        args = self._arguments(call)
+        kinds = [self.kind(a) for a in args]
+        if len(kinds) != 2 or any(k.depth or not (k.number or k.base == "number") for k in kinds):
+            return False
+        viable = [d for d in functions if self.fits([d], call) is not False]
+        return bool(viable) and all(self._converts(d, kinds) for d in viable)
+
+    def _converts(self, decl: Decl, kinds: list[Kind]) -> bool:
+        """Whether an argument certainly needs a conversion to fit its parameter."""
+        listed = decl.node.child_by_field_name("parameters")
+        params = [self._parameter(p) for p in _parameters(listed)] if listed is not None else []
+        return any(
+            p.depth > 0
+            or p.base in ("own", "container", "library", "iterator")
+            or (p.number and k.number and p.number != k.number)
+            for p, k in zip(params, kinds, strict=False)
+        )
 
     def has_library_type(self, call: Node) -> bool:
         """Whether an argument makes the call look into namespace ``std`` by itself."""
@@ -266,7 +295,7 @@ class Calls:
             return _UNKNOWN
         if node.type in ("primitive_type", "sized_type_specifier"):
             words = text(node)
-            if words in ("void", "bool"):
+            if words == "void":
                 return Kind("", depth)
             return _number(_spelled(words) or _SIZED.get(words, ""), depth)
         scope = self._table.at[node.id]
@@ -340,7 +369,7 @@ class Calls:
                 return replace(value, depth=value.depth - 1)
             if kind == "pointer_expression" or value.owner is not None:
                 return _UNKNOWN
-            return Kind("", 0, None, value.written)
+            return self._element(value)
         if kind == "binary_expression":
             return self._binary(node, guard)
         if kind in ("unary_expression", "update_expression"):
@@ -451,9 +480,25 @@ class Calls:
             return self._returned(members[0]) if members else _UNKNOWN
         if name in _ITERATOR_MEMBERS:
             return Kind("iterator", 0, None, base.written)
+        if name in ("front", "back", "at"):
+            return self._element(base)
         if name in ("data", "c_str"):
             return Kind("", 1)
         return _number("unsigned long") if name in ("size", "length", "count") else _UNKNOWN
+
+    def _element(self, container: Kind) -> Kind:
+        """The type of ``v[i]``, from the type arguments of ``v``."""
+        unknown = Kind("", 0, None, container.written)
+        written = container.written
+        while written is not None and written.type == "qualified_identifier":
+            written = written.child_by_field_name("name")
+        listed = written.child_by_field_name("arguments") if written is not None else None
+        if container.base != "container" or written is None or listed is None:
+            return unknown
+        types = [c for c in listed.named_children if c.type == "type_descriptor"]
+        place = 1 if "map" in text(written.child_by_field_name("name")) else 0
+        element = self._descriptor(types[place]) if len(types) > place else unknown
+        return element if element.base else unknown
 
     def _returned(self, decl: Decl) -> Kind:
         if decl.kind != "fn" or decl.type_node is None:
@@ -464,6 +509,11 @@ class Calls:
             depth += above.type == "pointer_declarator"
             above = self._table.parent(above)
         return self._type(decl.type_node, depth)
+
+
+def _parameters(listed: Node) -> list[Node]:
+    params = [c for c in listed.named_children if c.type.endswith("parameter_declaration")]
+    return [] if len(params) == 1 and text(params[0]).strip() == "void" else params
 
 
 def _pointer_levels(descriptor: Node) -> int:
@@ -479,8 +529,8 @@ def _clash(param: Kind, arg: Kind) -> bool:
     if arg.owner is not None and not passed and param.owner is None:
         closed = not arg.owner.converts_to and not arg.owner.bases
         return closed and (pointer or param.base in ("number", "container"))
-    if not pointer and not param.base:
-        return False
+    if not pointer and (not param.base or param.number == "bool"):
+        return False  # not known, or a bool, which also takes a pointer
     if passed:
         # a pointer to an unknown type still is a pointer
         return not pointer and param.base in ("number", "container")
