@@ -18,14 +18,21 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicLong;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** Only trusted code constructs commands for the Docker CLI. Untrusted bytes travel over stdio. */
 final class DockerSandbox {
 
   static final String DEFAULT_IMAGE = "leetkob-sandbox:pa3";
+  private static final Logger LOG = LoggerFactory.getLogger(DockerSandbox.class);
   private static final int DEFAULT_COMPILE_MEMORY_MB = 512;
   private static final int MIB = 1024 * 1024;
   private static final int DOCKER_GRACE_MS = 10000;
+  private static final long[] OOM_RECHECK_DELAYS_MS = {50L, 100L, 150L};
+  private static final String STATE_FORMAT =
+      "{{.State.Status}}\t{{.State.ExitCode}}\t{{.State.OOMKilled}}"
+          + "\t{{.State.StartedAt}}\t{{.State.FinishedAt}}\t{{.State.Error}}";
 
   enum Outcome {
     OK,
@@ -37,6 +44,30 @@ final class DockerSandbox {
   }
 
   record Execution(Outcome outcome, byte[] stdout, String containerName) {}
+
+  record ContainerState(
+      String status,
+      String exitCode,
+      boolean oomKilled,
+      String startedAt,
+      String finishedAt,
+      String error) {}
+
+  record OomInspection(ContainerState state, int attempts) {
+    boolean oomKilled() {
+      return state.oomKilled();
+    }
+  }
+
+  @FunctionalInterface
+  interface StateInspector {
+    ContainerState inspect(String containerName);
+  }
+
+  @FunctionalInterface
+  interface Sleeper {
+    void sleep(long millis) throws InterruptedException;
+  }
 
   private final String image;
   private final URI proxy;
@@ -212,9 +243,14 @@ final class DockerSandbox {
       written.get(DOCKER_GRACE_MS, TimeUnit.MILLISECONDS);
       int exitCode = process.exitValue();
       boolean outputExceeded = observed.get() > outputLimit;
-      boolean oomKilled =
-          !outputExceeded && exitCode == 137 && !compiling && inspectOomKilled(name);
-      Outcome outcome = outputExceeded ? Outcome.OUTPUT : decode(exitCode, compiling, oomKilled);
+      Outcome outcome =
+          resolveOutcome(
+              exitCode,
+              compiling,
+              outputExceeded,
+              name,
+              DockerSandbox::inspectContainerState,
+              Thread::sleep);
       return new Execution(outcome, output, name);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
@@ -287,12 +323,106 @@ final class DockerSandbox {
     };
   }
 
-  private static boolean inspectOomKilled(String name) {
+  static Outcome resolveOutcome(
+      int exitCode,
+      boolean compiling,
+      boolean outputExceeded,
+      String containerName,
+      StateInspector inspector,
+      Sleeper sleeper) {
+    if (outputExceeded) {
+      return Outcome.OUTPUT;
+    }
+    if (exitCode == 137 && !compiling) {
+      OomInspection inspection =
+          inspectOomState(containerName, inspector, sleeper, OOM_RECHECK_DELAYS_MS);
+      if (inspection.oomKilled()) {
+        return decode(exitCode, false, true);
+      }
+      ContainerState state = inspection.state();
+      LOG.atWarn()
+          .addKeyValue("event", "sandbox_exit_137_without_oom")
+          .addKeyValue("container", containerName)
+          .addKeyValue("exit_code", exitCode)
+          .addKeyValue("attempts", inspection.attempts())
+          .addKeyValue("container_status", state.status())
+          .addKeyValue("docker_exit_code", state.exitCode())
+          .addKeyValue("oom_killed", state.oomKilled())
+          .addKeyValue("started_at", state.startedAt())
+          .addKeyValue("finished_at", state.finishedAt())
+          .addKeyValue("docker_error", state.error())
+          .log("Sandbox exited with 137 without Docker OOMKilled evidence");
+      throw new IllegalStateException(formatUnexplainedExit137(state, inspection.attempts()));
+    }
+    return decode(exitCode, compiling, false);
+  }
+
+  static OomInspection inspectOomState(
+      String name, StateInspector inspector, Sleeper sleeper, long[] retryDelaysMs) {
+    int attempts = 1;
+    ContainerState state = inspector.inspect(name);
+    if (state.oomKilled()) {
+      return new OomInspection(state, attempts);
+    }
+    for (long delayMs : retryDelaysMs) {
+      try {
+        sleeper.sleep(delayMs);
+      } catch (InterruptedException error) {
+        Thread.currentThread().interrupt();
+        throw new IllegalStateException("Docker OOM inspection was interrupted.", error);
+      }
+      attempts++;
+      state = inspector.inspect(name);
+      if (state.oomKilled()) {
+        LOG.atInfo()
+            .addKeyValue("event", "sandbox_oom_delayed")
+            .addKeyValue("container", name)
+            .addKeyValue("attempts", attempts)
+            .addKeyValue("container_status", state.status())
+            .addKeyValue("docker_exit_code", state.exitCode())
+            .addKeyValue("started_at", state.startedAt())
+            .addKeyValue("finished_at", state.finishedAt())
+            .log("Docker reported OOMKilled on a subsequent inspect");
+        return new OomInspection(state, attempts);
+      }
+    }
+    return new OomInspection(state, attempts);
+  }
+
+  static ContainerState parseContainerState(String raw) {
+    String trimmed = raw.replaceFirst("[\\r\\n]+$", "");
+    String[] parts = trimmed.split("\t", 6);
+    if (parts.length != 6) {
+      throw new IllegalStateException("Docker returned an invalid sandbox OOM state.");
+    }
+    boolean oomKilled =
+        switch (parts[2]) {
+          case "true" -> true;
+          case "false" -> false;
+          default ->
+              throw new IllegalStateException("Docker returned an invalid sandbox OOM state.");
+        };
+    return new ContainerState(parts[0], parts[1], oomKilled, parts[3], parts[4], parts[5]);
+  }
+
+  private static String formatUnexplainedExit137(ContainerState state, int attempts) {
+    String errorSuffix = state.error().isEmpty() ? "" : ", error=" + state.error();
+    return "Sandbox infrastructure exit code: 137 (status="
+        + state.status()
+        + ", dockerExitCode="
+        + state.exitCode()
+        + ", oomKilled=false, attempts="
+        + attempts
+        + errorSuffix
+        + ")";
+  }
+
+  private static ContainerState inspectContainerState(String name) {
     Process inspect = null;
     try {
       inspect =
           new ProcessBuilder(
-                  "docker", "inspect", "--type=container", "--format", "{{.State.OOMKilled}}", name)
+                  "docker", "inspect", "--type=container", "--format", STATE_FORMAT, name)
               .redirectErrorStream(true)
               .start();
       if (!inspect.waitFor(DOCKER_GRACE_MS, TimeUnit.MILLISECONDS)) {
@@ -301,16 +431,12 @@ final class DockerSandbox {
       }
       String state;
       try (var output = inspect.getInputStream()) {
-        state = new String(output.readNBytes(128), StandardCharsets.UTF_8).strip();
+        state = new String(output.readNBytes(4096), StandardCharsets.UTF_8);
       }
       if (inspect.exitValue() != 0) {
         throw new IllegalStateException("Docker could not inspect the sandbox OOM state.");
       }
-      return switch (state) {
-        case "true" -> true;
-        case "false" -> false;
-        default -> throw new IllegalStateException("Docker returned an invalid sandbox OOM state.");
-      };
+      return parseContainerState(state);
     } catch (InterruptedException error) {
       Thread.currentThread().interrupt();
       throw new IllegalStateException("Docker OOM inspection was interrupted.", error);
