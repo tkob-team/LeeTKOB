@@ -86,6 +86,13 @@ class Kind:
 _UNKNOWN = Kind("")
 
 
+@dataclass(frozen=True)
+class Signature:
+    params: list[Kind]
+    required: int  # parameters without a default value
+    open_end: bool  # a pack or "..." takes any more arguments
+
+
 def _number(name: str, depth: int = 0) -> Kind:
     return Kind("number", depth, number=name)
 
@@ -137,7 +144,7 @@ class Calls:
         self._headers = headers
         self._steps = steps
         self._kinds: dict[int, Kind] = {}
-        self._parameters: dict[int, Kind] = {}
+        self._signatures: dict[int, Signature | None] = {}
 
     # --- which function ---------------------------------------------------------------------------
 
@@ -161,22 +168,32 @@ class Calls:
         kinds = [self.kind(a) for a in args]
         for decl in functions:
             self._steps.spend(1 + len(kinds))
-            listed = decl.node.child_by_field_name("parameters")
-            if listed is None:
+            takes = self._signature(decl)
+            if takes is None:
                 return None
-            params = _parameters(listed)
-            packed = any(p.type == "variadic_parameter_declaration" for p in params)
-            open_end = packed or any(c.type == "..." for c in listed.children)
-            required = sum(p.type == "parameter_declaration" for p in params)
-            if len(args) < required or (len(args) > len(params) and not open_end):
+            if len(args) < takes.required or (len(args) > len(takes.params) and not takes.open_end):
                 continue
-            if not any(
-                _clash(self._parameter(p), k)
-                for p, k in zip(params, kinds, strict=False)
-                if p.type != "variadic_parameter_declaration"
-            ):
+            if not any(_clash(p, k) for p, k in zip(takes.params, kinds, strict=False)):
                 return True
         return False
+
+    def _signature(self, decl: Decl) -> Signature | None:
+        if decl.node.id not in self._signatures:
+            listed = decl.node.child_by_field_name("parameters")
+            self._signatures[decl.node.id] = None if listed is None else self._read(listed)
+        return self._signatures[decl.node.id]
+
+    def _read(self, listed: Node) -> Signature:
+        params = _parameters(listed)
+        packs = [p.type == "variadic_parameter_declaration" for p in params]
+        return Signature(
+            [
+                _UNKNOWN if pack else self._parameter_kind(p)
+                for p, pack in zip(params, packs, strict=True)
+            ],
+            sum(p.type == "parameter_declaration" for p in params),
+            any(packs) or any(c.type == "..." for c in listed.children),
+        )
 
     def library_is_closer(self, name: str, functions: list[Decl], call: Node) -> bool:
         """``gcd(long long, long long)`` called with two ints: C++ converts for the student's
@@ -192,13 +209,12 @@ class Calls:
 
     def _converts(self, decl: Decl, kinds: list[Kind]) -> bool:
         """Whether an argument certainly needs a conversion to fit its parameter."""
-        listed = decl.node.child_by_field_name("parameters")
-        params = [self._parameter(p) for p in _parameters(listed)] if listed is not None else []
+        takes = self._signature(decl)
         return any(
             p.depth > 0
             or p.base in ("own", "container", "library", "iterator")
             or (p.number and k.number and p.number != k.number)
-            for p, k in zip(params, kinds, strict=False)
+            for p, k in zip(takes.params if takes else [], kinds, strict=False)
         )
 
     def has_library_type(self, call: Node) -> bool:
@@ -268,12 +284,6 @@ class Calls:
         return owners, unknown
 
     # --- types ------------------------------------------------------------------------------------
-
-    def _parameter(self, node: Node) -> Kind:
-        known = self._parameters.get(node.id)
-        if known is None:
-            known = self._parameters[node.id] = self._parameter_kind(node)
-        return known
 
     def _parameter_kind(self, node: Node) -> Kind:
         declarator = node.child_by_field_name("declarator")
