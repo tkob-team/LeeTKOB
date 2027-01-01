@@ -105,6 +105,8 @@ def check(source: str, constraint_text: str) -> RuleResult | None:
         return _decide(source, names, advised, Steps(MAX_STEPS))
     except TooManySteps:
         return RuleResult("unsure", (), "the source needs too many steps to decide")
+    except RecursionError:
+        return RuleResult("unsure", (), "the source is nested too deeply to decide")
 
 
 def _decide(source: str, names: list[str], advised: set[str], steps: Steps) -> RuleResult:
