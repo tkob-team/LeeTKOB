@@ -1713,3 +1713,14 @@
 - **Found:** a new worker that starts before V11 is applied claims a job, fails and is restarted, one job per restart; each of those jobs then waits for its 600 s lease. Measured and written down in `docs/pa6/t135-lab-cost-cap.md`, not changed in code.
 - **Validation:** new tests `LabCostCapMigrationTest` (7), `LabCostCapContractTest` (17), `test_lab_cost_cap.py` (10) and `CreateLabPage.cost-cap.test.tsx` (15); `pa5` run on schema V11 and the start order run on a throwaway PostgreSQL, no model called. The four `make` commands passed before the push.
 - **By hand:** Hiep approved adding migration V11 in the task brief, kept the re-check at lab closing out of scope, read the report on the start-order problem, and decided not to change the worker before the demo: the deployment checks that no check job is waiting instead.
+
+## 2027-01-01 - Model API keys and their values (A, Hiep)
+
+Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-01 that first use these keys.
+
+- **Tool:** none. The claude.ai session only suggested separate Google projects and the variable names.
+- **Task:** create the Google AI Studio projects and keys `leetkob-pa4-marking` (held-out marking run) and `leetkob-dev-runs` (development runs), check their quotas, and type the values into env files that are not committed.
+- **Why it was not given to the assistant:** a key that the assistant can read can end up in a prompt, a log or a commit, and this repository is public.
+- **Kept:** the assistant gets the file name only and passes it with `--env-file`. `AGENTS.md` forbids reading or editing any file that holds real secrets.
+- **Limits:** the deny rules in `.claude/settings.json` match files named `.env`; `marking.env` and `dev.env` are protected by the instruction in `AGENTS.md`, not by those rules. The older key `leetkob-pa02` is not part of this entry: an assistant created it in the browser at Hoang's request (T12, 2026-11-10) without showing its value.
+- **By hand:** <SV viết>
