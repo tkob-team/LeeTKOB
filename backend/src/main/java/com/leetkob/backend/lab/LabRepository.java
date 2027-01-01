@@ -14,7 +14,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 class LabRepository {
 
-  /** A lab row; {@code title} is null for labs created before PA#03. */
+  /**
+   * A lab row; {@code title} is null for labs created before PA#03, {@code costCapUsd} when the TA
+   * set no cap.
+   */
   record Lab(
       UUID id,
       UUID classId,
@@ -23,7 +26,8 @@ class LabRepository {
       Instant opensAt,
       Instant dueAt,
       int cpuTimeMs,
-      int memoryMb) {}
+      int memoryMb,
+      BigDecimal costCapUsd) {}
 
   /** One row of the class lab list. */
   record Summary(
@@ -78,8 +82,9 @@ class LabRepository {
     jdbc.sql(
             """
             insert into labs
-              (id, class_id, title, statement_md, opens_at, due_at, cpu_time_ms, memory_mb)
-            values (?, ?, ?, ?, ?, ?, ?, ?)
+              (id, class_id, title, statement_md, opens_at, due_at, cpu_time_ms, memory_mb,
+               cost_cap_usd)
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """)
         .params(
             id,
@@ -89,7 +94,8 @@ class LabRepository {
             Timestamp.from(lab.opensAt()),
             Timestamp.from(lab.dueAt()),
             lab.cpuTimeMs(),
-            lab.memoryMb())
+            lab.memoryMb(),
+            lab.costCapUsd())
         .update();
     for (int i = 0; i < lab.tests().size(); i++) {
       LabRequestParser.TestCase test = lab.tests().get(i);
@@ -114,7 +120,8 @@ class LabRepository {
   Optional<Lab> find(UUID labId) {
     return jdbc.sql(
             """
-            select id, class_id, title, statement_md, opens_at, due_at, cpu_time_ms, memory_mb
+            select id, class_id, title, statement_md, opens_at, due_at, cpu_time_ms, memory_mb,
+              cost_cap_usd
             from labs where id = ?
             """)
         .param(labId)
@@ -127,7 +134,8 @@ class LabRepository {
                 rs.getTimestamp("opens_at").toInstant(),
                 rs.getTimestamp("due_at").toInstant(),
                 rs.getInt("cpu_time_ms"),
-                rs.getInt("memory_mb")))
+                rs.getInt("memory_mb"),
+                rs.getBigDecimal("cost_cap_usd")))
         .optional();
   }
 

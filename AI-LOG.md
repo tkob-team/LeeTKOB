@@ -1702,3 +1702,14 @@
 - Rejected: classifying exit 137 as `MEMORY` without Docker `OOMKilled=true` evidence, claiming the 2026-12-16 root cause is proven, logging student code or PII, and fabricating local Docker stress output while Docker Desktop is stopped.
 - Validation: `spotless:check` (0 issues), `checkstyle:check` (0 violations), `DockerSandboxOomInspectionTest` (8/8) and `DockerSandboxOutcomeTest` (4/4) passed locally on Windows JDK 25; `bash -n scripts/sandbox-stress.sh` passed in WSL. Live Docker sandbox verification runs in the PR `sandbox` CI job. Local heavy-load stress probe (`scripts/sandbox-stress.sh memory-inspect 60 12`) remains pending on a running Docker host.
 - By hand: Hoa scoped T189 from the PA#5 post-mortem follow-up and will review the Draft PR diff and decide whether to run the local Docker heavy-load probe before marking ready for Hiep.
+
+## 2027-01-01 - T135 cost cap per lab set by the TA (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the behaviour of null and 0, the 0–10 range, the split into parts, the two deployment questions).
+- **Task:** let a TA set the model cost cap (G4) of one lab when creating it: migration V11, API, checker worker and operations page, form field, contract and docs.
+- **Kept:** the formula and its 0.05 floor for labs without a cap, the cap per day, the gate before every call, every existing test, eval file and label, and the "Ràng buộc" part of the form (T188).
+- **Changed:** `V11__lab_cost_cap.sql` adds a nullable column; `costCapUsd` is optional in `POST /classes/{classId}/labs` and returned in the TA view only; `worker.grade` passes the column to the existing `override_usd`; the operations page divides by the same cap and leaves out a lab capped at 0; the form sends nothing when the field is blank.
+- **Rejected:** `type="number"` for the field, because such an input reports `0,5` as blank and the lab would silently get the formula; an explicit `null` in the request (400, like the other optional numbers); counting a lab capped at 0 as a ratio of 1 on the operations page; re-checking at lab closing (out of scope).
+- **Found:** a new worker that starts before V11 is applied claims a job, fails and is restarted, one job per restart; each of those jobs then waits for its 600 s lease. Measured and written down in `docs/pa6/t135-lab-cost-cap.md`, not changed in code.
+- **Validation:** new tests `LabCostCapMigrationTest` (7), `LabCostCapContractTest` (17), `test_lab_cost_cap.py` (10) and `CreateLabPage.cost-cap.test.tsx` (15); `pa5` run on schema V11 and the start order run on a throwaway PostgreSQL, no model called. The four `make` commands passed before the push.
+- **By hand:** Hiep approved adding migration V11 in the task brief, kept the re-check at lab closing out of scope, read the report on the start-order problem, and decided not to change the worker before the demo: the deployment checks that no check job is waiting instead.

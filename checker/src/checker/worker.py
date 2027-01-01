@@ -204,7 +204,7 @@ class CheckWorker:
         """Run the CLI pipeline (hard rules first, then the semantic judge) outside any lock."""
         with self._connect() as conn:
             lab = conn.execute(
-                "select statement_md from labs where id = %s", (claim.lab_id,)
+                "select statement_md, cost_cap_usd from labs where id = %s", (claim.lab_id,)
             ).fetchone()
             constraints = conn.execute(
                 "select code, text from lab_constraints where lab_id = %s order by ordinal, code",
@@ -220,7 +220,8 @@ class CheckWorker:
                 (claim.lab_id,),
             ).fetchone()
         statement = str(lab[0]) if lab is not None else ""
-        cap = lab_cost_cap_usd(int(students[0]) if students else 0, len(constraints))
+        override = float(lab[1]) if lab is not None and lab[1] is not None else None
+        cap = lab_cost_cap_usd(int(students[0]) if students else 0, len(constraints), override)
         gate = DbGate(self._conninfo, claim.lab_id, cap, self._daily_cap_usd)
         found: list[Finding] = []
         code_hash = sha256_hex(claim.code)

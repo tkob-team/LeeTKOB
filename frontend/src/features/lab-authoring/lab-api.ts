@@ -12,7 +12,7 @@ export interface LabTest {
   expectedOutput: string;
 }
 
-/** GET /labs/{labId}; `tests` is present in the TA view only. */
+/** GET /labs/{labId}; `costCapUsd` and `tests` are present in the TA view only. */
 export interface LabDetail {
   id: string;
   classId: string;
@@ -24,6 +24,8 @@ export interface LabDetail {
   wallTimeMs: number;
   memoryMb: number;
   constraints: LabConstraint[];
+  /** The TA's model cost cap in USD; null when the formula applies. */
+  costCapUsd?: number | null;
   tests?: LabTest[];
 }
 
@@ -56,6 +58,8 @@ export interface NewLab {
   dueAt: string;
   cpuTimeMs: number;
   memoryMb: number;
+  /** Left out when the TA sets no cap. */
+  costCapUsd?: number;
   tests: { input: string; expectedOutput: string }[];
   constraints: LabConstraint[];
 }
