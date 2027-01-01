@@ -1723,7 +1723,7 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Why it was not given to the assistant:** a key that the assistant can read can end up in a prompt, a log or a commit, and this repository is public.
 - **Kept:** the assistant gets the file name only and passes it with `--env-file`. `AGENTS.md` forbids reading or editing any file that holds real secrets.
 - **Limits:** the deny rules in `.claude/settings.json` match files named `.env`; `marking.env` and `dev.env` are protected by the instruction in `AGENTS.md`, not by those rules. The older key `leetkob-pa02` is not part of this entry: an assistant created it in the browser at Hoang's request (T12, 2026-11-10) without showing its value.
-- **By hand:** <SV viết>
+- **By hand:** Hiep chose to keep this task for himself. He created both projects and keys in Google AI Studio, read the quotas on its rate limit page, and typed the values into `marking.env` and `dev.env` on his own machine. He gave the assistant the file names only.
 
 ## 2027-01-01 - T184 evidence for the LLM workflow rows of PA#6 (A, Hiep)
 
@@ -1734,4 +1734,4 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Rejected:** writing the #78 brief from memory, since it was not found; presenting the T126 gate as a discovery, since T73 had already listed both gaps.
 - **Correction** to the "By hand" line of "2026-12-01 — T134 (addendum)", which says Hiep approved the reverts and blocked a third iteration: Claude Code reverted prompts v2 and v3 by the stop rule written in the brief; Hiep read the results afterwards and merged #81; one more round followed, #82.
 - **Validation:** every SHA is in `main`; the recall numbers were read again from the saved reports and the CI job logs; every GitHub link was opened; `make lint` and `make format-check` passed.
-- **By hand:** <SV viết>
+- **By hand:** Hiep listed the tasks he had kept from the assistant, agreed to present T134 for W1 and the API keys for W4.3, accepted the correction to his own T134 line, and read the two original briefs (`#81` and `#82` in `docs/pa6/t184-brief-t134.md`) to confirm they name only env files and contain no key values before merging.
