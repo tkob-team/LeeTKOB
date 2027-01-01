@@ -23,7 +23,8 @@ DEFAULT_DAILY_CAP_USD = 1.0  # per UTC day, all labs together, for the checker w
 def lab_cost_cap_usd(students: int, constraints: int, override_usd: float | None = None) -> float:
     """Two estimated calls per student and constraint, never below the floor.
 
-    ``override_usd`` is where a per-lab setting replaces the formula.
+    ``override_usd`` is the TA's own cap (labs.cost_cap_usd). It replaces the formula, floor
+    included; 0 means the lab never calls the model.
     """
     if override_usd is not None:
         return override_usd
