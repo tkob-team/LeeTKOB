@@ -1724,3 +1724,14 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Kept:** the assistant gets the file name only and passes it with `--env-file`. `AGENTS.md` forbids reading or editing any file that holds real secrets.
 - **Limits:** the deny rules in `.claude/settings.json` match files named `.env`; `marking.env` and `dev.env` are protected by the instruction in `AGENTS.md`, not by those rules. The older key `leetkob-pa02` is not part of this entry: an assistant created it in the browser at Hoang's request (T12, 2026-11-10) without showing its value.
 - **By hand:** <SV viết>
+
+## 2027-01-01 - T184 evidence for the LLM workflow rows of PA#6 (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the choice of evidence for each row, the change of the W2.2 example to T126, the W4.3 task).
+- **Task:** collect the evidence for W1.1–W4.3 in `docs/pa6/t184-workflow-evidence.md` with fixed links, a `git` command per row, the weak points and a four-minute script; find the original T134 briefs.
+- **Kept:** code, tests, eval files and every older entry of this file unchanged; W2.1 and W2.3 stay pending.
+- **Changed:** `docs/pa6/t184-brief-t134.md` holds the #81 and #82 briefs, copied by a script from the local prompt history. W2.2 now uses T126 (#89), and the focus fix (#155) is the second example. The first version said that `.claude/settings.json` has no entry for migrations; it has one (ask before an edit under `backend/src/main/resources/db/`), and W4.2 is corrected.
+- **Rejected:** writing the #78 brief from memory, since it was not found; presenting the T126 gate as a discovery, since T73 had already listed both gaps.
+- **Correction** to the "By hand" line of "2026-12-01 — T134 (addendum)", which says Hiep approved the reverts and blocked a third iteration: Claude Code reverted prompts v2 and v3 by the stop rule written in the brief; Hiep read the results afterwards and merged #81; one more round followed, #82.
+- **Validation:** every SHA is in `main`; the recall numbers were read again from the saved reports and the CI job logs; every GitHub link was opened; `make lint` and `make format-check` passed.
+- **By hand:** <SV viết>
