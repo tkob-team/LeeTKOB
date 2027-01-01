@@ -6,6 +6,7 @@ import uuid
 import psycopg
 import pytest
 from test_worker import (
+    LEASE,
     RecordingClient,
     database,
     db,
@@ -18,7 +19,9 @@ from test_worker import (
 )
 
 from checker.cost_cap import lab_cost_cap_usd
+from checker.model_judge import GeminiJudge
 from checker.operations import Monitor
+from checker.worker import CheckWorker
 
 Db = psycopg.Connection[tuple[object, ...]]
 
@@ -134,3 +137,14 @@ def test_cap_zero_does_not_break_the_dashboard_or_hide_other_labs(
     assert max_cap_ratio(database) is None
     capped_lab(db, None, spent=0.01)
     assert max_cap_ratio(database) == pytest.approx(0.2)
+
+
+def test_the_daily_cap_still_stops_a_lab_with_a_higher_cap_of_its_own(
+    database: dict[str, object], db: Db
+) -> None:
+    submission = capped_lab(db, "10", spent=0.5)
+    client = RecordingClient(violation_answer())
+    judge = GeminiJudge(client, ["fake-model"], rpm=0)
+    CheckWorker(database, judge, lease=LEASE, daily_cap_usd=0.5).run_once()
+    assert client.prompts == []
+    assert "daily cost cap reached" in str(findings(db, submission)[1][4])
