@@ -13,6 +13,7 @@ from pathlib import Path
 import psycopg
 import pytest
 
+from checker.hard_rules import RuleResult
 from checker.model_judge import GeminiJudge, ModelReply
 from checker.operations import Monitor
 from checker.semantic import Judgement, SemanticCase
@@ -699,3 +700,28 @@ def test_pa5_dashboard_reports_throughput_oldest_job_unsure_and_daily_cap(
     assert monitor.metrics["findings_unsure_ratio_15m"] == 0.5
     assert monitor.metrics["model_daily_spend_usd"] == 0.05
     assert monitor.metrics["model_daily_cap_usd"] == 0.5
+
+
+def test_a_source_that_breaks_the_hard_rule_is_unsure_and_the_job_finishes(
+    database: dict[str, object],
+    db: psycopg.Connection[tuple[object, ...]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """T191: before, the error left run_once, the worker exited and the job waited for its lease."""
+    submission = seed(db)
+
+    def broken(source: str, constraint_text: str) -> RuleResult | None:
+        if constraint_text == BAN:
+            raise RecursionError
+        return None
+
+    monkeypatch.setattr("checker.cli.check", broken)
+    client = RecordingClient('{"verdict": "pass", "evidence": [], "reason": "merge sort"}')
+    assert worker(database, client).run_once() == "completed"
+
+    c1, c2 = findings(db, submission)
+    assert c1[1:6] == ("unsure", "guardrail", [], "hard rule failed: RecursionError", None)
+    assert c2[1:3] == ("pass", "model")
+    assert db.execute("select count(*) from check_jobs where finished_at is null").fetchone() == (
+        0,
+    )

@@ -1,197 +1,340 @@
-"""Line-preserving expansion of the student's own ``#define`` macros.
+"""Expansion of the student's own ``#define`` macros over a whole file, in source order.
 
 The hard rules read a syntax tree, and a macro can build a banned name from pieces
 (``#define LIB std::`` and ``#define ARRANGE sort`` give ``LIB ARRANGE(a, n)``; ``a##b`` pastes
-tokens). ``expand`` rewrites every use of a macro that sits on one source line and keeps the
-number of lines, so a row of the expanded text is the same row of the original. Preprocessor
-lines, string and character literals and comments are never rewritten. A use that spans several
-lines, ``#undef`` and conditional definitions are not followed; the code then stays as written.
+tokens), rename the student's own function, or print its argument (``#x``). ``expand`` reads
+``#define`` and ``#undef`` where they stand, follows a use over several lines and rescans as the
+preprocessor does. Directive lines become blank. The number of lines never changes, and a token
+written as a macro argument stays on its own line, so a row of the result is a row of the source.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
+from dataclasses import dataclass, field
 
+from checker.steps import Steps
+
+# An unterminated comment or raw string takes the rest of the file: searching its end again from
+# every later start would take quadratic time.
 _TOKEN = re.compile(
     r"""
-    "(?:\\.|[^"\\])*"          # string literal
-    | '(?:\\.|[^'\\])*'        # character literal
-    | //.*                     # line comment
-    | /\*.*?\*/                # block comment on one line
-    | [A-Za-z_]\w*             # identifier
-    | \d[\w.]*                 # number
-    | \s+
+    (?:u8|[uUL])?R"(?P<d>[^()\\\s]{0,16})\((?:.*?\)(?P=d)"|.*)   # raw string
+    | (?:u8|[uUL])?"(?:\\.|[^"\\\n])*"
+    | (?:u8|[uUL])?'(?:\\.|[^'\\\n])*'
+    | //[^\n]*
+    | /\*(?:.*?\*/|.*)
+    | [A-Za-z_]\w*
+    | \.?\d(?:[eEpP][+-]|'(?=\w)|[\w.])*
+    | \n
+    | [^\S\n]+
+    | \#\# | ::
     | .
     """,
-    re.VERBOSE,
+    re.VERBOSE | re.DOTALL,
 )
-
-_LIMIT = 4000  # tokens one source line may grow to; beyond it the line is left as written
-
-Macro = tuple[list[str] | None, list[str]]  # (parameter names or None for object-like, body)
-
-
-class _TooBig(Exception):
-    pass
+_DEFINE = re.compile(r"\s*([A-Za-z_]\w*)(\([^)]*\))?(.*)$", re.DOTALL)
+_DIRECTIVE = re.compile(r"\s*([A-Za-z_]+)(.*)$", re.DOTALL)
+_UNDEF = re.compile(r"\s*([A-Za-z_]\w*)")
 
 
-def tokens_of(text: str) -> list[str]:
-    return _TOKEN.findall(text)
+@dataclass(frozen=True, eq=False)
+class Macro:
+    name: str
+    row: int
+    params: tuple[str, ...] | None  # None for an object-like macro
+    variadic: str | None  # the name that receives the extra arguments
+    body: tuple[str, ...]  # every run of white space and comments is one " "
 
 
-def _is_name(token: str) -> bool:
-    return token[:1].isalpha() or token[:1] == "_"
+@dataclass
+class Expansion:
+    source: str
+    macros: list[Macro] = field(default_factory=list)  # every definition, also of the same name
+    uses: dict[int, set[Macro]] = field(default_factory=dict)  # row -> macros expanded there
+    # Other definitions of a used name, from `#if` branches that could not be decided.
+    alternatives: set[Macro] = field(default_factory=set)
 
 
-def _parse_arguments(tokens: list[str], start: int) -> tuple[list[list[str]], int] | None:
-    """Arguments of the call whose ``(`` is at ``start``, and the index of its ``)``."""
-    depth = 0
-    args: list[list[str]] = [[]]
-    for index in range(start, len(tokens)):
-        token = tokens[index]
-        if token in "([{" and len(token) == 1:
-            depth += 1
-            if depth == 1:
-                continue
-        elif token in ")]}" and len(token) == 1:
-            depth -= 1
-            if depth == 0:
-                return [_strip(a) for a in args], index
-        elif token == "," and depth == 1:
-            args.append([])
-            continue
-        args[-1].append(token)
-    return None
+@dataclass(frozen=True)
+class _Token:
+    text: str
+    row: int
+    hidden: frozenset[str] = frozenset()  # macros this token came from: not expanded again
 
 
-def _strip(tokens: list[str]) -> list[str]:
+def is_name(text: str) -> bool:
+    return (text[:1].isalpha() or text[:1] == "_") and text[-1:] not in "\"'"
+
+
+def _is_space(text: str) -> bool:
+    return text.isspace() or text.startswith(("//", "/*"))
+
+
+def _trim(tokens: list[_Token]) -> list[_Token]:
     start, end = 0, len(tokens)
-    while start < end and tokens[start].isspace():
+    while start < end and tokens[start].text == " ":
         start += 1
-    while end > start and tokens[end - 1].isspace():
+    while end > start and tokens[end - 1].text == " ":
         end -= 1
     return tokens[start:end]
 
 
-def _expand(
-    tokens: list[str], macros: dict[str, Macro], disabled: frozenset[str], budget: list[int]
-) -> list[str]:
-    out: list[str] = []
-    index = 0
-    while index < len(tokens):
-        token = tokens[index]
-        macro = macros.get(token) if _is_name(token) and token not in disabled else None
-        if macro is None:
-            out.append(token)
-            index += 1
-            continue
-        params, body = macro
-        end = index
-        replacement: list[str]
-        if params is None:
-            replacement = body
-        else:
-            probe = index + 1
-            while probe < len(tokens) and tokens[probe].isspace():
-                probe += 1
-            parsed = _parse_arguments(tokens, probe) if probe < len(tokens) else None
-            if tokens[probe : probe + 1] != ["("] or parsed is None:
-                out.append(token)
-                index += 1
-                continue
-            args, end = parsed
-            variadic = bool(params) and params[-1] == "..."
-            names = params[:-1] + ["__VA_ARGS__"] if variadic else params
-            if variadic and len(args) >= len(names):
-                tail = [t for a in args[len(names) - 1 :] for t in (*a, ",")][:-1]
-                args = [*args[: len(names) - 1], tail]
-            if args == [[]] and not names:
-                args = []
-            if len(args) != len(names):
-                out.append(token)
-                index += 1
-                continue
-            replacement = _substitute(
-                body, dict(zip(names, args, strict=True)), macros, disabled, budget
-            )
-        budget[0] += len(replacement) + 1
-        if budget[0] > _LIMIT:
-            raise _TooBig
-        out += _expand(replacement, macros, disabled | {token}, budget)
-        index = end + 1
-    return out
+def _bind(macro: Macro, args: list[list[_Token]]) -> dict[str, list[_Token]] | None:
+    """The argument of every parameter, or None when their number is wrong."""
+    params = macro.params or ()
+    if args == [[]] and not params:
+        args = []
+    bound: dict[str, list[_Token]] = {}
+    if macro.variadic is not None:
+        tail: list[_Token] = []
+        for index, arg in enumerate(args[len(params) :]):
+            tail += [_Token(",", arg[0].row if arg else 0)] * (index > 0) + arg
+        bound[macro.variadic] = tail
+        args = args[: len(params)] + [[]] * (len(params) - len(args))
+    elif len(args) != len(params):
+        return None
+    bound.update(zip(params, args, strict=True))
+    return bound
 
 
-def _substitute(
-    body: list[str],
-    args: dict[str, list[str]],
-    macros: dict[str, Macro],
-    disabled: frozenset[str],
-    budget: list[int],
-) -> list[str]:
-    """The macro body with its parameters replaced; ``a##b`` joins the neighbouring tokens."""
-    pieces = [t for t in body]
-    result: list[str] = []
-    paste = False
-    for position, token in enumerate(pieces):
-        if token.isspace():
-            if not paste:
-                result.append(token)
-            continue
-        if token == "#" and pieces[position + 1 : position + 2] == ["#"]:
-            continue  # first half of ##, handled with the second
-        if token == "#" and position > 0 and pieces[position - 1] == "#":
-            while result and result[-1].isspace():
-                result.pop()
-            paste = True
-            continue
-        if token in args:
-            follows_paste = _next_token(pieces, position) == ("#", "#")
-            if paste or follows_paste:
-                piece = args[token]
-            else:
-                piece = _expand(args[token], macros, disabled, budget)
-        else:
-            piece = [token]
-        if paste and piece and result:
-            result[-1] += piece[0]
-            result += piece[1:]
-        else:
-            result += piece
+class _Source:
+    """The tokens of the file, read once from the front."""
+
+    def __init__(self, text: str) -> None:
+        self.tokens = [match.group(0) for match in _TOKEN.finditer(text)]
+        self.at = 0
+        self.row = 0
+
+    def more(self) -> bool:
+        return self.at < len(self.tokens)
+
+    def take(self) -> _Token:
+        token = _Token(self.tokens[self.at], self.row)
+        self.at += 1
+        self.row += token.text.count("\n")
+        return token
+
+
+class _Stream:
+    """Tokens waiting to be read: what a macro produced first, then the file behind its use."""
+
+    def __init__(self, tokens: Iterable[_Token], source: _Source | None) -> None:
+        self.front = list(tokens)[::-1]
+        self.source = source
+
+    def take(self) -> _Token | None:
+        if self.front:
+            return self.front.pop()
+        if self.source is not None and self.source.more():
+            return self.source.take()
+        return None
+
+    def push(self, tokens: list[_Token]) -> None:
+        self.front.extend(reversed(tokens))
+
+
+class _Expander:
+    def __init__(self, steps: Steps) -> None:
+        self.macros: dict[str, list[Macro]] = {}  # the last one counts, the others may
+        self.used: set[Macro] = set()
+        self.steps = steps
+
+    def arguments(self, macro: Macro, stream: _Stream) -> dict[str, list[_Token]] | None:
+        """Read ``( ... )`` for the parameters; the stream stays as it was when this is no call."""
+        source = stream.source
+        mark = (source.at, source.row) if source is not None else (0, 0)
+        taken: list[_Token] = []  # from the front of the stream
+        args: list[list[_Token]] = [[]]
+        depth = 0
+        while True:
+            inside = bool(stream.front)
+            token = stream.take()
+            if token is None:
+                break
+            if inside:
+                taken.append(token)
+            self.steps.spend()
+            text = token.text
+            if depth == 0 and _is_space(text):
+                continue
+            if depth == 0 and text != "(":
+                break
+            if text == "(":
+                depth += 1
+                if depth == 1:
+                    continue
+            elif text == ")":
+                depth -= 1
+                if depth == 0:
+                    bound = _bind(macro, [_trim(arg) for arg in args])
+                    if bound is None:
+                        break
+                    return bound
+            elif text == "," and depth == 1:
+                args.append([])
+                continue
+            args[-1].append(_Token(" ", token.row) if _is_space(text) else token)
+        stream.push(taken)
+        if source is not None:
+            source.at, source.row = mark
+        return None
+
+    def expand(self, tokens: list[_Token]) -> list[_Token]:
+        """Expand an argument on its own, before it takes the place of its parameter."""
+        return self.run(_Stream(tokens, None))
+
+    def run(self, stream: _Stream) -> list[_Token]:
+        """Everything the tokens in front of the file become."""
+        out: list[_Token] = []
+        while stream.front:
+            token = stream.front.pop()
+            if not self.replace(token, stream):
+                out.append(token)
+        return out
+
+    def replace(self, token: _Token, stream: _Stream) -> bool:
+        """Put the replacement of one macro use in front of the stream."""
+        if token.text not in self.macros or token.text in token.hidden:
+            return False
+        macro = self.macros[token.text][-1]
+        bound: dict[str, list[_Token]] = {}
+        if macro.params is not None:
+            read = self.arguments(macro, stream)
+            if read is None:
+                return False
+            bound = read
+        self.used.add(macro)
+        body = self.substitute(macro, bound, token.row)
+        self.steps.spend(len(body) + 1)
+        hidden = token.hidden | {macro.name}
+        space = _Token(" ", token.row)
+        inner = [_Token(t.text, t.row, t.hidden | hidden) for t in body]
+        stream.push([space, *inner, space])
+        return True
+
+    def substitute(self, macro: Macro, bound: dict[str, list[_Token]], row: int) -> list[_Token]:
+        """The body with its parameters replaced; ``a##b`` joins the neighbouring tokens."""
+        out: list[_Token] = []
         paste = False
+        words = [text for text in macro.body if text != " "]
+        index = -1
+        for text in macro.body:
+            if text == " ":
+                if not paste:
+                    out.append(_Token(" ", row))
+                continue
+            index += 1
+            if text == "##":
+                while out and out[-1].text == " ":
+                    out.pop()
+                paste = True
+                continue
+            after = words[index + 1] if index + 1 < len(words) else ""
+            if text == "#" and after in bound:
+                continue  # the parameter that follows becomes a string
+            if text not in bound:
+                piece = [_Token(text, row)]
+            elif index > 0 and words[index - 1] == "#":
+                piece = [_Token('"s"', row)]
+            elif paste or after == "##":
+                piece = bound[text]
+            else:
+                piece = self.expand(bound[text])
+            self.steps.spend(len(piece))
+            if paste and out:
+                if not piece and out[-1].text == ",":
+                    out.pop()  # `, ## __VA_ARGS__` without extra arguments
+                elif piece and out[-1].text != ",":
+                    left, first = out.pop(), piece[0]
+                    joined = _Token(left.text + first.text, left.row, left.hidden & first.hidden)
+                    piece = [joined, *piece[1:]]
+            paste = False
+            out += piece
+        return out
+
+
+def expand(text: str, steps: Steps) -> Expansion:
+    """``text`` with every use of its own macros written out.
+
+    Raises ``TooManySteps`` when the result would grow beyond the budget.
+    """
+    result = Expansion(text)
+    if "#" not in text:
+        return result
+    expander = _Expander(steps)
+    source = _Source(text)
+    out: list[str] = []
+    line_start = True
+    while source.more():
+        token = source.take()
+        if token.text == "#" and line_start:
+            line: list[str] = []
+            while source.more() and source.tokens[source.at] != "\n":
+                line.append(source.take().text)
+            _directive("".join(line), token.row, expander, result)
+            out.append("\n" * (source.row - token.row))
+            continue
+        if token.text == "\n":
+            line_start = True
+        elif not _is_space(token.text):
+            line_start = False
+        if token.text not in expander.macros:
+            out.append(token.text)
+            continue
+        expander.used = set()
+        produced = expander.run(_Stream([token], source))
+        row = token.row
+        for item in produced:
+            if item.row > row:
+                out.append("\n" * (item.row - row))
+                row = item.row
+            out.append(item.text)
+        out.append("\n" * (source.row - row))
+        for macro in expander.used:
+            result.alternatives.update(expander.macros[macro.name][:-1])
+        if expander.used:
+            for spanned in range(token.row, source.row + 1):
+                result.uses.setdefault(spanned, set()).update(expander.used)
+    result.source = "".join(out)
     return result
 
 
-def _next_token(pieces: list[str], position: int) -> tuple[str, str] | None:
-    rest = [t for t in pieces[position + 1 :] if not t.isspace()]
-    return (rest[0], rest[1]) if len(rest) >= 2 else None
+def _directive(text: str, row: int, expander: _Expander, result: Expansion) -> None:
+    match = _DIRECTIVE.match(text)
+    if match is None:
+        return
+    kind, rest = match.groups()
+    if kind == "define":
+        macro = _parse_define(rest, row)
+        if macro is not None:
+            # A second definition without #undef is only valid C++ in another `#if` branch.
+            expander.macros.setdefault(macro.name, []).append(macro)
+            result.macros.append(macro)
+    elif kind == "undef":
+        name = _UNDEF.match(rest)
+        if name is not None:
+            expander.macros.pop(name.group(1), None)
 
 
-def expand(source: str, macros: dict[str, Macro]) -> str:
-    """``source`` with every macro use rewritten, line by line."""
-    if not macros:
-        return source
-    lines = source.split("\n")
-    in_block = False
-    continued = False
-    for row, line in enumerate(lines):
-        directive = continued or line.lstrip().startswith("#")
-        continued = directive and line.rstrip("\r").endswith("\\")
-        if directive:
-            continue
-        if in_block:
-            close = line.find("*/")
-            if close < 0:
-                continue
-            head, tail = line[: close + 2], line[close + 2 :]
-        else:
-            head, tail = "", line
-        if "/*" in tail and "*/" not in tail[tail.index("/*") :]:
-            in_block = True
-        elif in_block:
-            in_block = False
-        try:
-            lines[row] = head + "".join(_expand(tokens_of(tail), macros, frozenset(), [0]))
-        except _TooBig:
-            continue
-    return "\n".join(lines)
+def _parse_define(text: str, row: int) -> Macro | None:
+    match = _DEFINE.match(text)
+    if match is None:
+        return None
+    name, raw, rest = match.groups()
+    params: tuple[str, ...] | None = None
+    variadic = None
+    if raw is not None:
+        names = [p.strip() for p in raw[1:-1].split(",") if p.strip()]
+        if names and names[-1].endswith("..."):
+            variadic = names.pop()[:-3].strip() or "__VA_ARGS__"
+        params = tuple(names)
+    body: list[str] = []
+    for token in _TOKEN.finditer(rest):
+        piece = " " if _is_space(token.group(0)) else token.group(0)
+        if piece != " " or (body and body[-1] != " "):
+            body.append(piece)
+    if body and body[-1] == " ":
+        body.pop()
+    return Macro(name, row, params, variadic, tuple(body))
