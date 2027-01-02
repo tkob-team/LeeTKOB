@@ -1837,3 +1837,14 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** Python and JavaScript disagree on U+FEFF as white space; one shared example covers it.
 - **Validation:** 23 shared examples on both sides, 17 more frontend tests; `make` checks passed, except 7 existing checker tests that need Linux process limits and fail on macOS.
 - **By hand:** (Hoang writes this line before the merge.)
+
+## 2027-01-02 - T104 a TA edits the constraints of a lab (A, Hoang)
+
+- **Tool:** Claude Code (reading every query on `findings`, the design, code, tests, contracts).
+- **Task:** FAQ-07: free edits before the lab opens; then no new constraint and no higher deduction; nothing after Publish; a history; each edit cancels the proposals and checks again.
+- **Kept:** every existing test; the verdicts, costs and decisions of the other constraints; cancelled decisions, moved and not deleted.
+- **Changed:** migration V15, three endpoints to edit and one for the history (`constraint-edits.md` 1.0.0), `constraintsEditedAt` (lab-authoring 1.2.0), editing on the TA lab page, the history on the student page. The worker grades only constraints without a finding, and takes the lock of the lab before it stores.
+- **Rejected:** dropping the append-only trigger of the TA decisions; clearing the lease of a running check from the API, because a check claimed during the edit would still store the old answer: the worker compares instead.
+- **Found:** a finding of a deleted constraint would have blocked Publish for ever, since the count of pending reviews does not look at the constraints; the comparison in the worker prevents it.
+- **Validation:** contract tests for each rule and for sampling, Publish and the score after an edit; worker tests that edit, delete and lower between grading and storing.
+- **By hand:** (Hoang writes this line before the merge.)
