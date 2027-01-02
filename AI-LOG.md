@@ -1816,3 +1816,14 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** the verification can describe a split, a recursion and a merge and still call it quick sort. The correct solutions of the new set never reached the verification, so that set does not reproduce the problem.
 - **Validation:** 10 new solutions, labels fixed by sha256 before the first call; every run is in the report; 449 calls, about 0.21 USD at paid-tier prices. The daily quota ran out in the last run, after the second version had already failed. The four `make` commands passed before the push.
 - **By hand:** Hiep asked why a correct merge sort still lost points, chose to try a fix before the demo, approved the criteria and the stop rule before the change, and accepted the revert when they were not met.
+
+## 2027-01-02 - T132 access matrix of every endpoint (B, Hoang)
+
+- **Tool:** Claude Code (reading the contracts and controllers, the test, the report).
+- **Task:** call every endpoint with an `{id}` as another student, a TA of another class, with an unknown id and with an id that is not a UUID, and compare with `docs/contract/`.
+- **Kept:** all product code, contracts and existing tests.
+- **Changed:** one new test class, `AccessMatrixContractTest` (242 cases), and `docs/pa6/t132-access-matrix.md`. Endpoints without an id are in the matrix for the role check.
+- **Rejected:** one hand-written test per endpoint, because a new endpoint would be missed in silence; the matrix compares its rows with the endpoints Spring maps.
+- **Found:** no access error. The first run had one failure, in the test itself: its token had no `exp`, which the event stream reads and every real token has.
+- **Validation:** removing two checks on purpose turned 6 cases red; both were restored.
+- **By hand:** (Hoang writes this line before the merge.)
