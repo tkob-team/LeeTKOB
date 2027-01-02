@@ -1907,7 +1907,7 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** Python and JavaScript disagree on U+FEFF as white space; one shared example covers it.
 - **Changed after Hiep's review:** the label says "các tên được xét" instead of "cấm", and the guide says why to split a ban and a permission: since T190 a name that the text only allows gives `unsure`, not a violation.
 - **Validation:** 23 shared examples on both sides, 18 more frontend tests; `make` checks passed, except 7 existing checker tests that need Linux process limits and fail on macOS.
-- **By hand:** (Hoang writes this line before the merge.)
+- **By hand:** Before the merge Hoang typed `Do not use std::sort` in the form that creates a lab and saw the label change from "Mô hình quyết" to "Luật cứng quyết" once `std::sort` stood in backticks. He found the guide clear enough for a TA, because it has an example with the names in backticks and explains why a ban and a permission should be two constraints.
 
 ## 2027-01-02 - T148 temporary passwords, changing a password and the reset (C, Hoang)
 
@@ -1918,4 +1918,4 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Rejected:** checking the temporary password only in the browser, because the API would stay open; a claim in the token, because a reset could not end a session; 401 for a wrong current password, because the browser signs out on every 401; a reset button in each table row, because an existing test and the design system keep that column narrow.
 - **Found:** the first version accepted a line break in a password, which no password field can type again; a contract test caught it.
 - **Validation:** backend and frontend checks passed; the access matrix of T132 has rows for both endpoints.
-- **By hand:** Before the merge Hoang typed `Do not use std::sort` in the form that creates a lab and saw the label change from "Mô hình quyết" to "Luật cứng quyết" once `std::sort` stood in backticks. He found the guide clear enough for a TA, because it has an example with the names in backticks and explains why a ban and a permission should be two constraints.
+- **By hand:** Hoang chose to open `/student/labs` directly in a private window, to check whether a temporary password can be used outside the page that changes it. The assistant checked this on localhost: `sv2` was sent to `/account/password`, and reached the list of labs after changing the password.
