@@ -1827,3 +1827,30 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** no access error. The first run had one failure, in the test itself: its token had no `exp`, which the event stream reads and every real token has.
 - **Validation:** removing two checks on purpose turned 6 cases red; both were restored.
 - **By hand:** Before the merge Hoang compared two rows of the matrix, "wrong role" and "TA of another class", with `docs/contract/get-review-queue.md`; both match. He checked why a TA of another class gets 404 `lab-not-found`: the API gives the same answer as for a lab that does not exist, so that it does not reveal whether the lab exists, while a role that may not call the endpoint gets 403 `forbidden-role`.
+
+## 2027-01-02 - T183 first PA#6 deployment (C, Hoang)
+
+- **Tool:** Claude Code, over SSH on the VM.
+- **Task:** deploy `main` at `12a4507` after the PA#5 marking, with a database backup.
+- **Kept:** `release.sh` and the configuration on the VM; the images of `pa5` for a rollback.
+- **Changed:** the running version, migrations V11 and V12; `docs/pa6/t183-deployment.md`.
+- **Rejected:** waiting for the open pull requests of T148, T147 and T104, because T110 and T115 need the new version now; skipping the host key check, which failed for the host name after the move of the VM: the saved key of the address matched.
+- **Validation:** times and results are in the document. The main flow through the UI was not walked here.
+- **By hand:** Hoang allowed the database backup and then the deployment of `12a4507`, the newest commit on `main`, to the VM, because T110 needs this version for the TA and student flow and T115 needs it for the demo rehearsal. He also signed in to the deployment and compared the commit in the page footer with `12a4507`.
+
+## 2026-12-23 - T166 PA6 self-assessment preparation (B, Hoa)
+
+- Tool: Codex.
+- Kept: official report template and assessment weights, existing evidence and honest scope.
+- Changed: prepared the four-section draft and a companion evidence index with all feature and workflow rows.
+- Rejected: guessing contribution shares or scores, reporting PA5 CI as final PA6 CI, or claiming a Tool: none task for the team without the member's confirmation.
+- Validation: compared F1-F11 and W1.1-W4.3 to the supplied template and checked cited PR authors. T184, final deployment/demo evidence, team agreement and PDF export/submission remain pending.
+
+## 2027-01-02 - T166 sync the PA6 self-assessment with T184 (B, Hoa)
+
+- **Tool:** Codex.
+- **Kept:** The official four sections, scoring rows and evidence from the prior draft. The team sets the points and shares.
+- **Changed:** Reconciled the original T166 entry with the newer entries from main. Updated the W1-W4 evidence to the T184 examples, checked which changes were merged and recorded the PA5 SHA still served by the VM.
+- **Rejected:** Counting the main CI run as evidence for the demo before T183/T115 confirm the SHA, and treating the written test-edit rule alone as full W2.3 credit.
+- **Validation:** Compared each rubric row and weight with the supplied rubric and template. Checked T184 evidence, selected GitHub runs and PRs, and the deployed version endpoint.
+- **By hand:** Pending team review of the points and contribution shares.
