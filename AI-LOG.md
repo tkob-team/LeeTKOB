@@ -1827,6 +1827,26 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** the first CI run stopped this pull request itself: the test file of the guard names `@Disabled` and `it.skip` as data. It is now guarded against edits only.
 - **Validation:** 26 tests in temporary repositories, 20 of them red against an empty script. Replayed on the 79 pull requests merged since 2026-12-01: 16 would have needed an approval, 63 pass.
 - **By hand:** (Hoang writes this line before the merge.)
+## 2027-01-02 - T132 access matrix of every endpoint (C, Hoang)
+
+- **Tool:** Claude Code (reading the contracts and controllers, the test, the report).
+- **Task:** call every endpoint with an `{id}` as another student, a TA of another class, with an unknown id and with an id that is not a UUID, and compare with `docs/contract/`.
+- **Kept:** all product code, contracts and existing tests.
+- **Changed:** one new test class, `AccessMatrixContractTest` (242 cases), and `docs/pa6/t132-access-matrix.md`. Endpoints without an id are in the matrix for the role check.
+- **Rejected:** one hand-written test per endpoint, because a new endpoint would be missed in silence; the matrix compares its rows with the endpoints Spring maps.
+- **Found:** no access error. The first run had one failure, in the test itself: its token had no `exp`, which the event stream reads and every real token has.
+- **Validation:** removing two checks on purpose turned 6 cases red; both were restored.
+- **By hand:** Before the merge Hoang compared two rows of the matrix, "wrong role" and "TA of another class", with `docs/contract/get-review-queue.md`; both match. He checked why a TA of another class gets 404 `lab-not-found`: the API gives the same answer as for a lab that does not exist, so that it does not reveal whether the lab exists, while a role that may not call the endpoint gets 403 `forbidden-role`.
+
+## 2027-01-02 - T183 first PA#6 deployment (C, Hoang)
+
+- **Tool:** Claude Code, over SSH on the VM.
+- **Task:** deploy `main` at `12a4507` after the PA#5 marking, with a database backup.
+- **Kept:** `release.sh` and the configuration on the VM; the images of `pa5` for a rollback.
+- **Changed:** the running version, migrations V11 and V12; `docs/pa6/t183-deployment.md`.
+- **Rejected:** waiting for the open pull requests of T148, T147 and T104, because T110 and T115 need the new version now; skipping the host key check, which failed for the host name after the move of the VM: the saved key of the address matched.
+- **Validation:** times and results are in the document. The main flow through the UI was not walked here.
+- **By hand:** Hoang allowed the database backup and then the deployment of `12a4507`, the newest commit on `main`, to the VM, because T110 needs this version for the TA and student flow and T115 needs it for the demo rehearsal. He also signed in to the deployment and compared the commit in the page footer with `12a4507`.
 
 ## 2026-12-23 - T166 PA6 self-assessment preparation (B, Hoa)
 
