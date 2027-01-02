@@ -5,6 +5,7 @@ import { LoginPage } from '../features/auth/LoginPage';
 import { TaAppealsPage } from '../features/appeals/TaAppealsPage';
 import { TaGradesPage } from '../features/grades/TaGradesPage';
 import { CreateLabRoute } from '../features/lab-authoring/CreateLabRoute';
+import { TaLabPage } from '../features/lab-authoring/TaLabPage';
 import { StudentLabPage, StudentLabsPage } from '../features/lab-view/StudentLabPage';
 import { ReviewQueuePage } from '../features/review-queue/ReviewQueuePage';
 import { SubmitJudgePage } from '../features/submit-judge/SubmitJudgePage';
@@ -54,6 +55,7 @@ export const routes: RouteObject[] = [
       // Old TA home (one page of every lab); kept so bookmarks and links still work.
       { path: 'labs', element: <Navigate to="/ta/classes" replace /> },
       { path: 'classes/:classId/labs/new', element: <CreateLabRoute /> },
+      { path: 'labs/:labId', element: <TaLabPage /> },
       { path: 'labs/:labId/review', element: <ReviewQueuePage /> },
       { path: 'labs/:labId/appeals', element: <TaAppealsPage /> },
       { path: 'labs/:labId/grades', element: <TaGradesPage /> },
