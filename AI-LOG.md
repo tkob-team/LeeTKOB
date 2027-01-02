@@ -1898,6 +1898,16 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Validation:** 23 shared examples on both sides, 18 more frontend tests; `make` checks passed, except 7 existing checker tests that need Linux process limits and fail on macOS.
 - **By hand:** (Hoang writes this line before the merge.)
 
+## 2027-01-02 - T148 temporary passwords, changing a password and the reset (C, Hoang)
+
+- **Tool:** Claude Code. Hiep made the first part (#145); this is the rest.
+- **Task:** force a new password at the first sign-in, let everybody change their own, let an administrator reset one.
+- **Kept:** existing accounts and sessions, including the seeded and the marking ones: migration V13 marks nobody. Every existing test.
+- **Changed:** `AccountStateFilter` refuses, on every path, a token older than the last password and an account with a temporary password; `POST /auth/password`; `POST /admin/users/{userId}/password-reset`; the page `/account/password`; contracts `passwords.md` 1.0.0, `admin-users.md` 1.1.0, `post-auth-login.md` 1.2.0.
+- **Rejected:** checking the temporary password only in the browser, because the API would stay open; a claim in the token, because a reset could not end a session; 401 for a wrong current password, because the browser signs out on every 401; a reset button in each table row, because an existing test and the design system keep that column narrow.
+- **Found:** the first version accepted a line break in a password, which no password field can type again; a contract test caught it.
+- **Validation:** backend and frontend checks passed; the access matrix of T132 has rows for both endpoints.
+
 ## 2027-01-02 - T104 a TA edits the constraints of a lab (C, Hoang)
 
 - **Tool:** Claude Code (reading every query on `findings`, the design, code, tests, contracts).
@@ -1908,12 +1918,3 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** a finding of a deleted constraint would have blocked Publish for ever, since the count of pending reviews does not look at the constraints; the comparison in the worker prevents it.
 - **Validation:** contract tests for each rule and for sampling, Publish and the score after an edit; worker tests that edit, delete and lower between grading and storing.
 - **By hand:** (Hoang writes this line before the merge.)
-## 2027-01-02 - T148 temporary passwords, changing a password and the reset (C, Hoang)
-
-- **Tool:** Claude Code. Hiep made the first part (#145); this is the rest.
-- **Task:** force a new password at the first sign-in, let everybody change their own, let an administrator reset one.
-- **Kept:** existing accounts and sessions, including the seeded and the marking ones: migration V13 marks nobody. Every existing test.
-- **Changed:** `AccountStateFilter` refuses, on every path, a token older than the last password and an account with a temporary password; `POST /auth/password`; `POST /admin/users/{userId}/password-reset`; the page `/account/password`; contracts `passwords.md` 1.0.0, `admin-users.md` 1.1.0, `post-auth-login.md` 1.2.0.
-- **Rejected:** checking the temporary password only in the browser, because the API would stay open; a claim in the token, because a reset could not end a session; 401 for a wrong current password, because the browser signs out on every 401; a reset button in each table row, because an existing test and the design system keep that column narrow.
-- **Found:** the first version accepted a line break in a password, which no password field can type again; a contract test caught it.
-- **Validation:** backend and frontend checks passed; the access matrix of T132 has rows for both endpoints.
