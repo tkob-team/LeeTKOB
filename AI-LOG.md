@@ -1827,6 +1827,7 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Rejected:** deleting by a name pattern, because a pattern also takes rows nobody looked at; `session_replication_role = replica`, which switches off every trigger and foreign key.
 - **Validation:** on a throwaway PostgreSQL with the real migrations: trial run, refusal on an unexpected row, real run, second run.
 - **By hand:** (Hoang writes this line before the merge.)
+
 ## 2027-01-02 - T132 access matrix of every endpoint (C, Hoang)
 
 - **Tool:** Claude Code (reading the contracts and controllers, the test, the report).
