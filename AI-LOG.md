@@ -999,6 +999,15 @@
 - Validation: G4 removal (`if False and case.gate is not None:` in `GeminiJudge.judge`, restored in a `finally` block): 6 tests red, listed in `docs/pa4/guardrail-tests.md`. `make lint`, `make format-check`, `make typecheck`, `make test` each exited 0 in WSL (backend 174 with 12 skipped, checker 186, frontend 450). `scripts/marking-proxy-check.sh --no-fallback`: `eval/own` 5 calls, 19 s, USD 0.0024, 0 wrongful, recall 8/8, 0/14 unsure, no `cost_cap`; `eval/dev` 47 calls, 193 s, USD 0.0225, recall 37/37, 0/102 unsure, no `cost_cap`, but 1 wrongful in both runs (`reverse-words/s04 C2`: violation instead of the earlier pass; the 102 prompts are identical to the previous run). That pair flips on its own: three runs of `reverse-words` per version gave violation, pass, violation on `main` and violation, pass, violation on this branch. The model is not deterministic at temperature 0 for this pair; the target of 0 wrongful on `eval/dev` is therefore not guaranteed by the checker.
 - By hand: Clarified that a cost cap is an upper ceiling rather than a fixed spend, driving real cost reduction through verdict reuse and `max_output_tokens`; proposed scaling the worker cap dynamically by class size (`max(0.05, 2 × students × constraints × 0.0005)` USD) instead of a fixed figure; proposed re-checking `cost_cap` unsure pairs upon lab close (scoped out as T135); rejected using an LLM to detect student spam since code-based submission limits (T128) handle it without extra model calls; moved the repo clone onto the WSL filesystem after seeing `make` take 25 minutes on Windows mounts (dropping runtime to 1m18s); stopped a new WSL Claude Code session from adding `Co-Authored-By` trailers, had it amend the unpushed commit, and updated settings to prevent repeats; verified that the 1 wrongful pair in `eval/dev` (`reverse-words/s04 C2`) also occurred on `main`, merged #77, and split the flakiness fix into T134; consciously accepted and documented the DB-lock fail-open edge case where the gate only counts the current submission's spend.
 
+## 2027-01-02 - T152 normalized model verdict reuse (B, Hoa)
+
+- **Tool:** Codex.
+- **Kept:** The original hashes, exact-match fallback, same-lab and same-constraint checks, and the cost gate on a cache miss.
+- **Changed:** Added the nullable V12 normalized code hash and its lookup index. Reuse checks source equivalence without moving evidence lines, and displays the later submission's line text. Updated the one test whose documented behavior changed.
+- **Rejected:** Backfilling existing findings, discarding literal or directive spacing, and reusing evidence with an invalid line number.
+- **Validation:** 505 checker tests and Ruff/mypy on Linux, 8 backend/Flyway tests, and 3 previous-checker tests on the V12 schema passed. See [T152 verification](docs/pa6/t152-normalized-verdict-reuse.md#verification).
+- **By hand:** Hoa authorized V12 and approved changing the existing comment-only cache-miss test to a reuse test.
+
 ## 2026-12-01 — T134: verify a model violation before it is reported (A, Hiep)
 
 - Tool: Claude Code (Claude Sonnet 5.5). `.env`, `deploy/.env` and `marking.env` were not read; `marking.env` was passed only through `--env-file` by `scripts/marking-proxy-check.sh`. Unit tests use fake model clients only; real calls only in the marking runs below.
@@ -1778,12 +1787,3 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** `quick_sort_name` C2, a merge sort named `quickSort`, was a wrongful deduction in all three runs, and the verification confirmed it each time; in run 2 its reason said that the code does not break the constraint while its field said `confirmed: true`. `free_in_helper` C3 was `unsure` once. 51 calls, about 0.024 USD at paid-tier prices.
 - **Validation:** the 12 solutions pass every test, also with sanitizers; the labels were fixed before the first call and their sha256 was the same after the last one. The four `make` commands passed before the push.
 - **By hand:** Hiep set the limit of 150 calls, decided before the first call that `high_bit_first`, `ternary_split` and `bit_jump` keep the label `pass` but are counted apart, and approved running on the renamed copy. He read the results and opened T195 to fix the verification step, with a rule to revert if recall drops.
-
-## 2027-01-02 - T152 normalized model verdict reuse (B, Hoa)
-
-- **Tool:** Codex.
-- **Kept:** The original hashes, exact-match fallback, same-lab and same-constraint checks, and the cost gate on a cache miss.
-- **Changed:** Added the nullable V12 normalized code hash and its lookup index. Reuse checks source equivalence without moving evidence lines, and displays the later submission's line text. Updated the one test whose documented behavior changed.
-- **Rejected:** Backfilling existing findings, discarding literal or directive spacing, and reusing evidence with an invalid line number.
-- **Validation:** 505 checker tests and Ruff/mypy on Linux, 8 backend/Flyway tests, and 3 previous-checker tests on the V12 schema passed. See [T152 verification](docs/pa6/t152-normalized-verdict-reuse.md#verification).
-- **By hand:** Hoa authorized V12 and approved changing the existing comment-only cache-miss test to a reuse test.
