@@ -884,3 +884,9 @@ a.lk-btn {
 .lk-line--picked {
   box-shadow: inset var(--space-1) 0 0 var(--focus);
 }
+/* Two or more buttons side by side inside a panel; they wrap on a phone. */
+.lk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
