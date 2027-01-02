@@ -1874,4 +1874,4 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Changed:** `review-queue.ts` (label, count and Vietnamese reason for the lab cap and the daily cap; a label of its own for any other violation that was not confirmed), one new test file, `docs/pa6/t135-lab-cost-cap.md` and five screenshots.
 - **Rejected:** a new cause from the checker, which would change the contract; looking for the cap text anywhere in the reason, because a model can write the same words.
 - **Validation:** 8 of the 19 new tests failed before the fix and all pass after it. The four `make` commands passed before the push. The fix has not been checked on the deployment.
-- **By hand:** <SV viết>
+- **By hand:** Hiep created the three labs on the deployment, submitted the same file to each as a student, opened the review queue of each lab and took the screenshots. In the lab with the cap 0.0001 he opened C2, where the reason named the cost cap but the label said that the model answered `unsure`; the planning session pointed out the mismatch. He chose to run the fix before the second deployment.
