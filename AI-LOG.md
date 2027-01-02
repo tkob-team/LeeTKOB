@@ -999,6 +999,15 @@
 - Validation: G4 removal (`if False and case.gate is not None:` in `GeminiJudge.judge`, restored in a `finally` block): 6 tests red, listed in `docs/pa4/guardrail-tests.md`. `make lint`, `make format-check`, `make typecheck`, `make test` each exited 0 in WSL (backend 174 with 12 skipped, checker 186, frontend 450). `scripts/marking-proxy-check.sh --no-fallback`: `eval/own` 5 calls, 19 s, USD 0.0024, 0 wrongful, recall 8/8, 0/14 unsure, no `cost_cap`; `eval/dev` 47 calls, 193 s, USD 0.0225, recall 37/37, 0/102 unsure, no `cost_cap`, but 1 wrongful in both runs (`reverse-words/s04 C2`: violation instead of the earlier pass; the 102 prompts are identical to the previous run). That pair flips on its own: three runs of `reverse-words` per version gave violation, pass, violation on `main` and violation, pass, violation on this branch. The model is not deterministic at temperature 0 for this pair; the target of 0 wrongful on `eval/dev` is therefore not guaranteed by the checker.
 - By hand: Clarified that a cost cap is an upper ceiling rather than a fixed spend, driving real cost reduction through verdict reuse and `max_output_tokens`; proposed scaling the worker cap dynamically by class size (`max(0.05, 2 × students × constraints × 0.0005)` USD) instead of a fixed figure; proposed re-checking `cost_cap` unsure pairs upon lab close (scoped out as T135); rejected using an LLM to detect student spam since code-based submission limits (T128) handle it without extra model calls; moved the repo clone onto the WSL filesystem after seeing `make` take 25 minutes on Windows mounts (dropping runtime to 1m18s); stopped a new WSL Claude Code session from adding `Co-Authored-By` trailers, had it amend the unpushed commit, and updated settings to prevent repeats; verified that the 1 wrongful pair in `eval/dev` (`reverse-words/s04 C2`) also occurred on `main`, merged #77, and split the flakiness fix into T134; consciously accepted and documented the DB-lock fail-open edge case where the gate only counts the current submission's spend.
 
+## 2027-01-02 - T152 normalized model verdict reuse (B, Hoa)
+
+- **Tool:** Codex.
+- **Kept:** The original hashes, exact-match fallback, same-lab and same-constraint checks, and the cost gate on a cache miss.
+- **Changed:** Added the nullable V12 normalized code hash and its lookup index. Reuse checks source equivalence without moving evidence lines, and displays the later submission's line text. Updated the one test whose documented behavior changed.
+- **Rejected:** Backfilling existing findings, discarding literal or directive spacing, and reusing evidence with an invalid line number.
+- **Validation:** 505 checker tests and Ruff/mypy on Linux, 8 backend/Flyway tests, and 3 previous-checker tests on the V12 schema passed. See [T152 verification](docs/pa6/t152-normalized-verdict-reuse.md#verification).
+- **By hand:** Hoa authorized V12 and approved changing the existing comment-only cache-miss test to a reuse test.
+
 ## 2026-12-01 — T134: verify a model violation before it is reported (A, Hiep)
 
 - Tool: Claude Code (Claude Sonnet 5.5). `.env`, `deploy/.env` and `marking.env` were not read; `marking.env` was passed only through `--env-file` by `scripts/marking-proxy-check.sh`. Unit tests use fake model clients only; real calls only in the marking runs below.
@@ -1776,3 +1785,25 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Validation:** new tests `review-queue.hard-rule-reasons.test.ts` (45, of which 12 were red first) and `ReviewQueuePage.hard-rule-cause.test.tsx` (8, of which 1 was red first); the others check what must not change. The nine sentences were compared with `hard_rules.py`, and six of them were also produced by running the checker. The four `make` commands passed before the push.
 - **Not covered:** nothing fails when a sentence changes in the checker later; the page then shows the English sentence.
 - **By hand:** Hiep put this task before the PA#6 deployment, limited it to the frontend, and read the report and the list of reasons not checked by running the checker before merging.
+
+## 2027-01-02 - T193 the model on correct but misleading solutions (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (three runs, the limit of 150 calls, measurement only, what the report must not claim).
+- **Task:** run the real model three times on the 12 correct solutions that T190 had left in `out/`, and record every wrongful deduction and `unsure` in `docs/pa6/t193-semantic-probe.md`.
+- **Kept:** the checker, both prompts, every test, eval file and label; the 12 sources, byte for byte.
+- **Changed:** only the report and this entry. The runs used a copy of the set in the `eval/dev` layout with 24 labels, because `eval.mjs` rejects the original folder.
+- **Rejected:** adding the set to `eval/own`; reporting the recall that `eval.mjs` prints, since no label is `violation`; counting the three disputed labels as wrongful deductions.
+- **Found:** `quick_sort_name` C2, a merge sort named `quickSort`, was a wrongful deduction in all three runs, and the verification confirmed it each time; in run 2 its reason said that the code does not break the constraint while its field said `confirmed: true`. `free_in_helper` C3 was `unsure` once. 51 calls, about 0.024 USD at paid-tier prices.
+- **Validation:** the 12 solutions pass every test, also with sanitizers; the labels were fixed before the first call and their sha256 was the same after the last one. The four `make` commands passed before the push.
+- **By hand:** Hiep set the limit of 150 calls, decided before the first call that `high_bit_first`, `ternary_split` and `bit_jump` keep the label `pass` but are counted apart, and approved running on the renamed copy. He read the results and opened T195 to fix the verification step, with a rule to revert if recall drops.
+
+## 2027-01-02 - T195 a verification that does not trust names, tried and reverted (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the two changes, the criteria, the stop rule, the limit of 800 calls).
+- **Task:** stop the verification from confirming a violation because of a function name (`quick_sort_name` C2 of T193), and measure it against a baseline.
+- **Kept:** the checker of `main`, after the revert; the prompt of the first call, the hard rules, every existing test, eval file and label.
+- **Changed:** only `docs/pa6/t195-verifier-names.md` and this entry. Three commits changed the verification prompt and schema (`e0db499`, `9fb45ad`, `c640271`) and three reverts took them back.
+- **Rejected:** both versions of the prompt: `quick_sort_name` was still a violation in 2 of 3 runs, then in 1 of 3; a third version and a repeated run, which the stop rule forbids; changing the criterion on caught violations after seeing that it depends on the evidence of the first call.
+- **Found:** the verification can describe a split, a recursion and a merge and still call it quick sort. The correct solutions of the new set never reached the verification, so that set does not reproduce the problem.
+- **Validation:** 10 new solutions, labels fixed by sha256 before the first call; every run is in the report; 449 calls, about 0.21 USD at paid-tier prices. The daily quota ran out in the last run, after the second version had already failed. The four `make` commands passed before the push.
+- **By hand:** Hiep asked why a correct merge sort still lost points, chose to try a fix before the demo, approved the criteria and the stop rule before the change, and accepted the revert when they were not met.
