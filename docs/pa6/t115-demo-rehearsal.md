@@ -7,6 +7,7 @@ Rehearse on the PA#6 deployment after T183. The 2027-01-02 12:12 ICT preflight r
 
 - Pick a screen-share lead and a backup. Each F row needs an agreed operator who did not author
   that feature. Fill in the operator column before starting.
+  Name the backup operator, confirm their checkout SHA, have them confirm local key setup and all needed account sessions, and rehearse switching to their screen.
 - Start from a cold load on the demo computer. Keep the admin, the owning TA, the other-class TA
   and both student accounts signed in in separate browser contexts. Use a dedicated synthetic class.
   Share the whole screen in Meet.

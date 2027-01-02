@@ -1743,6 +1743,7 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Changed:** Prepared the F1-F11 rehearsal sequence, operator assignments to confirm, version gate and evidence record.
 - **Rejected:** Treating the earlier PA5 walkthrough as the final PA6 rehearsal.
 - **Validation:** Compared the runbook with the PA6 rubric, checked the fixture and evidence paths, and confirmed the VM still served the PA5 SHA. The team rehearsal follows T183.
+- **By hand:** Hoa chose to put the rehearsal runbook in its own PR and asked for reviewable evidence for the demo checks.
 
 ## 2027-01-01 - T191 a source that the hard rules never finished (A, Hiep)
 
