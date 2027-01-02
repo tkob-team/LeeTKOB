@@ -101,13 +101,28 @@ export function countCostCapped(items: readonly ReviewItem[]): number {
     );
 }
 
-export const UNSURE_CAUSE: Record<UnsureCause, string> = {
+const UNSURE_CAUSE: Record<UnsureCause, string> = {
   model: 'Mô hình trả lời unsure',
   schema: 'Phản hồi sai schema',
   timeout: 'Hết thời gian chờ mô hình',
   evidence: 'Bằng chứng không khớp mã nguồn',
   cost_cap: 'Lab đã chạm hạn mức chi phí, chưa soát bằng model',
 };
+
+/**
+ * Why a finding is `unsure`, for the table and the panel. A hard rule also sends `evidence`, but
+ * there it means that the rule could not be certain, not that quoted lines failed to match.
+ */
+export function unsureCauseText(
+  finding: Pick<ConstraintFinding, 'source' | 'unsureCause'>,
+): string | undefined {
+  const { source, unsureCause } = finding;
+  if (unsureCause === null) return undefined;
+  if (source === 'hard_rule' && unsureCause === 'evidence') {
+    return 'Luật cứng không đủ chắc để kết luận';
+  }
+  return UNSURE_CAUSE[unsureCause];
+}
 
 /**
  * Vietnamese name of each finding source (the design system keeps only pass/violation/unsure
@@ -187,11 +202,7 @@ export function toRows(items: ReviewItem[]): QueueRow[] {
           ? review.evidence.map((line) => line.line)
           : []
         : finding.evidence.map((line) => line.line);
-      const unsureCause = review
-        ? undefined
-        : finding.unsureCause
-          ? UNSURE_CAUSE[finding.unsureCause]
-          : undefined;
+      const unsureCause = review ? undefined : unsureCauseText(finding);
       rows.push({
         id: `${item.submissionId}:${finding.code}`,
         submissionId: submissionLabel(item.submissionId),

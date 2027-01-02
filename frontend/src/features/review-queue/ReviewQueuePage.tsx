@@ -40,7 +40,7 @@ import {
   studentLabel,
   submissionLabel,
   toRows,
-  UNSURE_CAUSE,
+  unsureCauseText,
   countCostCapped,
   type EvidenceLine,
   type FinalVerdict,
@@ -675,6 +675,7 @@ function FindingPanel({
   const { finding } = row;
   const label = submissionLabel(row.item.submissionId);
   const reason = reasonText(finding);
+  const unsureCause = unsureCauseText(finding);
   const currentVerdict = finding.review?.finalVerdict ?? finding.verdict;
   const isUnsure = currentVerdict === 'unsure';
   const initialDecision: ReviewDecision = finding.review
@@ -800,7 +801,7 @@ function FindingPanel({
         <VerdictBadge verdict={finding.verdict} /> Khoản trừ:{' '}
         {deductionLabel(finding.verdict, finding.deduction)}
       </p>
-      {finding.unsureCause ? <p>Nguyên nhân unsure: {UNSURE_CAUSE[finding.unsureCause]}</p> : null}
+      {unsureCause ? <p>Nguyên nhân unsure: {unsureCause}</p> : null}
       {reason ? (
         <p>Lý do: {reason.includes('`') ? <MarkdownInline>{reason}</MarkdownInline> : reason}</p>
       ) : null}
