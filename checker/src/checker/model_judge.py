@@ -108,9 +108,8 @@ VERIFICATION_MARKER = "You verify one violation reported for a C++ lab submissio
 VERIFY_SCHEMA: dict[str, object] = {
     "type": "object",
     "additionalProperties": False,
-    # The model writes the fields in this order: it must give its reason before it decides.
-    "required": ["reason", "confirmed"],
-    "properties": {"reason": {"type": "string"}, "confirmed": {"type": "boolean"}},
+    "required": ["confirmed", "reason"],
+    "properties": {"confirmed": {"type": "boolean"}, "reason": {"type": "string"}},
 }
 
 VERIFICATION_TEMPLATE = (
@@ -143,8 +142,6 @@ Rules:
   unaccented ASCII Vietnamese; write "tiếng Việt có dấu đầy đủ", e.g. "Đoạn mã vi phạm ràng
   buộc.") for the teaching assistant. Keep C++ identifiers,
   JSON keys, verdict values and quoted evidence exactly as required by the schema.
-- Write "reason" first, then set "confirmed" to what the reason concludes. The two must agree: if
-  the reason says that the code satisfies or does not break the constraint, "confirmed" is false.
 - Answer only with JSON that matches the response schema. Never give points or grades.
 
 <statement>
