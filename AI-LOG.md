@@ -1817,7 +1817,7 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Validation:** 10 new solutions, labels fixed by sha256 before the first call; every run is in the report; 449 calls, about 0.21 USD at paid-tier prices. The daily quota ran out in the last run, after the second version had already failed. The four `make` commands passed before the push.
 - **By hand:** Hiep asked why a correct merge sort still lost points, chose to try a fix before the demo, approved the criteria and the stop rule before the change, and accepted the revert when they were not met.
 
-## 2027-01-02 - T132 access matrix of every endpoint (B, Hoang)
+## 2027-01-02 - T132 access matrix of every endpoint (C, Hoang)
 
 - **Tool:** Claude Code (reading the contracts and controllers, the test, the report).
 - **Task:** call every endpoint with an `{id}` as another student, a TA of another class, with an unknown id and with an id that is not a UUID, and compare with `docs/contract/`.
@@ -1828,7 +1828,7 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Validation:** removing two checks on purpose turned 6 cases red; both were restored.
 - **By hand:** (Hoang writes this line before the merge.)
 
-## 2027-01-02 - T148 temporary passwords, changing a password and the reset (A, Hoang)
+## 2027-01-02 - T148 temporary passwords, changing a password and the reset (C, Hoang)
 
 - **Tool:** Claude Code. Hiep made the first part (#145); this is the rest.
 - **Task:** force a new password at the first sign-in, let everybody change their own, let an administrator reset one.
