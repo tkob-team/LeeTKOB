@@ -561,11 +561,12 @@ def test_findings_store_the_hashes_of_the_original_code_and_the_constraint_text(
     assert rows == [("C1", sha256(CODE), sha256(BAN)), ("C2", sha256(CODE), sha256(SEMANTIC))]
 
 
-def test_code_that_differs_only_in_a_comment_is_not_reused(
+def test_code_that_differs_only_in_a_comment_reuses_the_model_verdict(
     database: dict[str, object], db: psycopg.Connection[tuple[object, ...]]
 ) -> None:
-    _, _, client = grade_two(database, db, CODE.replace("student note", "other note"))
-    assert len(client.prompts) == 2
+    _, second, client = grade_two(database, db, CODE.replace("student note", "other note"))
+    assert len(client.prompts) == 1
+    assert findings(db, second)[1][6] is None
 
 
 def test_an_edited_constraint_text_is_not_reused(
@@ -633,6 +634,72 @@ def test_a_reused_verdict_is_still_copied_when_the_lab_is_at_its_cap(
     _, second, client = grade_two(database, db, prepare=exhaust)
     assert len(client.prompts) == 1
     assert findings(db, second)[1][1:3] == ("violation", "model")
+
+
+def test_normalized_reuse_keeps_original_hashes_and_refreshes_evidence(
+    database: dict[str, object], db: psycopg.Connection[tuple[object, ...]]
+) -> None:
+    edited = CODE.replace("    std::sort", "\tstd::sort").replace("library call", "sort the array")
+    first, second, client = grade_two(database, db, edited)
+
+    assert len(client.prompts) == 1
+    first_hashes = db.execute(
+        "select code_sha256, normalized_code_sha256 from findings "
+        "where submission_id = %s and constraint_code = 'C2'",
+        (first,),
+    ).fetchone()
+    second_hashes = db.execute(
+        "select code_sha256, normalized_code_sha256 from findings "
+        "where submission_id = %s and constraint_code = 'C2'",
+        (second,),
+    ).fetchone()
+    assert first_hashes is not None and second_hashes is not None
+    first_raw, first_normalized = first_hashes
+    second_raw, second_normalized = second_hashes
+    assert (first_raw, second_raw) == (sha256(CODE), sha256(edited))
+    assert first_normalized == second_normalized
+    assert first_normalized is not None
+    model_finding = findings(db, second)[1]
+    assert model_finding[1:3] == ("violation", "model")
+    assert model_finding[3] == [{"line": 5, "text": edited.splitlines()[4]}]
+    assert model_finding[6] is None
+
+
+def test_legacy_exact_hash_still_reuses_after_migration(
+    database: dict[str, object], db: psycopg.Connection[tuple[object, ...]]
+) -> None:
+    def remove_normalized_hash(first: uuid.UUID) -> None:
+        db.execute(
+            "update findings set normalized_code_sha256 = null where submission_id = %s",
+            (first,),
+        )
+
+    _, second, client = grade_two(database, db, prepare=remove_normalized_hash)
+    assert len(client.prompts) == 1
+    assert findings(db, second)[1][6] is None
+
+
+def test_normalized_reuse_does_not_copy_bad_evidence_lines(
+    database: dict[str, object], db: psycopg.Connection[tuple[object, ...]]
+) -> None:
+    def change_evidence(first: uuid.UUID) -> None:
+        db.execute(
+            "update findings set evidence = %s::jsonb "
+            "where submission_id = %s and constraint_code = 'C2'",
+            (json.dumps([{"line": 999, "text": "missing"}]), first),
+        )
+
+    edited = CODE.replace("student note", "another note")
+    _, second, client = grade_two(database, db, edited, prepare=change_evidence)
+    assert len(client.prompts) == 2
+    assert findings(db, second)[1][3][0]["line"] == 5
+
+
+def test_normalized_reuse_does_not_copy_after_a_source_token_changes(
+    database: dict[str, object], db: psycopg.Connection[tuple[object, ...]]
+) -> None:
+    _, _, client = grade_two(database, db, CODE.replace("return a[0]", "return a[1]"))
+    assert len(client.prompts) == 2
 
 
 class DenyingClient(RecordingClient):
