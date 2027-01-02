@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { LEGACY_TOKEN_KEY, onUnauthorized, SESSION_KEY } from '../api/client';
-import { apiLogin, tokenExpiry } from './auth-api';
+import { apiChangePassword, apiLogin, tokenExpiry } from './auth-api';
 import {
   AuthContext,
   type AuthState,
   type Credentials,
+  type PasswordChange,
   type Session,
   type SignOutReason,
 } from './auth-context';
@@ -93,6 +94,16 @@ export function AuthProvider({ children, login: loginImpl = apiLogin }: AuthProv
     [loginImpl],
   );
 
+  const changePassword = useCallback(
+    async (change: PasswordChange) => {
+      if (!session) return;
+      const next = await apiChangePassword(session, change);
+      writeSession(next);
+      setSession(next);
+    },
+    [session],
+  );
+
   const endSession = useCallback((reason: Exclude<SignOutReason, null>) => {
     writeSession(null);
     setSession(null);
@@ -138,8 +149,8 @@ export function AuthProvider({ children, login: loginImpl = apiLogin }: AuthProv
   }, [session, expire]);
 
   const value = useMemo<AuthState>(
-    () => ({ session, signOutReason, login, logout }),
-    [session, signOutReason, login, logout],
+    () => ({ session, signOutReason, login, logout, changePassword }),
+    [session, signOutReason, login, logout, changePassword],
   );
   return <AuthContext value={value}>{children}</AuthContext>;
 }
