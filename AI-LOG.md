@@ -1756,3 +1756,14 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** the first version of `constraint_text.py` read "Use of `b` is forbidden" as advice; four sentences of this kind became red tests before the fix.
 - **Validation:** 506 programs with new seeds, generated after the last rule: no wrongful and no missed. 61 files written to be slow: at most 1.4 s. The programs are generated, so this is no error rate; details in `docs/pa6/t190-hard-rule-false-positives.md`. The four `make` commands passed before the push.
 - **By hand:** Hiep doubted that T173 had found every kind of wrongful deduction and asked for a wider search. He accepted the labels for the doubtful cases, with `unsure` whenever the rule cannot be certain, and asked what happens when a constraint requires or allows `new`, which led to the rule for advice in a ban sentence.
+
+## 2027-01-02 - T192 Vietnamese text for the new unsure reasons of the hard rules (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the Vietnamese sentences, the label for the cause, the split into two parts).
+- **Task:** show the `unsure` reasons added by T190 and T191 in Vietnamese on the TA review page, and stop the page from saying "Bằng chứng không khớp mã nguồn" when a hard rule was only not certain.
+- **Kept:** `checker/`, `backend/`, `docs/contract/`, every existing test, and the API values; reasons of the model, and every guardrail reason except `hard rule failed: <type>`, are shown as sent.
+- **Changed:** `reasonText` has one list of whole-sentence patterns per source, with nine new sentences for `hard_rule` and one for `guardrail`; `unsureCauseText` gives the label of the cause to both `toRows` and the panel, and `UNSURE_CAUSE` is no longer exported.
+- **Rejected:** translating `hard rule failed: <type>` under `hard_rule`, because the worker stores it as `guardrail`; a test that reads `hard_rules.py`, because it would need a change in `.github/ci-services.json`, outside this task.
+- **Validation:** new tests `review-queue.hard-rule-reasons.test.ts` (45, of which 12 were red first) and `ReviewQueuePage.hard-rule-cause.test.tsx` (8, of which 1 was red first); the others check what must not change. The nine sentences were compared with `hard_rules.py`, and six of them were also produced by running the checker. The four `make` commands passed before the push.
+- **Not covered:** nothing fails when a sentence changes in the checker later; the page then shows the English sentence.
+- **By hand:** <SV viết>
