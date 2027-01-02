@@ -130,6 +130,11 @@ Rules:
 - When the constraint requires a technique, first trace the steps that the code really performs,
   in the order in which they run: what each step reads, compares and writes, and what it leaves
   for the next one. Only then decide whether these steps are the required technique.
+  In this case the first sentence of "reason" tells these steps: what is done to the data before,
+  during and after each loop or recursive call, with no name from the code and no name of a known
+  algorithm. The second sentence compares them with what the constraint asks for.
+- A function header or a call shows only a name. If the evidence has such a line, read the body it
+  leads to and judge that body.
 - Judge only this constraint. The lab has other constraints (for example a ban on calling
   library functions); they are checked separately and do not count here. Code that would
   break a different rule does not confirm this violation.
