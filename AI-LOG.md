@@ -1920,15 +1920,6 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Validation:** backend and frontend checks passed; the access matrix of T132 has rows for both endpoints.
 - **By hand:** Hoang chose to open `/student/labs` directly in a private window, to check whether a temporary password can be used outside the page that changes it. The assistant checked this on localhost: `sv2` was sent to `/account/password`, and reached the list of labs after changing the password.
 
-## 2027-01-02 - T183 rollback check before release 2 (C, Hoang)
-
-- **Tool:** Claude Code.
-- **Task:** Hiep asked whether `12a4507` still runs on a database that has V13 and V15, including judging a submission.
-- **Kept:** the deployment; the check ran on one machine.
-- **Changed:** `docs/pa6/t183-deployment.md`.
-- **Rejected:** counting an earlier run as enough, because the judge and the sandbox had not run in it.
-- **Validation:** sign-in, a new lab, one `AC` and one `WA` submission and the review queue with the three processes of `12a4507`; no error in their logs.
-- **By hand:** (Hoang writes this line before the merge.)
 ## 2027-01-02 - T104 a TA edits the constraints of a lab (C, Hoang)
 
 - **Tool:** Claude Code (reading every query on `findings`, the design, code, tests, contracts).
@@ -1939,3 +1930,13 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** a finding of a deleted constraint would have blocked Publish for ever, since the count of pending reviews does not look at the constraints; the comparison in the worker prevents it.
 - **Validation:** contract tests for each rule and for sampling, Publish and the score after an edit; worker tests that edit, delete and lower between grading and storing.
 - **By hand:** Hoang asked to lower only the deduction of C1 from 3 to 2, with the same text, to check whether a change of the deduction makes the TA review again. The assistant reviewed the whole queue and then edited C1 on localhost: "Công bố điểm" was locked again, with exactly one item to review, C1, both when the queue was opened first and after a reload.
+
+## 2027-01-02 - T183 rollback check before release 2 (C, Hoang)
+
+- **Tool:** Claude Code.
+- **Task:** Hiep asked whether `12a4507` still runs on a database that has V13 and V15, including judging a submission.
+- **Kept:** the deployment; the check ran on one machine.
+- **Changed:** `docs/pa6/t183-deployment.md`.
+- **Rejected:** counting an earlier run as enough, because the judge and the sandbox had not run in it.
+- **Validation:** sign-in, a new lab, one `AC` and one `WA` submission and the review queue with the three processes of `12a4507`; no error in their logs.
+- **By hand:** (Hoang writes this line before the merge.)
