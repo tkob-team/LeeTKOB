@@ -166,3 +166,60 @@ def redact(source: str) -> Redacted:
 def sanitize(source: str) -> str:
     """The masked text only (see ``redact``)."""
     return redact(source).text
+
+
+_HORIZONTAL_SPACE = re.compile(rb"[ \t]+")
+_DIRECTIVE = re.compile(rb"(?m)^[ \t\v\f]*#[^\r\n]*")
+_UNSAFE_REUSE = re.compile(rb"\\[ \t\v\f]*(?:\r\n|\r|\n)|%:|\?\?")
+
+
+def _collapse_spacing(data: bytes, start: int, end: int) -> bytes:
+    def replace(match: re.Match[bytes]) -> bytes:
+        left, right = start + match.start(), start + match.end()
+        at_start = left == 0 or data[left - 1 : left] == b"\n"
+        at_end = data[right : right + 1] in {b"", b"\r", b"\n"}
+        if at_start or at_end:
+            return b""
+        return b" "
+
+    return _HORIZONTAL_SPACE.sub(replace, data[start:end])
+
+
+def normalize_for_reuse(source: str) -> bytes | None:
+    """Remove comments and collapse horizontal spacing without moving evidence lines.
+
+    Preserve token separators, literals, preprocessor directives and original identifiers.
+    Use the original hash alone when the parser cannot safely identify comments.
+    """
+    data = source.encode("utf-8")
+    if data.startswith(b"\xef\xbb\xbf") or _UNSAFE_REUSE.search(data):
+        return None
+    root = _PARSER.parse(data).root_node
+    if root.has_error:
+        return None
+
+    masked = bytearray(data)
+    protected: list[tuple[int, int]] = []
+    for node in _nodes(root):
+        start, end = node.start_byte, node.end_byte
+        if node.type == "comment":
+            masked[start:end] = re.sub(rb"[^\r\n]", b" ", data[start:end])
+        else:
+            protected.append((start, end))
+
+    for directive in _DIRECTIVE.finditer(bytes(masked)):
+        start, end = directive.span()
+        masked[start:end] = data[start:end]
+        protected.append((start, end))
+
+    code = bytes(masked)
+    parts: list[bytes] = []
+    cursor = 0
+    for start, end in sorted(protected):
+        if start > cursor:
+            parts.append(_collapse_spacing(code, cursor, start))
+        if end > cursor:
+            parts.append(code[max(cursor, start) : end])
+            cursor = end
+    parts.append(_collapse_spacing(code, cursor, len(code)))
+    return b"".join(parts)

@@ -37,13 +37,18 @@ row of its own, so it counts in the spend. At the cap the violation is `unsure`.
 
 ## Verdict reuse
 
-A later submission in the same lab gets the verdict and evidence of an earlier model finding
-without a model call when the constraint code, the constraint text (SHA-256) and the original
-submitted code (SHA-256, comments included) are all equal. Only findings with `source =
-'model'` qualify, so a timeout, a failed call or the cost cap is never copied. The reason
-names the source submission. The copy is made before the cost gate is asked, so a capped lab
-still reuses. Migration `V7__finding_reuse_hashes.sql` adds the two hash columns; findings
-written before it are never reused.
+A later submission in the same lab can reuse an earlier model finding when the constraint
+code and the constraint text hash match, and either the original code hash or the normalized
+hash matches. Reuse skips the model call and keeps the source submission in the reason.
+Evidence line numbers stay the same; their displayed text comes from the later submission.
+A timeout, a failed call and the cost cap are excluded by the `source = 'model'` filter.
+The lookup precedes the cost gate, so it also works when the lab is at its cap.
+
+V7 stores the original code hash including comments and the constraint text hash. V12 adds
+the nullable normalized hash. Its source keeps line breaks, token separators, literals and
+preprocessor directives, while dropping comments and collapsing runs of horizontal spacing.
+When normalization is unavailable, the worker still uses the original hash. Old findings
+with the V7 hashes can be reused on an exact match without a backfill.
 
 ## Output limit
 
