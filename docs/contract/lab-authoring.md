@@ -1,6 +1,6 @@
 # Contract: lab authoring
 
-Status: 1.1.0 (PA#03; cost cap T135). Source of truth for these endpoints: code and tests must follow this file. Product rules come from the FAQ (FAQ-05 limits, FAQ-06 constraints and deductions shown to students) and [PA3 data boundaries](pa3-boundaries.md): lab authoring is the only writer of `labs` (title, statement, limits, model cost cap), `lab_tests` and `lab_constraints`.
+Status: 1.2.0 (PA#03; cost cap T135; constraint edits T104). Source of truth for these endpoints: code and tests must follow this file. Product rules come from the FAQ (FAQ-05 limits, FAQ-06 constraints and deductions shown to students) and [PA3 data boundaries](pa3-boundaries.md): lab authoring is the only writer of `labs` (title, statement, limits, model cost cap), `lab_tests` and `lab_constraints`.
 
 | Method and path | Purpose |
 | --- | --- |
@@ -133,6 +133,7 @@ Cache-Control: no-store
   "constraints": [
     { "code": "C1", "text": "Do not call a library sort function: `std::sort`.", "deduction": 3.00 }
   ],
+  "constraintsEditedAt": null,
   "costCapUsd": 0.5000,
   "tests": [{ "ordinal": 1, "input": "6\n5 2 9 1 5 6\n", "expectedOutput": "1 2 5 5 6 9\n" }]
 }
@@ -142,6 +143,7 @@ Cache-Control: no-store
 | --- | --- |
 | `wallTimeMs` | 3 × `cpuTimeMs` (FAQ-05), computed. |
 | `constraints` | Every constraint in `ordinal` order with its deduction, for TAs and students (FAQ-06). |
+| `constraintsEditedAt` | RFC 3339 UTC time of the latest edit of a constraint since the lab opened, or null (FAQ-07). See [constraint edits](constraint-edits.md). *(1.2.0)* |
 | `costCapUsd` | **TA view only.** Number, or null when the TA set no cap. The student view has no `costCapUsd` field at all. |
 | `tests` | **TA view only.** The student view has no `tests` field at all (pa3-boundaries: tests are never returned to students). |
 
@@ -179,6 +181,7 @@ The rules of [the intake contract](post-labs-submissions.md#7-changing-this-cont
 | --- | --- |
 | 1.0.0 | First version (T82). |
 | 1.1.0 | Non-breaking: optional `costCapUsd` in the `POST` body and `costCapUsd` in the TA view of a lab (T135). A request without it behaves as in 1.0.0. |
+| 1.2.0 | Non-breaking: `constraintsEditedAt` in both views of a lab; constraints can be edited by [their own contract](constraint-edits.md) (T104). |
 
 ## 8. Contract tests this file requires
 
@@ -200,8 +203,9 @@ The rules of [the intake contract](post-labs-submissions.md#7-changing-this-cont
 
 ## 9. Scope
 
-- **No edit or delete.** Changing a lab after students submitted needs rules (re-judge,
-  re-check) that are not decided yet; a later contract adds them.
+- **Only constraints can be edited**, by [their own contract](constraint-edits.md). Changing the
+  statement, limits or tests after students submitted needs rules for a new judgement that are not
+  decided yet.
 - The browser's "import from files" fills the same `POST` body from the eval layout
   (`statement.md`, `constraints.json` with `id`/`text`/`deduction`, `tests/NN.in` and
   `tests/NN.out`); the API knows nothing about files.
