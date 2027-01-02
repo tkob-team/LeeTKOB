@@ -113,7 +113,7 @@ class LabController {
     return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(view(lab, ta));
   }
 
-  private Map<String, Object> view(LabRepository.Lab lab, boolean withTests) {
+  private Map<String, Object> view(LabRepository.Lab lab, boolean ta) {
     Map<String, Object> body = new LinkedHashMap<>();
     body.put("id", lab.id());
     body.put("classId", lab.classId());
@@ -125,7 +125,8 @@ class LabController {
     body.put("wallTimeMs", 3 * lab.cpuTimeMs());
     body.put("memoryMb", lab.memoryMb());
     body.put("constraints", repository.constraints(lab.id()));
-    if (withTests) {
+    if (ta) {
+      body.put("costCapUsd", lab.costCapUsd());
       body.put("tests", repository.tests(lab.id()));
     }
     return body;

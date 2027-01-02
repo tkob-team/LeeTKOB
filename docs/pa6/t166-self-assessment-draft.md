@@ -1,4 +1,4 @@
-# Self-assessment — PA#6 — 23120255-23120262-23120264
+# Self-assessment - PA#6 - 23120255-23120262-23120264
 
 Team total we claim: **__ / 100** (build + workflow)
 
@@ -12,7 +12,7 @@ Team total we claim: **__ / 100** (build + workflow)
 
 Total: TBD (must equal 100). Agreement from all three members is pending.
 
-## 2. The final build — 60
+## 2. The final build - 60
 
 | # | Feature | Max | Points |
 |---|---|---|---|
@@ -29,10 +29,15 @@ Total: TBD (must equal 100). Agreement from all three members is pending.
 | F11 | Logs, metrics and traces | 4 |  |
 | | **Build total** | **60** | |
 
-## 3. Our LLM workflow — 40
+## 3. Our LLM workflow - 40
 
-### W1. One real change, through the whole workflow — 16
-The change we present: Candidate: PR #141 (automatic review sampling from the TA queue). Base 42ac2a9; red tests 514066b; implementation c82ab6c; merge 350bdb8. Confirm the original human brief and decisions with Hiệp (T184).
+### W1. One real change, through the whole workflow - 16
+The change we present is T134, independent verification of a semantic violation before the
+system can deduct points. [#78](https://github.com/tkob-team/LeeTKOB/pull/78) introduced the
+second call. [#81](https://github.com/tkob-team/LeeTKOB/pull/81) reverted two prompt changes
+that caused a wrongful deduction, and [#82](https://github.com/tkob-team/LeeTKOB/pull/82)
+kept the verifier independent of the first call's reason. The
+[T184 evidence](t184-workflow-evidence.md) links the briefs, base commits, eval runs and AI-LOG.
 
 | # | What we show | Max | Points |
 |---|---|---|---|
@@ -42,15 +47,23 @@ The change we present: Candidate: PR #141 (automatic review sampling from the TA
 | W1.4 | What we changed or rejected in the assistant's code, and why | 4 |  |
 | W1.5 | The `AI-LOG.md` entry for this change (*Changed / Rejected*), matching the commits | 2 |  |
 
-### W2. Checks that catch the assistant — 12
+### W2. Checks that catch the assistant - 12
+
+W2.2 uses T126, which exercised a known gap in the T73 hard rules. See the red and green runs
+in the [evidence index](t166-evidence-index.md#llm-workflow-evidence-40-points). For W2.1, use
+the run of the actual demo SHA. For W2.3, record the T165 guard if it is ready; the current
+written rule alone supports partial credit.
 
 | # | What we show | Max | Points |
 |---|---|---|---|
-| W2.1 | The test run of the commit you demo (CI run or saved log), green — or which tests are red and why | 4 |  |
+| W2.1 | The test run of the commit you demo (CI run or saved log), green - or which tests are red and why | 4 |  |
 | W2.2 | One time a check went red because of the assistant, and the commit that fixed it | 4 |  |
 | W2.3 | How we stop the assistant editing the tests to make them pass (a rule, a diff check, a CI step, or a time we caught it) | 4 |  |
 
-### W3. Our instructions to the assistant — 6
+### W3. Our instructions to the assistant - 6
+
+Use the project instructions, the UI whole-flow rule added after the #141 incident, and
+the existing-test rule that prevented changing assertions to rename a button.
 
 | # | What we show | Max | Points |
 |---|---|---|---|
@@ -58,7 +71,10 @@ The change we present: Candidate: PR #141 (automatic review sampling from the TA
 | W3.2 | A change to that file after an incident, with the commit | 2 |  |
 | W3.3 | One line in that file that prevented a later mistake | 2 |  |
 
-### W4. Decisions we kept for ourselves — 6
+### W4. Decisions we kept for ourselves - 6
+
+Use the T134 Changed/Rejected lines, Hiệp's approval of the T135 V11 migration, and his
+hand-written record of creating and entering model API keys.
 
 | # | What we show | Max | Points |
 |---|---|---|---|
@@ -73,12 +89,17 @@ The change we present: Candidate: PR #141 (automatic review sampling from the TA
 | **Team total** | **100** | |
 
 ## 4. What does not work yet
-- PA6 deployment and final version checks are pending T183, T110 and T115.
-- PA5 limitations include account password management and self-registration (see PA5.md, section 8); recheck against the final build.
-- Per-lab cap input and re-review (T135), IDOR/BFLA tests (T132) and the test-edit CI guard (T165) are pending.
-- Confirm the current Grafana Viewer, logs, trace and alert after the Cloud Trial ends on 05 January.
-- The two wrongful deductions reported on the examiner's PA4 held-out set cannot be identified from the available files. The T173 diagnostic dataset is a separate experiment.
 
-This is a draft from the supplied official template. Leave points blank until the final demo/evidence
-and team agreement. The companion [evidence index](t166-evidence-index.md) is for filling this template;
-export the agreed final report to SELF_ASSESSMENT_REPORT.pdf in the repository root by 05 January 22:00 ICT.
+- PA#6 was still undeployed at the 2027-01-02 review. T183/T115 must record the deployed SHA,
+  demo walkthrough and matching CI. The team still needs to verify Grafana viewer access and
+  the live log, trace and alert evidence.
+- T135 per-lab cap and T190-T192 hard-rule fixes are on `main`. Their affected user flows
+  still need a check on the deployed PA#6 version.
+- The T165 test-edit guard and T132 authorization coverage remain open. First-login password
+  change and student self-registration are still tracked in T148 and T147.
+- The T173 diagnostic dataset did not establish which cases produced the two deductions
+  reported on the PA#4 examiner's held-out set.
+
+The [evidence index](t166-evidence-index.md) links the supporting material for every row.
+Scores and shares require team agreement. Hiệp owns T194, the final PDF and submission
+by 2027-01-05 22:00 ICT.

@@ -1693,6 +1693,81 @@
 - **Not covered:** other components that move the focus in `useEffect` were not checked.
 - **By hand:** Hiep saw the red CI on `main` after merging PR #154, copied the failed test from the CI log, re-ran the job and found the same test failing in attempt 2, then chose to fix the component instead of re-running until it passed.
 
+## 2026-12-23 - T189 sandbox exit 137 OOM recheck and container state logging (B, Hoa)
+
+- Tool: Gemini (agent), Maven (Spotless, Checkstyle, Surefire) on Windows JDK 25, WSL bash syntax check.
+- Task: follow up the unexplained 2026-12-16 exit 137 failure (run 49865996088) from the PA#5 post-mortem by rechecking `State.OOMKilled` and capturing container state when exit 137 lacks OOM evidence.
+- Kept: run-phase exit 137 invariant (`MEMORY` only when Docker reports `OOMKilled=true`; otherwise infrastructure failure and retry), `DockerSandbox.decode`, `DockerSandboxOutcomeTest.java`, `DockerSandboxTest.java`, and existing `scripts/sandbox-stress.sh` modes.
+- Changed: added bounded 4-attempt `State.OOMKilled` rechecks (50, 100, 150 ms) and 6-field container-state parsing/logging (`sandbox_oom_delayed`, `sandbox_exit_137_without_oom`) in `DockerSandbox.java`; added `DockerSandboxOomInspectionTest.java` (8 unit tests); added `memory-inspect` mode to `scripts/sandbox-stress.sh`; wrote `docs/pa6/t189-sandbox-exit-137.md` and updated the post-mortem follow-up row.
+- Rejected: classifying exit 137 as `MEMORY` without Docker `OOMKilled=true` evidence, claiming the 2026-12-16 root cause is proven, logging student code or PII, and fabricating local Docker stress output while Docker Desktop is stopped.
+- Validation: `spotless:check` (0 issues), `checkstyle:check` (0 violations), `DockerSandboxOomInspectionTest` (8/8) and `DockerSandboxOutcomeTest` (4/4) passed locally on Windows JDK 25; `bash -n scripts/sandbox-stress.sh` passed in WSL. Live Docker sandbox verification runs in the PR `sandbox` CI job. Local heavy-load stress probe (`scripts/sandbox-stress.sh memory-inspect 60 12`) remains pending on a running Docker host.
+- By hand: Hoa scoped T189 from the PA#5 post-mortem follow-up and will review the Draft PR diff and decide whether to run the local Docker heavy-load probe before marking ready for Hiep.
+
+## 2027-01-01 - T135 cost cap per lab set by the TA (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the behaviour of null and 0, the 0–10 range, the split into parts, the two deployment questions).
+- **Task:** let a TA set the model cost cap (G4) of one lab when creating it: migration V11, API, checker worker and operations page, form field, contract and docs.
+- **Kept:** the formula and its 0.05 floor for labs without a cap, the cap per day, the gate before every call, every existing test, eval file and label, and the "Ràng buộc" part of the form (T188).
+- **Changed:** `V11__lab_cost_cap.sql` adds a nullable column; `costCapUsd` is optional in `POST /classes/{classId}/labs` and returned in the TA view only; `worker.grade` passes the column to the existing `override_usd`; the operations page divides by the same cap and leaves out a lab capped at 0; the form sends nothing when the field is blank.
+- **Rejected:** `type="number"` for the field, because such an input reports `0,5` as blank and the lab would silently get the formula; an explicit `null` in the request (400, like the other optional numbers); counting a lab capped at 0 as a ratio of 1 on the operations page; re-checking at lab closing (out of scope).
+- **Found:** a new worker that starts before V11 is applied claims a job, fails and is restarted, one job per restart; each of those jobs then waits for its 600 s lease. Measured and written down in `docs/pa6/t135-lab-cost-cap.md`, not changed in code.
+- **Validation:** new tests `LabCostCapMigrationTest` (7), `LabCostCapContractTest` (17), `test_lab_cost_cap.py` (10) and `CreateLabPage.cost-cap.test.tsx` (15); `pa5` run on schema V11 and the start order run on a throwaway PostgreSQL, no model called. The four `make` commands passed before the push.
+- **By hand:** Hiep approved adding migration V11 in the task brief, kept the re-check at lab closing out of scope, read the report on the start-order problem, and decided not to change the worker before the demo: the deployment checks that no check job is waiting instead.
+
+## 2027-01-01 - Model API keys and their values (A, Hiep)
+
+Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-01 that first use these keys.
+
+- **Tool:** none. The claude.ai session only suggested separate Google projects and the variable names.
+- **Task:** create the Google AI Studio projects and keys `leetkob-pa4-marking` (held-out marking run) and `leetkob-dev-runs` (development runs), check their quotas, and type the values into env files that are not committed.
+- **Why it was not given to the assistant:** a key that the assistant can read can end up in a prompt, a log or a commit, and this repository is public.
+- **Kept:** the assistant gets the file name only and passes it with `--env-file`. `AGENTS.md` forbids reading or editing any file that holds real secrets.
+- **Limits:** the deny rules in `.claude/settings.json` match files named `.env`; `marking.env` and `dev.env` are protected by the instruction in `AGENTS.md`, not by those rules. The older key `leetkob-pa02` is not part of this entry: an assistant created it in the browser at Hoang's request (T12, 2026-11-10) without showing its value.
+- **By hand:** Hiep chose to keep this task for himself. He created both projects and keys in Google AI Studio, read the quotas on its rate limit page, and typed the values into `marking.env` and `dev.env` on his own machine. He gave the assistant the file names only.
+
+## 2027-01-01 - T184 evidence for the LLM workflow rows of PA#6 (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the choice of evidence for each row, the change of the W2.2 example to T126, the W4.3 task).
+- **Task:** collect the evidence for W1.1–W4.3 in `docs/pa6/t184-workflow-evidence.md` with fixed links, a `git` command per row, the weak points and a four-minute script; find the original T134 briefs.
+- **Kept:** code, tests, eval files and every older entry of this file unchanged; W2.1 and W2.3 stay pending.
+- **Changed:** `docs/pa6/t184-brief-t134.md` holds the #81 and #82 briefs, copied by a script from the local prompt history. W2.2 now uses T126 (#89), and the focus fix (#155) is the second example. The first version said that `.claude/settings.json` has no entry for migrations; it has one (ask before an edit under `backend/src/main/resources/db/`), and W4.2 is corrected.
+- **Rejected:** writing the #78 brief from memory, since it was not found; presenting the T126 gate as a discovery, since T73 had already listed both gaps.
+- **Correction** to the "By hand" line of "2026-12-01 — T134 (addendum)", which says Hiep approved the reverts and blocked a third iteration: Claude Code reverted prompts v2 and v3 by the stop rule written in the brief; Hiep read the results afterwards and merged #81; one more round followed, #82.
+- **Validation:** every SHA is in `main`; the recall numbers were read again from the saved reports and the CI job logs; every GitHub link was opened; `make lint` and `make format-check` passed.
+- **By hand:** Hiep listed the tasks he had kept from the assistant, agreed to present T134 for W1 and the API keys for W4.3, accepted the correction to his own T134 line, and read the two original briefs (`#81` and `#82` in `docs/pa6/t184-brief-t134.md`) to confirm they name only env files and contain no key values before merging.
+
+## 2027-01-01 - T191 a source that the hard rules never finished (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (two pull requests with the hang first, `unsure` at the step limit and on an exception, no trial on the VM).
+- **Task:** make every hard-rule check end, and keep an exception in a hard rule from stopping the checker worker.
+- **Kept:** every existing test, eval file and label; the verdicts of all T190 programs that had one (8,017 of 8,020; the other three were hangs).
+- **Changed:** `_forwarded` stops at a name the namespace declares itself; a step budget covers `#if` conditions, macro expansion and `_forwarded`; `decide()` turns an exception into `unsure` with the type of the error only.
+- **Rejected:** a wall-clock limit inside the rule, because the same source could then get different verdicts on a slow and a fast machine; a limit on `_forwarded` alone, because files written to be slow showed two more ways to block or kill the process.
+- **Validation:** the new tests were red first (9 of 11; the two controls were green), each in a child process that is killed after 20 s; a worker test on PostgreSQL finishes the job when the rule raises. The four `make` commands passed before the push.
+- **By hand:** Hiep decided to fix the hang before the wrongful deductions and not to try it on the VM, because the deployed version has the same code.
+
+## 2027-01-01 - T190 wrongful deductions of the ban-list hard rules (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the order of the groups, the label of each doubtful case, the rule for names a constraint allows or recommends, the 2-second limit).
+- **Task:** bring the fixes of a local prototype into the checker group by group (`#if`, macros, scopes, overloads), each with tests that were red first, and measure both directions.
+- **Kept:** `banned_names()`, every existing test, eval file and label, and the results of the ban lists in `eval/dev` and `eval/own` (15/15 and 7/7, no wrongful deduction).
+- **Changed:** new modules `scopes.py`, `usage.py`, `overloads.py` and `constraint_text.py`; `preprocess.py` and `macro_expand.py` decide more of what the compiler decides. On the 6,686 generated programs: wrongful 1,242 to 0, missed 789 to 11.
+- **Rejected:** copying the prototype, which still marked `new` in "Use `new` instead" as a violation and had no step limit; putting the 8,020 programs into the repository; reading an unknown argument type as a library call, which would catch more and bring wrongful deductions back.
+- **Found:** the first version of `constraint_text.py` read "Use of `b` is forbidden" as advice; four sentences of this kind became red tests before the fix.
+- **Validation:** 506 programs with new seeds, generated after the last rule: no wrongful and no missed. 61 files written to be slow: at most 1.4 s. The programs are generated, so this is no error rate; details in `docs/pa6/t190-hard-rule-false-positives.md`. The four `make` commands passed before the push.
+- **By hand:** Hiep doubted that T173 had found every kind of wrongful deduction and asked for a wider search. He accepted the labels for the doubtful cases, with `unsure` whenever the rule cannot be certain, and asked what happens when a constraint requires or allows `new`, which led to the rule for advice in a ban sentence.
+
+## 2027-01-02 - T192 Vietnamese text for the new unsure reasons of the hard rules (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the Vietnamese sentences, the label for the cause, the split into two parts).
+- **Task:** show the `unsure` reasons added by T190 and T191 in Vietnamese on the TA review page, and stop the page from saying "Bằng chứng không khớp mã nguồn" when a hard rule was only not certain.
+- **Kept:** `checker/`, `backend/`, `docs/contract/`, every existing test, and the API values; reasons of the model, and every guardrail reason except `hard rule failed: <type>`, are shown as sent.
+- **Changed:** `reasonText` has one list of whole-sentence patterns per source, with nine new sentences for `hard_rule` and one for `guardrail`; `unsureCauseText` gives the label of the cause to both `toRows` and the panel, and `UNSURE_CAUSE` is no longer exported.
+- **Rejected:** translating `hard rule failed: <type>` under `hard_rule`, because the worker stores it as `guardrail`; a test that reads `hard_rules.py`, because it would need a change in `.github/ci-services.json`, outside this task.
+- **Validation:** new tests `review-queue.hard-rule-reasons.test.ts` (45, of which 12 were red first) and `ReviewQueuePage.hard-rule-cause.test.tsx` (8, of which 1 was red first); the others check what must not change. The nine sentences were compared with `hard_rules.py`, and six of them were also produced by running the checker. The four `make` commands passed before the push.
+- **Not covered:** nothing fails when a sentence changes in the checker later; the page then shows the English sentence.
+- **By hand:** Hiep put this task before the PA#6 deployment, limited it to the frontend, and read the report and the list of reasons not checked by running the checker before merging.
+
 ## 2026-12-23 - T166 PA6 self-assessment preparation (B, Hoa)
 
 - Tool: Codex.
@@ -1700,3 +1775,12 @@
 - Changed: prepared the four-section draft and a companion evidence index with all feature and workflow rows.
 - Rejected: guessing contribution shares or scores, reporting PA5 CI as final PA6 CI, or claiming a Tool: none task for the team without the member's confirmation.
 - Validation: compared F1-F11 and W1.1-W4.3 to the supplied template and checked cited PR authors. T184, final deployment/demo evidence, team agreement and PDF export/submission remain pending.
+
+## 2027-01-02 - T166 sync the PA6 self-assessment with T184 (B, Hoa)
+
+- **Tool:** Codex.
+- **Kept:** The official four sections, scoring rows and evidence from the prior draft. The team sets the points and shares.
+- **Changed:** Reconciled the original T166 entry with the newer entries from main. Updated the W1-W4 evidence to the T184 examples, checked which changes were merged and recorded the PA5 SHA still served by the VM.
+- **Rejected:** Counting the main CI run as evidence for the demo before T183/T115 confirm the SHA, and treating the written test-edit rule alone as full W2.3 credit.
+- **Validation:** Compared each rubric row and weight with the supplied rubric and template. Checked T184 evidence, selected GitHub runs and PRs, and the deployed version endpoint.
+- **By hand:** Pending team review of the points and contribution shares.

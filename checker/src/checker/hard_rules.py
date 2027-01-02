@@ -9,17 +9,25 @@ count. Every other constraint is semantic and is left to the model (``check`` re
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Literal
 
 import tree_sitter_cpp
 from tree_sitter import Language, Node, Parser
 
-from checker.macro_expand import Macro, expand, tokens_of
+from checker.constraint_text import advised_names
+from checker.macro_expand import Expansion, Macro, expand, is_name
+from checker.overloads import Calls
 from checker.preprocess import drop_dead_branches, join_continued_lines
+from checker.scopes import Decl, Table, text
+from checker.steps import Steps, TooManySteps
+from checker.usage import Uses
 
 Verdict = Literal["pass", "violation", "unsure"]
+
+# Steps one check may spend on `#if` conditions, on tokens that macros produce and on name lookup.
+# It stops a source that would never end or grow into gigabytes (T191).
+MAX_STEPS = 500_000
 
 _BAN_PREFIXES = ("Do not use", "Do not call")
 _BACKTICK = re.compile(r"`([^`]+)`")
@@ -37,37 +45,27 @@ _KEYWORD_NODES: dict[str, frozenset[str]] = {
     "delete": frozenset({"delete_expression"}),
 }
 
-# Ancestors that keep a declaration at namespace scope.
-_TRANSPARENT = frozenset(
-    {
-        "translation_unit",
-        "declaration_list",
-        "declaration",
-        "template_declaration",
-        "linkage_specification",
-        "preproc_if",
-        "preproc_ifdef",
-        "preproc_else",
-        "preproc_elif",
-        "preproc_elifdef",
-    }
+_IDENTIFIER = re.compile(r"(::)?[A-Za-z_]\w*(::[A-Za-z_]\w*)*")
+# Keywords are no identifiers; the rules only know the ones of _KEYWORD_NODES.
+_KEYWORDS = frozenset(
+    [
+        *("alignas", "alignof", "asm", "auto", "bool", "break", "case", "catch", "char", "class"),
+        *("const", "const_cast", "constexpr", "continue", "decltype", "default", "delete", "do"),
+        *("double", "dynamic_cast", "else", "enum", "explicit", "export", "extern", "false"),
+        *("float", "for", "friend", "goto", "if", "inline", "int", "long", "mutable"),
+        *("namespace", "new", "noexcept", "nullptr", "operator", "private", "protected"),
+        *("public", "register", "reinterpret_cast", "return", "short", "signed", "sizeof"),
+        *("static", "static_assert", "static_cast", "struct", "switch", "template", "this"),
+        *("thread_local", "throw", "true", "try", "typedef", "typeid", "typename", "union"),
+        *("unsigned", "using", "virtual", "void", "volatile", "wchar_t", "while"),
+    ]
 )
+_LOOPS = frozenset({"for_statement", "for_range_loop", "while_statement", "do_statement"})
 
-_DECLARATOR_WRAPPERS = frozenset(
-    {
-        "init_declarator",
-        "pointer_declarator",
-        "reference_declarator",
-        "array_declarator",
-        "function_declarator",
-        "parenthesized_declarator",
-        "attributed_declarator",
-    }
-)
-
-_NAME_LEAVES = frozenset({"identifier", "type_identifier", "field_identifier"})
 # `operator new` and `operator new[]` named in a call or an address: the allocation function.
 _OPERATOR_NEW = re.compile(r"operator\s+new(\s*\[\s*\])?")
+
+_INCLUDE = re.compile(r"^[ \t]*#[ \t]*include[ \t]*[<\"]([^>\"\n]+)[>\"]", re.MULTILINE)
 
 _PARSER = Parser(Language(tree_sitter_cpp.language()))
 
@@ -102,59 +100,212 @@ def check(source: str, constraint_text: str) -> RuleResult | None:
     names = banned_names(constraint_text)
     if names is None:
         return None
+    advised = advised_names(constraint_text)
+    try:
+        return _decide(source, names, advised, Steps(MAX_STEPS))
+    except TooManySteps:
+        return RuleResult("unsure", (), "the source needs too many steps to decide")
+    except RecursionError:
+        return RuleResult("unsure", (), "the source is nested too deeply to decide")
+
+
+def _decide(source: str, names: list[str], advised: set[str], steps: Steps) -> RuleResult:
+    """A certain use of a banned name first, then every reason to leave it to a person."""
+    banned = [name for name in names if name not in advised]
+    result = _check(source, [name for name in banned if _can_be_checked(name)], steps)
+    if result.verdict == "violation":
+        return result
+    unreadable = [name for name in banned if not _can_be_checked(name)]
+    if unreadable:
+        listed = ", ".join(f"`{name}`" for name in unreadable)
+        return RuleResult("unsure", (), f"cannot check {listed}: not a C++ identifier", "evidence")
+    if result.verdict == "unsure" or not advised:
+        return result
+    allowed = _check(source, [name for name in names if name in advised], steps)
+    if allowed.verdict == "violation":
+        used = allowed.reason.removeprefix("uses banned ")
+        reason = f"uses only {used}, which the constraint allows or recommends"
+        return RuleResult("unsure", (), reason, "evidence")
+    return result
+
+
+def _plain(name: str) -> str:
+    return name.removesuffix("()").removesuffix("[]").strip()
+
+
+def _can_be_checked(name: str) -> bool:
+    """Whether the rules know how to find ``name``: an identifier or a listed keyword."""
+    plain = _plain(name)
+    if _IDENTIFIER.fullmatch(plain) is None:
+        return False
+    return plain in _KEYWORD_NODES or _KEYWORDS.isdisjoint(plain.split("::")) and plain != "std"
+
+
+def _check(source: str, names: list[str], steps: Steps) -> RuleResult:
     lines = source.split("\n")  # the evidence shows these original lines
-    source = drop_dead_branches(join_continued_lines(source))
-    tree = _PARSER.parse(source.encode("utf-8"))
-    analysis = _Analysis(_Ban.from_names(names), tree.root_node)
-    hits = analysis.run()
-    if analysis.macros:
-        hits |= _hits_through_macros(source, analysis, _Ban.from_names(names))
+    ban = _Ban.from_names(names)
+    plain = drop_dead_branches(join_continued_lines(source), steps)
+    expansion = expand(plain, steps)
+    root = _PARSER.parse(expansion.source.encode("utf-8")).root_node
+    table = Table(root, steps)
+    uses = Uses(ban.qualified, ban.bare, table, Calls(table, steps, _headers(plain)))
+    tally = _Tally()
+    _keywords(ban.keywords, table, expansion, tally)
+    _names(uses, table, root.has_error, tally)
+    naming = _macros_that_name(expansion, ban, opened=_opens_a_library(table))
+    hits, found = tally.hits, tally.found
     if hits:
+        for row in list(hits):
+            # A macro is part of the evidence when it is used on the line and names the item.
+            for macro in expansion.uses.get(row, set()) & naming:
+                hits.add(macro.row)
+                found.add(macro.name)
         evidence = tuple(
             Evidence(row + 1, lines[row].rstrip("\r")) for row in sorted(hits) if row < len(lines)
         )
-        found = ", ".join(f"`{name}`" for name in sorted(analysis.found))
-        return RuleResult("violation", evidence, f"uses banned {found}")
-    if analysis.ambiguous_import:
-        return RuleResult(
-            "unsure", (), "a user-defined import makes the banned name ambiguous", "evidence"
-        )
-    if tree.root_node.has_error and not _errors_come_from_macros(tree.root_node, analysis.macros):
+        listed = ", ".join(f"`{name}`" for name in sorted(found))
+        return RuleResult("violation", evidence, f"uses banned {listed}")
+    if expansion.alternatives & naming:
+        return RuleResult("unsure", (), "a macro may stand for a banned name", "evidence")
+    if tally.doubts:
+        return RuleResult("unsure", (), tally.doubts[0], "evidence")
+    if root.has_error:
         return RuleResult("unsure", (), "the source could not be parsed")
     return RuleResult("pass", (), "no banned name is used")
 
 
-def _hits_through_macros(source: str, analysis: _Analysis, ban: _Ban) -> set[int]:
-    """Rows whose macro uses expand into a banned name (``LIB ARRANGE(a, n)``, ``a##b``).
+@dataclass
+class _Tally:
+    hits: set[int] = field(default_factory=set)  # rows of certain uses
+    found: set[str] = field(default_factory=set)  # what they use
+    doubts: list[str] = field(default_factory=list)  # why a person has to look
 
-    Only rows the expansion changed count, so a row that is clean without macros stays clean.
+    def hit(self, node: Node, name: str) -> None:
+        self.hits.add(node.start_point.row)
+        self.found.add(name)
+
+
+def _names(uses: Uses, table: Table, has_error: bool, tally: _Tally) -> None:
+    """Every use of a banned name. An alias counts when something else uses it."""
+    waiting: list[tuple[Node, str, list[Decl]]] = []
+    used: list[Decl] = []
+    for node in table.nodes:
+        use = uses.judge(node)
+        if use == "library" and has_error and _may_be_own(node, table):
+            use = "unsure"  # the tree is not reliable enough to tell them apart
+        if use == "unsure":
+            tally.doubts.append("the banned name may be the student's own or the library's")
+        elif use == "library":
+            around = uses.aliases_around(node)
+            if around:
+                waiting.append((node, uses.name, around))
+                continue
+            tally.hit(node, uses.name)
+            if node.id in uses.through:
+                used.append(uses.through[node.id])
+    parts: dict[int, list[tuple[Node, str]]] = {}
+    for node, name, around in waiting:
+        for alias in around:
+            parts.setdefault(id(alias), []).append((node, name))
+    while used:
+        for node, name in parts.pop(id(used.pop()), []):
+            tally.hit(node, name)
+            if node.id in uses.through:
+                used.append(uses.through[node.id])
+    if parts:
+        tally.doubts.append("an alias that is never used names a banned type")
+
+
+def _headers(source: str) -> frozenset[str]:
+    return frozenset(_INCLUDE.findall(source))
+
+
+def _may_be_own(node: Node, table: Table) -> bool:
+    return node.type != "qualified_identifier" and text(node) in table.by_name
+
+
+def _opens_a_library(table: Table) -> bool:
+    scopes = (table.root, *table.scope_of.values())
+    return any(
+        parts[:1] == ("std",)
+        for scope in scopes
+        for parts in (
+            *(target for _, target in scope.directives),
+            *(d.parts for decls in scope.decls.values() for d in decls if d.kind == "using"),
+        )
+    )
+
+
+def _keywords(banned: frozenset[str], table: Table, expansion: Expansion, tally: _Tally) -> None:
+    """The banned statements and expressions."""
+    kinds = {kind: word for word in banned for kind in _KEYWORD_NODES[word]}
+    labels: set[str] = set()
+    for node in table.nodes:
+        word = kinds.get(node.type)
+        if word is None and "new" in banned and _names_operator_new(node, table):
+            word = "new"
+        if word is None:
+            continue
+        if word == "do" and _is_macro_wrapper(node, expansion):
+            tally.doubts.append("a macro uses `do { } while (0)`, which never repeats")
+        elif word == "break" and _leaves_a_switch(node, table):
+            tally.doubts.append("`break` ends a case of a `switch`")
+        else:
+            tally.hit(node, word)
+            if word == "goto":
+                labels.add(text(node.child_by_field_name("label")))
+    for node in table.nodes if labels else ():
+        if node.type == "labeled_statement":
+            label = text(node.child_by_field_name("label"))
+            if label in labels:
+                tally.hit(node, "goto")
+
+
+def _is_macro_wrapper(loop: Node, expansion: Expansion) -> bool:
+    """``do { ... } while (0)`` written in a macro, to make it one statement."""
+    condition = text(loop.child_by_field_name("condition")).strip("() \t\n")
+    macros = expansion.uses.get(loop.start_point.row, set())
+    return condition in ("0", "false") and any("do" in macro.body for macro in macros)
+
+
+def _leaves_a_switch(node: Node, table: Table) -> bool:
+    above = table.parent(node)
+    while above is not None and above.type not in _LOOPS:
+        if above.type == "switch_statement":
+            return True
+        above = table.parent(above)
+    return False
+
+
+def _names_operator_new(node: Node, table: Table) -> bool:
+    """``operator new(4)``; after a cast it is read as a qualified name `operator`/`new`."""
+    if node.type not in ("operator_name", "qualified_identifier"):
+        return False
+    if _OPERATOR_NEW.fullmatch(text(node)) is None:
+        return False
+    return node.type == "qualified_identifier" or not _declares_function(node, table)
+
+
+def _macros_that_name(expansion: Expansion, ban: _Ban, *, opened: bool) -> set[Macro]:
+    """Macros whose own text names a banned item, directly or through another such macro.
+
+    ``sort`` alone names ``std::sort`` only when some using-directive ``opened`` a namespace.
     """
-    macros: dict[str, Macro] = {}
-    for name, node in analysis.macros.items():
-        value = re.sub(r"\\\r?\n", " ", _text(node.child_by_field_name("value"))).strip()
-        params_node = node.child_by_field_name("parameters")
-        params = (
-            None
-            if params_node is None
-            else [p.strip() for p in _text(params_node).strip()[1:-1].split(",") if p.strip()]
-        )
-        macros[name] = (params, tokens_of(value))
-    expanded = expand(source, macros)
-    if expanded == source:
-        return set()
-    changed = {
-        row
-        for row, (before, after) in enumerate(
-            zip(source.split("\n"), expanded.split("\n"), strict=True)
-        )
-        if before != after
-    }
-    second = _Analysis(ban, _PARSER.parse(expanded.encode("utf-8")).root_node)
-    extra = {row for row in second.run() if row in changed}
-    analysis.ambiguous_import |= second.ambiguous_import
-    if extra:
-        analysis.found |= second.found
-    return extra
+    users: dict[str, set[Macro]] = {}
+    naming: list[Macro] = []
+    for macro in expansion.macros:
+        words = [text for text in macro.body if text != " "]
+        for word in words:
+            if is_name(word):
+                users.setdefault(word, set()).add(macro)
+        if any(ban.named_at(words, index, opened=opened) for index in range(len(words))):
+            naming.append(macro)
+    found = set(naming)
+    while naming:
+        for user in users.get(naming.pop().name, set()) - found:
+            found.add(user)
+            naming.append(user)
+    return found
 
 
 @dataclass(frozen=True)
@@ -169,8 +320,7 @@ class _Ban:
         qualified: list[tuple[str, ...]] = []
         bare: set[str] = set()
         for raw in names:
-            name = raw.removesuffix("()").removesuffix("[]").strip()
-            parts = tuple(p for p in name.split("::") if p)
+            parts = tuple(p for p in _plain(raw).split("::") if p)
             if not parts:
                 continue
             if len(parts) == 1 and parts[0] in _KEYWORD_NODES:
@@ -181,458 +331,34 @@ class _Ban:
                 qualified.append(parts)
         return _Ban(frozenset(keywords), tuple(qualified), frozenset(bare))
 
-
-@dataclass
-class _Analysis:
-    ban: _Ban
-    root: Node
-    using_namespaces: set[str] = field(default_factory=set)
-    # `namespace x { using namespace std; }`: the directive is visible in x, not everywhere.
-    namespace_usings: dict[tuple[str, ...], set[str]] = field(default_factory=dict)
-    using_decls: set[tuple[str, ...]] = field(default_factory=set)
-    using_sites: list[tuple[tuple[str, ...], Node]] = field(default_factory=list)
-    ambiguous_import: bool = False
-    namespace_aliases: dict[str, tuple[str, ...]] = field(default_factory=dict)
-    defined_anywhere: set[str] = field(default_factory=set)
-    defined_in_namespace: dict[str, set[tuple[str, ...]]] = field(default_factory=dict)
-    defined_in_class: set[str] = field(default_factory=set)
-    macros: dict[str, Node] = field(default_factory=dict)
-    tainted: set[str] = field(default_factory=set)  # aliases and macros of banned names
-    found: set[str] = field(default_factory=set)
-    goto_labels: set[str] = field(default_factory=set)
-
-    def run(self) -> set[int]:
-        self._collect(self.root)
-        self._taint_aliases_and_macros()
-        hits: set[int] = set()
-        for node in _walk(self.root):
-            if node.type in ("preproc_def", "preproc_function_def"):
-                if _text(node.child_by_field_name("name")) in self.tainted:
-                    hits.add(node.start_point.row)
-                continue
-            if self._is_violation(node, in_macro=False):
-                hits.add(node.start_point.row)
-        if self.goto_labels:
-            for node in _walk(self.root):
-                label = node.child_by_field_name("label")
-                if node.type == "labeled_statement" and _text(label) in self.goto_labels:
-                    hits.add(node.start_point.row)
-        return hits
-
-    # --- context: using directives, aliases, the student's own declarations ------------
-
-    def _collect(self, root: Node) -> None:
-        for node in _walk(root):
-            kind = node.type
-            if kind == "using_declaration":
-                target = next((c for c in node.named_children), None)
-                parts = self._qualified_parts(target) if target is not None else ()
-                if any(c.type == "namespace" for c in node.children):
-                    directive = "::".join(parts)
-                    scope = _enclosing_namespaces(node)
-                    if scope and _directly_in_namespace(node):
-                        self.namespace_usings.setdefault(scope, set()).add(directive)
-                    else:
-                        self.using_namespaces.add(directive)
-                elif parts:
-                    self.using_decls.add(parts)
-                    self.using_sites.append((parts, node))
-            elif kind == "namespace_alias_definition":
-                alias, *rest = node.named_children
-                if rest:
-                    self.namespace_aliases[_text(alias)] = self._qualified_parts(rest[-1])
-            elif kind in ("preproc_def", "preproc_function_def"):
-                name = _text(node.child_by_field_name("name"))
-                self.macros[name] = node
-                self._define(name, node)
-            elif kind == "function_definition":
-                self._define_declarator(node.child_by_field_name("declarator"), node)
-            elif kind in ("declaration", "field_declaration", "type_definition"):
-                for declarator in node.children_by_field_name("declarator"):
-                    self._define_declarator(declarator, node)
-            elif kind in (
-                "parameter_declaration",
-                "optional_parameter_declaration",
-                "for_range_loop",
-            ):
-                self._define_declarator(node.child_by_field_name("declarator"), None)
-            elif kind in (
-                "class_specifier",
-                "struct_specifier",
-                "union_specifier",
-                "enum_specifier",
-                "namespace_definition",
-                "alias_declaration",
-                "type_parameter_declaration",
-                "enumerator",
-            ):
-                name_node = node.child_by_field_name("name")
-                if name_node is None and kind == "type_parameter_declaration":
-                    name_node = next((c for c in node.named_children), None)
-                if name_node is not None and (
-                    kind not in ("class_specifier", "struct_specifier", "union_specifier")
-                    or node.child_by_field_name("body") is not None
-                ):
-                    self._define(_text(name_node).split("::")[-1], node)
-            elif kind == "goto_statement" and "goto" in self.ban.keywords:
-                self.goto_labels.add(_text(node.child_by_field_name("label")))
-
-    def _define_declarator(self, declarator: Node | None, owner: Node | None) -> None:
-        while declarator is not None and declarator.type in _DECLARATOR_WRAPPERS:
-            declarator = declarator.child_by_field_name("declarator")
-        if declarator is None:
-            return
-        name = _text(declarator).split("::")[-1].strip()
-        if declarator.type == "qualified_identifier" or owner is None:
-            self.defined_anywhere.add(name)
-        else:
-            self._define(name, owner)
-
-    def _define(self, name: str, owner: Node) -> None:
-        scope: list[str] = []
-        parent = owner.parent
-        while parent is not None:
-            if parent.type == "namespace_definition":
-                scope.append(_text(parent.child_by_field_name("name")))
-            elif parent.type == "field_declaration_list":
-                self.defined_in_class.add(name)
-                return
-            elif parent.type not in _TRANSPARENT:
-                self.defined_anywhere.add(name)
-                return
-            parent = parent.parent
-        if not scope:
-            self.defined_anywhere.add(name)
-        else:
-            self.defined_in_namespace.setdefault(name, set()).add(tuple(reversed(scope)))
-
-    def _is_user_defined(self, name: str, use: Node) -> bool:
-        if name in self.defined_anywhere:
+    def named_at(self, words: list[str], index: int, *, opened: bool) -> bool:
+        """Whether the token list ``words`` names a banned item at ``index``."""
+        word = words[index]
+        if word in self.keywords:
             return True
-        if name in self.defined_in_class and (
-            use.type == "field_identifier" or _inside_member_code(use)
-        ):
-            return True
-        scopes = self.defined_in_namespace.get(name)
-        if not scopes:
+        if word not in self.bare and all(path[-1] != word for path in self.qualified):
             return False
-        here = _enclosing_namespaces(use)
+        scope: tuple[str, ...] = ()
+        at = index
+        while at >= 2 and words[at - 1] == "::" and is_name(words[at - 2]):
+            scope = (words[at - 2], *scope)
+            at -= 2
+        if word in self.bare and scope in ((), ("std",)):
+            return True
         return any(
-            here[: len(scope)] == scope or "::".join(scope) in self.using_namespaces
-            for scope in scopes
+            path[-1] == word and path[len(path) - 1 - len(scope) : -1] == scope
+            for path in self.qualified
+            if len(scope) < len(path) and (opened or len(scope) == len(path) - 1)
         )
 
-    def _taint_aliases_and_macros(self) -> None:
-        for node in _walk(self.root):
-            if node.type in ("type_definition", "alias_declaration"):
-                body = node.child_by_field_name("type")
-                if body is not None and any(
-                    self._is_violation(n, in_macro=False) for n in _walk(body)
-                ):
-                    if node.type == "alias_declaration":
-                        self.tainted.add(_text(node.child_by_field_name("name")))
-                    else:
-                        for declarator in node.children_by_field_name("declarator"):
-                            self.tainted.add(_text(declarator))
-        bodies: dict[str, Node] = {}
-        for name, macro in self.macros.items():
-            value = macro.child_by_field_name("value")
-            if value is not None:
-                bodies[name] = _PARSER.parse(value.text or b"").root_node
-        changed = True
-        while changed:
-            changed = False
-            for name, body in bodies.items():
-                if name not in self.tainted and any(
-                    self._is_violation(n, in_macro=True) for n in _walk(body)
-                ):
-                    self.tainted.add(name)
-                    changed = True
 
-    # --- matching one node ----------------------------------------------------------------
-
-    def _is_violation(self, node: Node, *, in_macro: bool) -> bool:
-        kind = node.type
-        for keyword in self.ban.keywords:
-            nodes = _KEYWORD_NODES[keyword]
-            # A macro body is a token list, not a statement: match the keyword token.
-            if kind in nodes or (in_macro and kind == keyword and not node.is_named):
-                self.found.add(keyword)
-                return True
-        if kind == "operator_name" and "new" in self.ban.keywords:
-            if _OPERATOR_NEW.fullmatch(_text(node)) and not _declares_function(node):
-                self.found.add("new")
-                return True
-            return False
-        # `operator new(4)` after a cast is read as a qualified name `operator`/`new`.
-        if (
-            kind == "qualified_identifier"
-            and "new" in self.ban.keywords
-            and _OPERATOR_NEW.fullmatch(_text(node))
-        ):
-            self.found.add("new")
-            return True
-        if kind == "qualified_identifier":
-            if node.parent is not None and node.parent.type == "qualified_identifier":
-                return False
-            if _is_declared_name(node) or _inside(node, "using_declaration"):
-                return False
-            return self._match_qualified(self._qualified_parts(node))
-        if kind in _NAME_LEAVES:
-            if node.parent is not None and node.parent.type in (
-                "qualified_identifier",
-                "using_declaration",
-                "namespace_alias_definition",
-            ):
-                return False
-            return self._match_unqualified(node, in_macro=in_macro)
-        return False
-
-    def _forwarded(self, parts: tuple[str, ...]) -> list[tuple[str, ...]]:
-        """Names that ``parts`` also denotes through ``namespace x { using namespace y; }``.
-
-        ``x::sort`` is ``y::sort`` unless x declares its own ``sort``. Directives chain
-        (x uses y, y uses std); a visited set keeps cycles finite.
-        """
-        found: list[tuple[str, ...]] = []
-        seen = {parts}
-        queue = [parts]
-        while queue:
-            current = queue.pop()
-            for cut in range(len(current) - 1, 0, -1):
-                scope, rest = current[:cut], current[cut:]
-                directives = self.namespace_usings.get(scope)
-                if not directives:
-                    continue
-                if len(rest) == 1 and scope in self.defined_in_namespace.get(rest[0], ()):
-                    continue  # x::name is x's own declaration
-                for directive in directives:
-                    variant = tuple(directive.split("::")) + rest
-                    if variant not in seen:
-                        seen.add(variant)
-                        found.append(variant)
-                        queue.append(variant)
-        return found
-
-    def _match_qualified(self, parts: tuple[str, ...]) -> bool:
-        return any(self._match_qualified_exact(p) for p in (parts, *self._forwarded(parts)))
-
-    def _visible_namespaces(self, use: Node) -> set[str]:
-        """Namespaces whose names ``use`` can write without a prefix."""
-        visible = set(self.using_namespaces)
-        here = _enclosing_namespaces(use)
-        for cut in range(1, len(here) + 1):
-            visible |= self.namespace_usings.get(here[:cut], set())
-        return visible
-
-    def _match_qualified_exact(self, parts: tuple[str, ...]) -> bool:
-        if not parts:
-            return False
-        if parts[0] in self.tainted:
-            self.found.add(parts[0])
-            return True
-        for banned in self.ban.qualified:
-            if parts[: len(banned)] == banned:
-                self.found.add("::".join(banned))
-                return True
-            for cut in range(1, len(banned) - 1):
-                prefix, rest = banned[:cut], banned[cut:]
-                if parts[: len(rest)] == rest and "::".join(prefix) in self.using_namespaces:
-                    self.found.add("::".join(banned))
-                    return True
-        if parts[-1] in self.ban.bare and parts[:-1] in ((), ("std",)):
-            self.found.add(parts[-1])
-            return True
-        return False
-
-    def _has_visible_user_import(self, name: str, use: Node) -> bool:
-        # A using-declaration may import a student's overload with the same final name as a
-        # banned library function. The syntax tree cannot resolve overloads; do not deduct.
-        namespaces = self.defined_in_namespace.get(name, set())
-        for parts, site in self.using_sites:
-            if parts[-1] != name or parts[:-1] not in namespaces:
-                continue
-            scope = site.parent
-            if (
-                scope is not None
-                and site.end_byte <= use.start_byte
-                and scope.start_byte <= use.start_byte < scope.end_byte
-            ):
-                return True
-        return False
-
-    def _match_unqualified(self, node: Node, *, in_macro: bool) -> bool:
-        name = _text(node)
-        if name in self.tainted:
-            self.found.add(name)
-            return True
-        member = node.type == "field_identifier"
-        if member and node.parent is not None and node.parent.type != "field_expression":
-            return False  # a declared field, not an access
-        if self._is_user_defined(name, node):
-            return False
-        if name in self.ban.bare:
-            self.found.add(name)
-            return True
-        if member:
-            return False
-        for banned in self.ban.qualified:
-            if banned[-1] != name:
-                continue
-            visible = (
-                "::".join(banned[:-1]) in self._visible_namespaces(node)
-                or banned in self.using_decls
-                or (not in_macro and len(banned) == 2 and banned[0] == "std" and _is_call(node))
-            )
-            if visible:
-                if not in_macro and self._has_visible_user_import(name, node):
-                    self.ambiguous_import = True
-                    return False
-                self.found.add("::".join(banned))
-                return True
-        return False
-
-    def _qualified_parts(self, node: Node | None) -> tuple[str, ...]:
-        parts: list[str] = []
-        current = node
-        while current is not None:
-            if current.type == "qualified_identifier":
-                scope = current.child_by_field_name("scope")
-                if scope is not None:
-                    parts.append(_simple_name(scope))
-                current = current.child_by_field_name("name")
-            else:
-                parts.append(_simple_name(current))
-                current = None
-        cleaned = tuple(seg.strip() for p in parts for seg in p.split("::") if seg.strip())
-        if cleaned and cleaned[0] in self.namespace_aliases:
-            cleaned = self.namespace_aliases[cleaned[0]] + cleaned[1:]
-        return cleaned
-
-
-def _errors_come_from_macros(root: Node, macros: dict[str, Node]) -> bool:
-    """True when every parse error sits on a use of the student's own macro.
-
-    ``LOOP(i, n) { ... }`` is valid after preprocessing but parses as a call with a missing
-    ``;``. Such an error does not make the rest of the tree unreliable.
-    """
-    if not macros:
-        return False
-    for node in _walk(root):
-        if not (node.is_missing or node.type == "ERROR"):
-            continue
-        nearby = [node]
-        if node.prev_sibling is not None:
-            nearby.append(node.prev_sibling)
-        if not any(
-            n.type == "identifier" and _text(n) in macros for near in nearby for n in _walk(near)
-        ):
-            return False
-    return True
-
-
-def _declares_function(name: Node) -> bool:
+def _declares_function(name: Node, table: Table) -> bool:
     """True when ``name`` is the name of a function being declared or defined, not used."""
-    node = name.parent
-    while node is not None and node.type in ("function_declarator", *_DECLARATOR_WRAPPERS):
-        node = node.parent
+    node = table.parent(name)
+    while node is not None and node.type.endswith("_declarator"):
+        node = table.parent(node)
     return node is not None and node.type in (
         "function_definition",
         "declaration",
         "field_declaration",
     )
-
-
-def _walk(root: Node) -> Iterator[Node]:
-    stack = [root]
-    while stack:
-        node = stack.pop()
-        yield node
-        condition = node.child_by_field_name("condition")
-        if node.type == "preproc_if" and _text(condition).strip() in ("0", "false"):
-            # `#if 0` code is never compiled; only the #else/#elif branch is real.
-            alternative = node.child_by_field_name("alternative")
-            if alternative is not None:
-                stack.append(alternative)
-            continue
-        stack.extend(reversed(node.children))
-
-
-def _text(node: Node | None) -> str:
-    if node is None or node.text is None:
-        return ""
-    return node.text.decode("utf-8", errors="replace")
-
-
-def _simple_name(node: Node) -> str:
-    if node.type in ("template_type", "template_function", "template_method"):
-        return _text(node.child_by_field_name("name"))
-    return _text(node)
-
-
-def _directly_in_namespace(node: Node) -> bool:
-    """True for a declaration written straight in a namespace body (not in a function)."""
-    parent = node.parent
-    return (
-        parent is not None
-        and parent.type == "declaration_list"
-        and parent.parent is not None
-        and parent.parent.type == "namespace_definition"
-    )
-
-
-def _inside(node: Node, kind: str) -> bool:
-    parent = node.parent
-    while parent is not None:
-        if parent.type == kind:
-            return True
-        parent = parent.parent
-    return False
-
-
-def _is_declared_name(node: Node) -> bool:
-    """True for ``my::sort`` in ``void my::sort(...) {...}``: a definition, not a use."""
-    parent = node.parent
-    return (
-        parent is not None
-        and parent.type == "function_declarator"
-        and parent.child_by_field_name("declarator") == node
-    )
-
-
-def _is_call(node: Node) -> bool:
-    target = node
-    if target.parent is not None and target.parent.type == "template_function":
-        target = target.parent
-    parent = target.parent
-    return (
-        parent is not None
-        and parent.type == "call_expression"
-        and parent.child_by_field_name("function") == target
-    )
-
-
-def _inside_member_code(node: Node) -> bool:
-    """True inside a class body or an out-of-line member function ``T C::f() {...}``."""
-    parent = node.parent
-    while parent is not None:
-        if parent.type == "field_declaration_list":
-            return True
-        if parent.type == "function_definition":
-            declarator = parent.child_by_field_name("declarator")
-            while declarator is not None and declarator.type in _DECLARATOR_WRAPPERS:
-                declarator = declarator.child_by_field_name("declarator")
-            if declarator is not None and declarator.type == "qualified_identifier":
-                return True
-        parent = parent.parent
-    return False
-
-
-def _enclosing_namespaces(node: Node) -> tuple[str, ...]:
-    scope: list[str] = []
-    parent = node.parent
-    while parent is not None:
-        if parent.type == "namespace_definition":
-            scope.append(_text(parent.child_by_field_name("name")))
-        parent = parent.parent
-    return tuple(reversed(scope))

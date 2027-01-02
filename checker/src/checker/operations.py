@@ -34,10 +34,11 @@ with judge as (
   from checker_model_attempts a join submissions s on s.id = a.submission_id
   group by s.lab_id
 ), lab_budgets as (
-  select spend / greatest(%(floor)s, 2 * %(estimate)s *
+  -- The cap of cost_cap.lab_cost_cap_usd. A lab capped at 0 has no ratio and is left out.
+  select spend / nullif(coalesce(l.cost_cap_usd, greatest(%(floor)s, 2 * %(estimate)s *
     (select count(*) from class_members m join users u on u.id = m.user_id
       where m.class_id = l.class_id and u.role = 'STUDENT') *
-    (select count(*) from lab_constraints c where c.lab_id = l.id)) as ratio
+    (select count(*) from lab_constraints c where c.lab_id = l.id))), 0) as ratio
   from lab_spend join labs l on l.id = lab_spend.lab_id
 )
 select

@@ -49,12 +49,14 @@ class LabRequestParser {
           "dueAt",
           "cpuTimeMs",
           "memoryMb",
+          "costCapUsd",
           "tests",
           "constraints");
   private static final Set<String> TEST_FIELDS = Set.of("input", "expectedOutput");
   private static final Set<String> CONSTRAINT_FIELDS = Set.of("code", "text", "deduction");
   private static final Pattern CODE = Pattern.compile("C[1-9][0-9]?");
   private static final BigDecimal MAX_DEDUCTION = BigDecimal.TEN;
+  private static final BigDecimal MAX_COST_CAP_USD = BigDecimal.TEN;
 
   /** One test case, in order. */
   record TestCase(String input, String expectedOutput) {}
@@ -62,7 +64,7 @@ class LabRequestParser {
   /** One constraint, in order. */
   record Constraint(String code, String text, BigDecimal deduction) {}
 
-  /** A validated lab. */
+  /** A validated lab; {@code costCapUsd} is null when the TA leaves the cap to the formula. */
   record NewLab(
       String title,
       String statementMd,
@@ -70,6 +72,7 @@ class LabRequestParser {
       Instant dueAt,
       int cpuTimeMs,
       int memoryMb,
+      BigDecimal costCapUsd,
       List<TestCase> tests,
       List<Constraint> constraints) {}
 
@@ -110,8 +113,9 @@ class LabRequestParser {
     }
     int cpu = integer(root, "cpuTimeMs", DEFAULT_CPU_MS, 1000, 5000);
     int memory = integer(root, "memoryMb", DEFAULT_MEMORY_MB, 64, 512);
+    BigDecimal costCap = costCap(root);
     return new NewLab(
-        title, statement, opensAt, dueAt, cpu, memory, tests(root), constraints(root));
+        title, statement, opensAt, dueAt, cpu, memory, costCap, tests(root), constraints(root));
   }
 
   private JsonNode readObject(HttpServletRequest request) throws IOException {
@@ -194,6 +198,27 @@ class LabRequestParser {
     BigDecimal value = new BigDecimal(node.asString()).stripTrailingZeros();
     if (value.signum() <= 0 || value.compareTo(MAX_DEDUCTION) > 0 || value.scale() > 2) {
       throw invalid(path, "Must be in (0, 10] with at most two decimals.");
+    }
+    return value;
+  }
+
+  private static BigDecimal costCap(JsonNode root) {
+    JsonNode node = root.get("costCapUsd");
+    if (node == null) {
+      return null;
+    }
+    String rule = "Must be a number from 0 to 10 with at most four decimals.";
+    if (!node.isNumber()) {
+      throw invalid("costCapUsd", rule);
+    }
+    BigDecimal value;
+    try {
+      value = new BigDecimal(node.asString()).stripTrailingZeros();
+    } catch (NumberFormatException e) { // 1e400 is a JSON number but reads as Infinity
+      throw invalid("costCapUsd", rule);
+    }
+    if (value.signum() < 0 || value.compareTo(MAX_COST_CAP_USD) > 0 || value.scale() > 4) {
+      throw invalid("costCapUsd", rule);
     }
     return value;
   }

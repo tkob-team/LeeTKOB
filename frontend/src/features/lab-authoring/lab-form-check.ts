@@ -10,15 +10,24 @@ export interface LabFormValues {
   dueAt: string;
   cpuTimeMs: string;
   memoryMb: string;
+  /** Model cost cap in USD; blank or absent leaves it to the server's formula. */
+  costCapUsd?: string;
   tests: { input: string; expectedOutput: string }[];
 }
 
 export const TITLE_MAX = 200;
+const COST_CAP_MAX = 10;
 
 function isIntegerIn(value: string, min: number, max: number): boolean {
   if (!/^\d+$/.test(value.trim())) return false;
   const n = Number(value);
   return n >= min && n <= max;
+}
+
+/** Blank, or a number from 0 to 10 with at most four decimals. */
+function isCostCap(value: string): boolean {
+  const text = value.trim();
+  return text === '' || (/^\d+(\.\d{1,4})?$/.test(text) && Number(text) <= COST_CAP_MAX);
 }
 
 /**
@@ -34,6 +43,7 @@ export function labFormErrors(values: LabFormValues): Record<string, string> {
   Object.assign(errors, dateErrors(values.opensAt, values.dueAt));
   if (!isIntegerIn(values.cpuTimeMs, 1000, 5000)) errors.cpuTimeMs = fieldErrorMessage('cpuTimeMs');
   if (!isIntegerIn(values.memoryMb, 64, 512)) errors.memoryMb = fieldErrorMessage('memoryMb');
+  if (!isCostCap(values.costCapUsd ?? '')) errors.costCapUsd = fieldErrorMessage('costCapUsd');
   values.tests.forEach((test, index) => {
     if (test.expectedOutput.length === 0) {
       errors[`tests[${String(index)}].expectedOutput`] = 'Nhập đầu ra mong đợi.';

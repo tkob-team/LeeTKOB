@@ -19,7 +19,7 @@ from pathlib import Path
 from checker.cost_cap import DEFAULT_CLI_CAP_USD, MemoryGate
 from checker.hard_rules import RuleResult, check
 from checker.semantic import CostGate, Judgement, SemanticCase, SemanticJudge, UnsureJudge
-from checker.trace import trace_phase
+from checker.trace import log_event, trace_phase
 
 
 @dataclass(frozen=True)
@@ -115,8 +115,13 @@ def decide(
     deadline_s: float = 0,
     gate: CostGate | None = None,
 ) -> Judgement:
-    with trace_phase("checker.hard_rule"):
-        result = check(pair.source, pair.constraint.text)
+    try:
+        with trace_phase("checker.hard_rule"):
+            result = check(pair.source, pair.constraint.text)
+    except Exception as error:  # one source must never stop the worker or cost points
+        log_event("hard_rule_failed", level="WARN", error_type=type(error).__name__)
+        reason = f"hard rule failed: {type(error).__name__}"
+        return Judgement(RuleResult("unsure", (), reason), {"called": False, "decided_by": "error"})
     if result is not None:
         return Judgement(result, {"called": False, "decided_by": "hard_rule"})
     if ends_at is not None and time.monotonic() >= ends_at:

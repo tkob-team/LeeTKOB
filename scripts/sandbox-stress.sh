@@ -6,6 +6,7 @@
 #
 #   scripts/sandbox-stress.sh memory 30            # 30 runs of the memory-cap program, idle
 #   scripts/sandbox-stress.sh memory 60 6          # the same with 6 busy containers (--cpus=1)
+#   scripts/sandbox-stress.sh memory-inspect 60 12 # re-read State.OOMKilled 4 times on exit 137
 #   scripts/sandbox-stress.sh busy 8 12            # CPU-budget program under 12 busy containers
 #   scripts/sandbox-stress.sh probe 1              # prints oom_score_adj of the program and PID 1
 #   IMAGE=leetkob-sandbox:pa3 COMPILE_MB=512 scripts/sandbox-stress.sh memory 30
@@ -14,8 +15,8 @@
 # busySubmissionHitsCpuBudget...) plus a probe. Nothing is written outside a temporary folder.
 set -u
 
-program=${1:?usage: sandbox-stress.sh memory|busy|probe N [BUSY_CONTAINERS]}
-runs=${2:?usage: sandbox-stress.sh memory|busy|probe N [BUSY_CONTAINERS]}
+program=${1:?usage: sandbox-stress.sh memory|memory-inspect|busy|probe N [BUSY_CONTAINERS]}
+runs=${2:?usage: sandbox-stress.sh memory|memory-inspect|busy|probe N [BUSY_CONTAINERS]}
 load=${3:-0}
 IMAGE=${IMAGE:-leetkob-sandbox:pa3}
 COMPILE_MB=${COMPILE_MB:-512}
@@ -28,7 +29,7 @@ cleanup() {
 trap cleanup EXIT
 
 case $program in
-memory)
+memory|memory-inspect)
   cat >"$work/p.cpp" <<'CPP'
 #include <fstream>
 #include <iostream>
@@ -111,10 +112,28 @@ done
 [ "$load" -gt 0 ] && sleep 3
 
 declare -A histogram
-for _ in $(seq 1 "$runs"); do
-  # shellcheck disable=SC2046
-  docker run $(flags 64) "$IMAGE" run 1000 "$size" <"$work/p.bin" >"$work/out" 2>/dev/null
-  code=$?
+state_fmt='{{.State.Status}}\t{{.State.ExitCode}}\t{{.State.OOMKilled}}\t{{.State.StartedAt}}\t{{.State.FinishedAt}}\t{{.State.Error}}'
+for run_idx in $(seq 1 "$runs"); do
+  if [ "$program" = memory-inspect ]; then
+    cname="lk-stress-mem-$run_idx-$$"
+    run_flags=$(flags 64 | sed "s/--rm /--name=$cname /")
+    # shellcheck disable=SC2086
+    docker run $run_flags "$IMAGE" run 1000 "$size" <"$work/p.bin" >"$work/out" 2>/dev/null
+    code=$?
+    if [ "$code" -eq 137 ]; then
+      echo "run=$run_idx exit=137 container=$cname"
+      for delay in 0 0.05 0.1 0.15; do
+        [ "$delay" != 0 ] && sleep "$delay"
+        state=$(docker inspect --type=container --format "$state_fmt" "$cname" 2>&1)
+        echo "  delay=${delay}s state=$state"
+      done
+    fi
+    docker rm -f "$cname" >/dev/null 2>&1
+  else
+    # shellcheck disable=SC2046
+    docker run $(flags 64) "$IMAGE" run 1000 "$size" <"$work/p.bin" >"$work/out" 2>/dev/null
+    code=$?
+  fi
   histogram[$code]=$(( ${histogram[$code]:-0} + 1 ))
 done
 [ "$program" = probe ] && cat "$work/out"
