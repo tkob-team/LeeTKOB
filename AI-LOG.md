@@ -1825,4 +1825,4 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Changed:** the running version, migrations V11 and V12; `docs/pa6/t183-deployment.md`.
 - **Rejected:** waiting for the open pull requests of T148, T147 and T104, because T110 and T115 need the new version now; skipping the host key check, which failed for the host name after the move of the VM: the saved key of the address matched.
 - **Validation:** times and results are in the document. The main flow through the UI was not walked here.
-- **By hand:** (Hoang writes this line before the merge.)
+- **By hand:** Hoang allowed the database backup and then the deployment of `12a4507`, the newest commit on `main`, to the VM, because T110 needs this version for the TA and student flow and T115 needs it for the demo rehearsal. He also signed in to the deployment and compared the commit in the page footer with `12a4507`.
