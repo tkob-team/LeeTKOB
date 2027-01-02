@@ -1789,3 +1789,14 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** the verification can describe a split, a recursion and a merge and still call it quick sort. The correct solutions of the new set never reached the verification, so that set does not reproduce the problem.
 - **Validation:** 10 new solutions, labels fixed by sha256 before the first call; every run is in the report; 449 calls, about 0.21 USD at paid-tier prices. The daily quota ran out in the last run, after the second version had already failed. The four `make` commands passed before the push.
 - **By hand:** Hiep asked why a correct merge sort still lost points, chose to try a fix before the demo, approved the criteria and the stop rule before the change, and accepted the revert when they were not met.
+
+## 2027-01-02 - T188 the lab form says who decides a constraint (B, Hoang)
+
+- **Tool:** Claude Code (implementation from the acceptance list Hiep wrote in the tracker).
+- **Task:** while a TA types a constraint, show whether the hard rules or the model decides it and why; add a guide and an example button.
+- **Kept:** the checker, the API, the database and every existing test.
+- **Changed:** `constraint-decider.ts` repeats `banned_names` in TypeScript, and both run `checker/tests/banned_names_examples.json` (declared as a frontend input in `.github/ci-services.json`). "When reviewing the lab" had no page for a TA, so `/ta/labs/{labId}` shows the lab read-only, linked from the constraint count of the lab table.
+- **Rejected:** an endpoint that asks the checker, because the task allows no API change; putting the example into an empty constraint the TA is writing, which could overwrite text.
+- **Found:** Python and JavaScript disagree on U+FEFF as white space; one shared example covers it.
+- **Validation:** 23 shared examples on both sides, 17 more frontend tests; `make` checks passed, except 7 existing checker tests that need Linux process limits and fail on macOS.
+- **By hand:** (Hoang writes this line before the merge.)
