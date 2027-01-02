@@ -1778,3 +1778,12 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** `quick_sort_name` C2, a merge sort named `quickSort`, was a wrongful deduction in all three runs, and the verification confirmed it each time; in run 2 its reason said that the code does not break the constraint while its field said `confirmed: true`. `free_in_helper` C3 was `unsure` once. 51 calls, about 0.024 USD at paid-tier prices.
 - **Validation:** the 12 solutions pass every test, also with sanitizers; the labels were fixed before the first call and their sha256 was the same after the last one. The four `make` commands passed before the push.
 - **By hand:** Hiep set the limit of 150 calls, decided before the first call that `high_bit_first`, `ternary_split` and `bit_jump` keep the label `pass` but are counted apart, and approved running on the renamed copy. He read the results and opened T195 to fix the verification step, with a rule to revert if recall drops.
+
+## 2027-01-02 - T152 normalized model verdict reuse (B, Hoa)
+
+- **Tool:** Codex.
+- **Kept:** The original hashes, exact-match fallback, same-lab and same-constraint checks, and the cost gate on a cache miss.
+- **Changed:** Added the nullable V12 normalized code hash and its lookup index. Reuse checks source equivalence without moving evidence lines, and displays the later submission's line text. Updated the one test whose documented behavior changed.
+- **Rejected:** Backfilling existing findings, discarding literal or directive spacing, and reusing evidence with an invalid line number.
+- **Validation:** 505 checker tests and Ruff/mypy on Linux, 8 backend/Flyway tests, and 3 previous-checker tests on the V12 schema passed. See [T152 verification](docs/pa6/t152-normalized-verdict-reuse.md#verification).
+- **By hand:** Hoa authorized V12 and approved changing the existing comment-only cache-miss test to a reuse test.
