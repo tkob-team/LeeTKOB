@@ -15,6 +15,7 @@
     "frontend": {
       "inputs": [
         "frontend/",
+        "checker/tests/banned_names_examples.json",
         "eval/dev/",
         "docs/design-system/",
         "deploy/security-headers.conf",
