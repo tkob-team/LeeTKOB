@@ -34,4 +34,11 @@ No error in the logs of the API and the worker.
 | The worker checks again | 2 items to review again: the old decisions are gone |
 | TA reviews them and publishes | Published; `sv1` sees 8/10 and the date of the edit |
 
+## Again on the merged version
+
+2027-01-02, 17:38–17:39 +07, on `2022694`: this branch after the merge of `main` with T148, T165, T177,
+T188 and T196. Both scripts above ran again on a new database (migrations V13 and V15, no V14), and
+every step gave the result in the tables. One difference: the TA had one item to review again, not
+two, because the random sample fell on C2, which the edit does not touch. No error in the logs.
+
 **Not covered:** a constraint that the model decides, and the deployment.
