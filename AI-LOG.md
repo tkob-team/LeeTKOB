@@ -1918,6 +1918,7 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Rejected:** checking the temporary password only in the browser, because the API would stay open; a claim in the token, because a reset could not end a session; 401 for a wrong current password, because the browser signs out on every 401; a reset button in each table row, because an existing test and the design system keep that column narrow.
 - **Found:** the first version accepted a line break in a password, which no password field can type again; a contract test caught it.
 - **Validation:** backend and frontend checks passed; the access matrix of T132 has rows for both endpoints.
+- **By hand:** Hoang chose to open `/student/labs` directly in a private window, to check whether a temporary password can be used outside the page that changes it. The assistant checked this on localhost: `sv2` was sent to `/account/password`, and reached the list of labs after changing the password.
 
 ## 2027-01-02 - T104 a TA edits the constraints of a lab (C, Hoang)
 
@@ -1929,4 +1930,3 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** a finding of a deleted constraint would have blocked Publish for ever, since the count of pending reviews does not look at the constraints; the comparison in the worker prevents it.
 - **Validation:** contract tests for each rule and for sampling, Publish and the score after an edit; worker tests that edit, delete and lower between grading and storing.
 - **By hand:** Hoang asked to lower only the deduction of C1 from 3 to 2, with the same text, to check whether a change of the deduction makes the TA review again. The assistant reviewed the whole queue and then edited C1 on localhost: "Công bố điểm" was locked again, with exactly one item to review, C1, both when the queue was opened first and after a reload.
-- **By hand:** Hoang chose to open `/student/labs` directly in a private window, to check whether a temporary password can be used outside the page that changes it. The assistant checked this on localhost: `sv2` was sent to `/account/password`, and reached the list of labs after changing the password.
