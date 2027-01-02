@@ -1576,6 +1576,15 @@
 - **Not covered:** nothing was run against the deployment.
 - **By hand:** Hiep agreed the task split with Hoang, replaced the old public passwords, and tested both roles on `dc6290e` (17:05–17:08).
 
+## 2027-01-02 - T110 prepare PA6 deployed flow evidence (B, Hoa)
+
+- **Tool:** Codex.
+- **Kept:** T164's fresh lab and deployed UI workflow, using synthetic class accounts.
+- **Changed:** Added a PA#6 execution procedure with version gating, seven cases, actual evidence fields and expected grade transitions.
+- **Rejected:** Treating the PA#5 deployment or a successful fixture compile as a PA#6 end-to-end pass.
+- **Validation:** The deployed SHA was still `67103f2`. The two sort-merge fixtures compiled locally and matched all seven expected outputs each after whitespace normalization.
+- **By hand:** Hoa chose to put the deployed E2E procedure in its own PR and required evidence that the team could review before recording the PA6 run.
+
 ## 2026-12-22 - T164: PA#5 walkthrough result (A, Hiep)
 
 - **Tool:** Claude Code; claude.ai as the planning session (the Result section, the screenshot times, the PA5.md changes and the new AGENTS.md rule).
