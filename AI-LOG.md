@@ -1827,6 +1827,7 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** the first CI run stopped this pull request itself: the test file of the guard names `@Disabled` and `it.skip` as data. It is now guarded against edits only.
 - **Validation:** 26 tests in temporary repositories, 20 of them red against an empty script. Replayed on the 79 pull requests merged since 2026-12-01: 16 would have needed an approval, 63 pass.
 - **By hand:** (Hoang writes this line before the merge.)
+
 ## 2027-01-02 - T132 access matrix of every endpoint (C, Hoang)
 
 - **Tool:** Claude Code (reading the contracts and controllers, the test, the report).
