@@ -27,6 +27,7 @@ from checker.cli import Constraint, Pair, decide, semantic_judge
 from checker.cost_cap import DbGate, daily_cap_from_env, lab_cost_cap_usd
 from checker.hard_rules import Evidence, RuleResult
 from checker.otlp import step
+from checker.redact import normalize_for_reuse
 from checker.semantic import Judgement, SemanticCase, SemanticJudge
 from checker.trace import log_event, trace_constraint, trace_submission
 
@@ -80,7 +81,8 @@ from findings f
 join submissions s on s.id = f.submission_id
 where s.lab_id = %(lab)s
   and f.constraint_code = %(code)s
-  and f.code_sha256 = %(code_hash)s
+  and (f.code_sha256 = %(code_hash)s
+       or f.normalized_code_sha256 = %(normalized_code_hash)s)
   and f.constraint_text_sha256 = %(text_hash)s
   and f.source = 'model'
   and f.submission_id <> %(submission)s
@@ -90,7 +92,7 @@ limit 1
 
 
 class _ReuseJudge:
-    """Copies the model verdict of an earlier submission with the same code and constraint.
+    """Copies a model verdict for equivalent code under the same lab and constraint.
 
     Only findings that the model itself answered qualify (source ``model``): a timeout, a
     failed call or the cost cap never does. The copy is made before the cost gate is asked.
@@ -104,6 +106,7 @@ class _ReuseJudge:
         constraint_code: str,
         code_hash: str,
         text_hash: str,
+        normalized_code_hash: str | None,
     ) -> None:
         self._conninfo = dict(conninfo)
         self._inner = inner
@@ -112,6 +115,7 @@ class _ReuseJudge:
             "lab": claim.lab_id,
             "code": constraint_code,
             "code_hash": code_hash,
+            "normalized_code_hash": normalized_code_hash,
             "text_hash": text_hash,
             "submission": claim.submission_id,
         }
@@ -122,10 +126,17 @@ class _ReuseJudge:
         if row is None:
             return self._inner.judge(case)
         source, verdict, evidence, reason, cause = row
-        shown = f"reused the model verdict of submission {source} (same lab, constraint and code)"
+        lines = case.source.split("\n")
+        evidence_lines = [int(entry["line"]) for entry in evidence]
+        if any(not 1 <= line <= len(lines) for line in evidence_lines):
+            return self._inner.judge(case)
+        shown = (
+            f"reused the model verdict of submission {source} "
+            "(same lab, constraint and equivalent source)"
+        )
         result = RuleResult(
             verdict,
-            tuple(Evidence(int(e["line"]), str(e["text"])) for e in evidence),
+            tuple(Evidence(line, lines[line - 1].rstrip("\r")) for line in evidence_lines),
             f"{shown}: {reason}" if reason else shown,
             cause,
         )
@@ -144,6 +155,7 @@ class Finding:
     judgement: Judgement
     code_sha256: str = ""
     constraint_text_sha256: str = ""
+    normalized_code_sha256: str | None = None
 
     @property
     def source(self) -> Source:
@@ -225,15 +237,31 @@ class CheckWorker:
         gate = DbGate(self._conninfo, claim.lab_id, cap, self._daily_cap_usd)
         found: list[Finding] = []
         code_hash = sha256_hex(claim.code)
+        normalized_source = normalize_for_reuse(claim.code)
+        normalized_code_hash = (
+            hashlib.sha256(normalized_source).hexdigest() if normalized_source is not None else None
+        )
         for code, text in constraints:
             # The pair label stays local; SemanticCase never carries the submission id.
             pair = Pair("submission", Constraint(str(code), str(text)), statement, claim.code)
             with trace_constraint(str(claim.submission_id), str(code)):
                 text_hash = sha256_hex(str(text))
                 judge = _ReuseJudge(
-                    self._conninfo, self._judge, claim, str(code), code_hash, text_hash
+                    self._conninfo,
+                    self._judge,
+                    claim,
+                    str(code),
+                    code_hash,
+                    text_hash,
+                    normalized_code_hash,
                 )
-                finding = Finding(str(code), decide(pair, judge, gate=gate), code_hash, text_hash)
+                finding = Finding(
+                    str(code),
+                    decide(pair, judge, gate=gate),
+                    code_sha256=code_hash,
+                    constraint_text_sha256=text_hash,
+                    normalized_code_sha256=normalized_code_hash,
+                )
                 log_event(
                     "constraint_decided",
                     source=finding.source,
@@ -258,8 +286,9 @@ class CheckWorker:
                     """
                     insert into findings (submission_id, constraint_code, verdict, source,
                                           evidence, reason, unsure_cause, model_call_id,
-                                          code_sha256, constraint_text_sha256)
-                    values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                                          code_sha256, constraint_text_sha256,
+                                          normalized_code_sha256)
+                    values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     on conflict (submission_id, constraint_code) do nothing
                     """,
                     (
@@ -273,6 +302,7 @@ class CheckWorker:
                         call_id,
                         finding.code_sha256,
                         finding.constraint_text_sha256,
+                        finding.normalized_code_sha256,
                     ),
                 )
             conn.execute(
