@@ -1939,4 +1939,4 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Changed:** `docs/pa6/t183-deployment.md`.
 - **Rejected:** counting an earlier run as enough, because the judge and the sandbox had not run in it.
 - **Validation:** sign-in, a new lab, one `AC` and one `WA` submission and the review queue with the three processes of `12a4507`; no error in their logs.
-- **By hand:** (Hoang writes this line before the merge.)
+- **By hand:** Hoang read the result of the rollback check before the deployment, because a rollback changes only the version of the application while the database stays on V15, and saw that `12a4507` can still sign in, create a lab, judge submissions and open the review queue on that schema. He checked why a rollback has to wait until `check_jobs` is 0: if jobs opened by an edit of a constraint are left, the old worker also checks the constraints that were not edited, which costs more model calls and API money.
