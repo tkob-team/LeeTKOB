@@ -80,7 +80,7 @@ it('keeps the reason on failure and refreshes both accepted history and score', 
   request
     .mockResolvedValueOnce([{ ...appeal, status: 'accepted', resolutionReason: 'Reviewed' }])
     .mockResolvedValueOnce({ ...report(), score: 10, deductions: [] });
-  fireEvent.click(screen.getByRole('button', { name: 'Cập nhật khiếu nại và điểm' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tải lại điểm và khiếu nại' }));
   expect(await screen.findByText('C1 · Đã chấp nhận')).toBeInTheDocument();
   await waitFor(() => {
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ score: 10 }));
