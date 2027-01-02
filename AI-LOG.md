@@ -1787,3 +1787,14 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** `quick_sort_name` C2, a merge sort named `quickSort`, was a wrongful deduction in all three runs, and the verification confirmed it each time; in run 2 its reason said that the code does not break the constraint while its field said `confirmed: true`. `free_in_helper` C3 was `unsure` once. 51 calls, about 0.024 USD at paid-tier prices.
 - **Validation:** the 12 solutions pass every test, also with sanitizers; the labels were fixed before the first call and their sha256 was the same after the last one. The four `make` commands passed before the push.
 - **By hand:** Hiep set the limit of 150 calls, decided before the first call that `high_bit_first`, `ternary_split` and `bit_jump` keep the label `pass` but are counted apart, and approved running on the renamed copy. He read the results and opened T195 to fix the verification step, with a rule to revert if recall drops.
+
+## 2027-01-02 - T195 a verification that does not trust names, tried and reverted (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the two changes, the criteria, the stop rule, the limit of 800 calls).
+- **Task:** stop the verification from confirming a violation because of a function name (`quick_sort_name` C2 of T193), and measure it against a baseline.
+- **Kept:** the checker of `main`, after the revert; the prompt of the first call, the hard rules, every existing test, eval file and label.
+- **Changed:** only `docs/pa6/t195-verifier-names.md` and this entry. Three commits changed the verification prompt and schema (`e0db499`, `9fb45ad`, `c640271`) and three reverts took them back.
+- **Rejected:** both versions of the prompt: `quick_sort_name` was still a violation in 2 of 3 runs, then in 1 of 3; a third version and a repeated run, which the stop rule forbids; changing the criterion on caught violations after seeing that it depends on the evidence of the first call.
+- **Found:** the verification can describe a split, a recursion and a merge and still call it quick sort. The correct solutions of the new set never reached the verification, so that set does not reproduce the problem.
+- **Validation:** 10 new solutions, labels fixed by sha256 before the first call; every run is in the report; 449 calls, about 0.21 USD at paid-tier prices. The daily quota ran out in the last run, after the second version had already failed. The four `make` commands passed before the push.
+- **By hand:** Hiep asked why a correct merge sort still lost points, chose to try a fix before the demo, approved the criteria and the stop rule before the change, and accepted the revert when they were not met.
