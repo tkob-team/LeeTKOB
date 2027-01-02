@@ -51,10 +51,10 @@ it('allows retry on a new submission even if its initial read fails during an ol
     <StudentAppeals labId="l1" submissionId="s1" report={report} onUpdated={update} />,
   );
   await screen.findByText('Không có khoản trừ để khiếu nại.');
-  fireEvent.click(screen.getByRole('button', { name: 'Cập nhật khiếu nại và điểm' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tải lại điểm và khiếu nại' }));
   rerender(<StudentAppeals labId="l2" submissionId="s2" report={report} onUpdated={update} />);
   await screen.findByRole('alert');
-  expect(screen.getByRole('button', { name: 'Cập nhật khiếu nại và điểm' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Tải lại điểm và khiếu nại' })).toBeEnabled();
   await act(async () => {
     old.resolve([]);
     await old.promise;
@@ -69,7 +69,7 @@ it('ignores the initial list when it arrives after a fresher refresh', async () 
     .mockResolvedValueOnce([{ ...pending, status: 'accepted' }])
     .mockResolvedValueOnce({ ...report, score: 10 });
   render(<StudentAppeals labId="l1" submissionId="s1" report={report} onUpdated={vi.fn()} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Cập nhật khiếu nại và điểm' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tải lại điểm và khiếu nại' }));
   expect(await screen.findByText('C1 · Đã chấp nhận')).toBeInTheDocument();
   await act(async () => {
     initial.resolve([pending]);
@@ -84,7 +84,7 @@ it('allows only one refresh in flight', async () => {
   request.mockResolvedValueOnce([]).mockReturnValueOnce(list.promise).mockResolvedValueOnce(report);
   render(<StudentAppeals labId="l1" submissionId="s1" report={report} onUpdated={vi.fn()} />);
   await screen.findByText('Không có khoản trừ để khiếu nại.');
-  const button = screen.getByRole('button', { name: 'Cập nhật khiếu nại và điểm' });
+  const button = screen.getByRole('button', { name: 'Tải lại điểm và khiếu nại' });
   fireEvent.click(button);
   fireEvent.click(button);
   expect(request).toHaveBeenCalledTimes(3);
@@ -104,7 +104,7 @@ it('does not publish a refresh result after the student leaves the page', async 
     <StudentAppeals labId="l1" submissionId="s1" report={report} onUpdated={update} />,
   );
   await screen.findByText('Không có khoản trừ để khiếu nại.');
-  fireEvent.click(screen.getByRole('button', { name: 'Cập nhật khiếu nại và điểm' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tải lại điểm và khiếu nại' }));
   unmount();
   await act(async () => {
     list.resolve([]);

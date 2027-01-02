@@ -7,7 +7,8 @@ in V9 that reserves V8 for this task is out of date, and V8 does not exist.
 
 ## How to show G4
 
-These steps follow the code and its tests. They have not been walked through on the deployment.
+These steps follow the code and its tests. Hiep walked through them on the deployment on 2027-01-02;
+see [Result on the deployment](#result-on-the-deployment).
 
 1. As the TA, open "Tạo lab". Give the lab one ban-list constraint (for example
    ``Do not call a library sort function: `std::sort`.``) and one semantic constraint (for example
@@ -22,6 +23,25 @@ These steps follow the code and its tests. They have not been walked through on 
    call and every later call of the lab is refused. The stored reason is
    `lab cost cap reached: <spent> / 0.0001 USD spent; not reviewed by the model`.
 5. A lab with the field left empty, graded at the same time, still uses the model.
+
+## Result on the deployment
+
+Walked through by Hiep in the UI on 2027-01-02, 15:38–15:48 (+07), on commit `12a4507`. Each lab got
+the same file, `eval/dev/solutions/sort-merge/s04.cpp`, and each submission was AC, 7/7 tests. C1 is
+the ban-list constraint, C2 the semantic one.
+
+| Cap | Lab | Submission | C1 | C2 | Screenshots |
+| --- | --- | --- | --- | --- | --- |
+| `0` | `46e0aba8-2117-4879-956c-2608c203f47a` | `4719ab3b` | `violation` (hard rule) | `unsure` (cost cap) | [form](t135-g4/01-form-cap-0.png), [queue](t135-g4/02-queue-cap-0.png) |
+| empty | `f58ae12c-4af9-4ebd-8909-491559153326` | `b810f6a0` | `violation` (hard rule) | `violation` (model) | [queue](t135-g4/03-queue-no-cap.png) |
+| `0.0001` | `2e9b1593-ed2f-4d17-8825-1b2889621333` | `d7ab86dc` | `violation` (hard rule) | `unsure`, 0.0005 / 0.0001 USD spent | [form](t135-g4/04-form-cap-low.png), [queue](t135-g4/05-queue-cap-low.png) |
+
+In the third lab the cap worked and the label was wrong. The first call reported a violation, and the
+cap refused the second call, which verifies it. The stored reason is `violation not confirmed: lab
+cost cap reached: 0.0005 / 0.0001 USD spent; not reviewed by the model`, with cause `model`, so the
+page showed "Mô hình trả lời unsure" and did not count the finding under "mục chưa soát vì hạn mức
+chi phí". T196 fixes the label, the count and the text of the reason in the frontend. The fix has
+not been checked on the deployment.
 
 ## Checks for the deployment
 
