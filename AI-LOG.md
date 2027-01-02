@@ -1719,7 +1719,7 @@
 - Changed: added bounded 4-attempt `State.OOMKilled` rechecks (50, 100, 150 ms) and 6-field container-state parsing/logging (`sandbox_oom_delayed`, `sandbox_exit_137_without_oom`) in `DockerSandbox.java`; added `DockerSandboxOomInspectionTest.java` (8 unit tests); added `memory-inspect` mode to `scripts/sandbox-stress.sh`; wrote `docs/pa6/t189-sandbox-exit-137.md` and updated the post-mortem follow-up row.
 - Rejected: classifying exit 137 as `MEMORY` without Docker `OOMKilled=true` evidence, claiming the 2026-12-16 root cause is proven, logging student code or PII, and fabricating local Docker stress output while Docker Desktop is stopped.
 - Validation: `spotless:check` (0 issues), `checkstyle:check` (0 violations), `DockerSandboxOomInspectionTest` (8/8) and `DockerSandboxOutcomeTest` (4/4) passed locally on Windows JDK 25; `bash -n scripts/sandbox-stress.sh` passed in WSL. Live Docker sandbox verification runs in the PR `sandbox` CI job. Local heavy-load stress probe (`scripts/sandbox-stress.sh memory-inspect 60 12`) remains pending on a running Docker host.
-- By hand: Hoa scoped T189 from the PA#5 post-mortem follow-up and will review the Draft PR diff and decide whether to run the local Docker heavy-load probe before marking ready for Hiep.
+- By hand: Hoa scoped T189 from the PA#5 post-mortem follow-up and authorized the local Docker heavy-load probe on 2027-01-02. The Codex-run probe returned exit 12 in 60/60 runs and observed no exit 137; see [T189 local evidence](docs/pa6/t189-sandbox-exit-137.md#4-local-heavy-load-probe-2027-01-02).
 
 ## 2027-01-01 - T135 cost cap per lab set by the TA (A, Hiep)
 

@@ -56,4 +56,36 @@ the 2026-12-16 failure.
 scripts/sandbox-stress.sh memory-inspect 60 12
 ```
 
-No production deployment was touched; PA#5 remains frozen until 2026-12-31.
+## 4. Local heavy-load probe, 2027-01-02
+
+Ran from [e9b491f](https://github.com/tkob-team/LeeTKOB/commit/e9b491fc7e0b9451eb6e35a4e7ea789ff4216805)
+on Windows using Git Bash and Docker Desktop's local Linux engine. Docker Engine was 29.10.2,
+x86_64, cgroup v2, with 4 vCPUs and 4,107,517,952 bytes of memory. The sandbox was built from this
+checkout. Its image ID was
+`sha256:12dd61bbbfdd1916999fb8ad778b42f018af4a991f7028eb5d4643438f305179`.
+The Alpine load image digest was
+`sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e`.
+
+```sh
+docker build --tag leetkob-sandbox:t189-e9b491f sandbox
+bash -n scripts/sandbox-stress.sh
+MSYS_NO_PATHCONV=1 IMAGE=leetkob-sandbox:t189-e9b491f bash scripts/sandbox-stress.sh memory-inspect 1 0
+MSYS_NO_PATHCONV=1 IMAGE=leetkob-sandbox:t189-e9b491f bash scripts/sandbox-stress.sh memory-inspect 60 12
+```
+
+The syntax check passed. The idle smoke returned exit 12 once. During the loaded run,
+`docker ps` showed all 12 load containers running, including a snapshot while sandbox run 39 was
+active. No stress containers remained after script cleanup. The captured console summary was:
+
+```text
+start=2027-01-02 12:20:38 +07:00
+memory-inspect image=leetkob-sandbox:t189-e9b491f runs=60 busy_containers=12: exit12=60
+exit=0 end=2027-01-02 12:23:14 +07:00
+```
+
+All 60 sandbox runs returned the supervisor's MEMORY exit code (12). There was no exit 137 to
+inspect in this run, so no Docker `OOMKilled` timing samples were taken. The probe therefore
+did not reproduce the timing hypothesis. It exercises the sandbox and Docker state probe;
+the [PR #156 CI](https://github.com/tkob-team/LeeTKOB/actions/runs/51322199947) is the separate
+evidence for the Java recheck behavior. The cause of the 2026-12-16 runner failure remains open.
+This probe used local Docker only.
