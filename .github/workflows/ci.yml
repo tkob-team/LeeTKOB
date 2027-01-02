@@ -185,14 +185,62 @@ jobs:
       - uses: ./.github/actions/count-maven-downloads
         if: ${{ always() && matrix.service == 'backend' }}
 
-  # The required check. Green only when every leg passed, or when `affected` listed no service.
+  # Fails a pull request that edits existing tests or eval data, or skips a test, until another team
+  # member approves those edits (docs/decisions/0005-test-edit-guard.md). The required check `test`
+  # fails with it. After the approval, use "Re-run failed jobs": a review starts no run.
+  test-edits:
+    name: test-edits
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test the guard
+        run: node --test scripts/test-edit-guard.test.mjs
+      - name: Check the edits of existing tests
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          guard=$RUNNER_TEMP/guard
+          mkdir "$guard"
+          echo '[]' > "$guard/reviews.json"
+          cp scripts/test-edit-guard.mjs .github/test-edit-guard.json "$guard"
+          if [ "$EVENT" = pull_request ]; then
+            # The rules of the base branch decide, so a pull request cannot loosen its own check.
+            if git cat-file -e "$BASE_SHA:scripts/test-edit-guard.mjs"; then
+              git show "$BASE_SHA:scripts/test-edit-guard.mjs" > "$guard/test-edit-guard.mjs"
+              git show "$BASE_SHA:.github/test-edit-guard.json" > "$guard/test-edit-guard.json"
+            fi
+            gh api --paginate --slurp "repos/$REPOSITORY/pulls/$PR_NUMBER/reviews?per_page=100" |
+              jq 'add // []' > "$guard/reviews.json"
+          fi
+          node "$guard/test-edit-guard.mjs" "$guard/test-edit-guard.json" "$guard/reviews.json"
+
+  # The required check. Green only when every leg passed, or when `affected` listed no service,
+  # and when `test-edits` passed.
   test:
     name: test
-    needs: [affected, test-service]
+    needs: [affected, test-service, test-edits]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - name: Require the check of the test edits
+        if: ${{ needs.test-edits.result != 'success' }}
+        run: |
+          echo "::error::the test-edits job did not succeed (${{ needs.test-edits.result }})"
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false

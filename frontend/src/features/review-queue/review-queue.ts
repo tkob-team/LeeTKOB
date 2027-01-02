@@ -90,15 +90,39 @@ export interface QueueRow {
   finding: ConstraintFinding & { verdict: Verdict };
 }
 
-/** Findings of counted submissions that the lab's cost cap left unreviewed by the model. */
+type UnsureFinding = Pick<ConstraintFinding, 'source' | 'unsureCause' | 'reason'>;
+
+/** Prefix of a violation that the second call did not confirm (checker/src/checker/model_judge.py). */
+const NOT_CONFIRMED = 'violation not confirmed: ';
+
+/**
+ * Why the verification did not confirm the model's violation: one of the two cost caps
+ * (checker/src/checker/cost_cap.py) or anything else. Undefined for every other finding.
+ * The checker sends all of these with cause `model`, so only the reason tells them apart.
+ */
+function notConfirmedBy({
+  source,
+  unsureCause,
+  reason,
+}: UnsureFinding): 'lab_cap' | 'daily_cap' | 'other' | undefined {
+  if (source !== 'guardrail' || unsureCause !== 'model') return undefined;
+  if (!reason?.startsWith(NOT_CONFIRMED)) return undefined;
+  const why = reason.slice(NOT_CONFIRMED.length);
+  if (why.startsWith('lab cost cap reached: ')) return 'lab_cap';
+  if (why.startsWith('daily cost cap reached: ')) return 'daily_cap';
+  return 'other';
+}
+
+function isCostCapped(finding: UnsureFinding): boolean {
+  const by = notConfirmedBy(finding);
+  return finding.unsureCause === 'cost_cap' || by === 'lab_cap' || by === 'daily_cap';
+}
+
+/** Findings of counted submissions whose model review a cost cap stopped, verification included. */
 export function countCostCapped(items: readonly ReviewItem[]): number {
   return items
     .filter((item) => item.counted !== false)
-    .reduce(
-      (total, item) =>
-        total + item.constraints.filter((finding) => finding.unsureCause === 'cost_cap').length,
-      0,
-    );
+    .reduce((total, item) => total + item.constraints.filter(isCostCapped).length, 0);
 }
 
 const UNSURE_CAUSE: Record<UnsureCause, string> = {
@@ -109,19 +133,24 @@ const UNSURE_CAUSE: Record<UnsureCause, string> = {
   cost_cap: 'Lab đã chạm hạn mức chi phí, chưa soát bằng model',
 };
 
+const NOT_CONFIRMED_CAUSE = {
+  lab_cap: 'Lab đã chạm hạn mức chi phí, chưa xác minh được vi phạm',
+  daily_cap: 'Đã chạm hạn mức chi phí trong ngày, chưa xác minh được vi phạm',
+  other: 'Mô hình báo vi phạm nhưng lượt xác minh không xác nhận',
+};
+
 /**
  * Why a finding is `unsure`, for the table and the panel. A hard rule also sends `evidence`, but
  * there it means that the rule could not be certain, not that quoted lines failed to match.
  */
-export function unsureCauseText(
-  finding: Pick<ConstraintFinding, 'source' | 'unsureCause'>,
-): string | undefined {
+export function unsureCauseText(finding: UnsureFinding): string | undefined {
   const { source, unsureCause } = finding;
   if (unsureCause === null) return undefined;
   if (source === 'hard_rule' && unsureCause === 'evidence') {
     return 'Luật cứng không đủ chắc để kết luận';
   }
-  return UNSURE_CAUSE[unsureCause];
+  const by = notConfirmedBy(finding);
+  return by ? NOT_CONFIRMED_CAUSE[by] : UNSURE_CAUSE[unsureCause];
 }
 
 /**
@@ -284,13 +313,26 @@ const HARD_RULE_REASON: ReasonRule[] = [
 ];
 
 /**
- * A hard rule that raised an error (checker/src/checker/cli.py): the checker stores it as a
- * guardrail finding. Every other guardrail reason is shown as sent.
+ * Guardrail reasons with a Vietnamese text: a hard rule that raised an error
+ * (checker/src/checker/cli.py), and a verification that a cost cap stopped
+ * (checker/src/checker/cost_cap.py). Every other guardrail reason is shown as sent.
  */
 const GUARDRAIL_REASON: ReasonRule[] = [
   {
     pattern: /^hard rule failed: (\w+)$/,
     text: (match) => `Luật cứng gặp lỗi khi chạy (${match[1] ?? ''}), cần trợ giảng xem.`,
+  },
+  {
+    pattern:
+      /^violation not confirmed: lab cost cap reached: (\d+\.\d+ \/ \d+\.\d+) USD spent; not reviewed by the model$/,
+    text: (match) =>
+      `Mô hình báo vi phạm nhưng chưa xác minh được: lab đã dùng ${match[1] ?? ''} USD, cần trợ giảng xem.`,
+  },
+  {
+    pattern:
+      /^violation not confirmed: daily cost cap reached: (\d+\.\d+ \/ \d+\.\d+) USD spent today; not reviewed by the model$/,
+    text: (match) =>
+      `Mô hình báo vi phạm nhưng chưa xác minh được: trong ngày đã dùng ${match[1] ?? ''} USD, cần trợ giảng xem.`,
   },
 ];
 
@@ -300,7 +342,7 @@ const REASON_RULES: Record<FindingSource, ReasonRule[]> = {
   model: [],
 };
 
-/** The reason to show in the panel: Vietnamese for a hard rule, as sent otherwise. */
+/** The reason to show in the panel: Vietnamese for the rules above, as sent otherwise. */
 export function reasonText(finding: Pick<ConstraintFinding, 'source' | 'reason'>): string | null {
   const { source, reason } = finding;
   if (reason === null || source === null) return reason;

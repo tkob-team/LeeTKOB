@@ -17,7 +17,7 @@ become a deduction. [#78](https://github.com/tkob-team/LeeTKOB/pull/78) added it
 | W1.5 | AI-LOG, T134 | Complete |
 | W2.1 | CI of the demo commit | **Pending** |
 | W2.2 | T126 (#89): `328313c` → red run → `2803130` | Complete, the case was added on purpose |
-| W2.3 | Test-edit guard | **Pending** (T165) |
+| W2.3 | Test-edit guard, [ADR 0005](../decisions/0005-test-edit-guard.md) | Complete |
 | W3.1 | `AGENTS.md` | Complete |
 | W3.2 | `77ced37` | Complete |
 | W3.3 | Rule on existing tests, #141 | Complete |
@@ -132,7 +132,18 @@ not touch the frontend, and `AI-LOG.md` says the repeated runs do not prove the 
 
 ### W2.3 How we stop edits to tests
 
-**Pending** T165 (the guard in CI). Until then only the written rule exists (W3.3).
+- **Claim:** CI fails a pull request that edits an existing test or eval file, or skips a test, until
+  another team member approves those edits.
+- **Open:** [ADR 0005](../decisions/0005-test-edit-guard.md), `scripts/test-edit-guard.mjs`, job
+  `test-edits` in `.github/workflows/ci.yml`.
+- **Command:** `node --test scripts/test-edit-guard.test.mjs`
+- **Seen working:** [#171](https://github.com/tkob-team/LeeTKOB/pull/171), commit
+  [`f9b2d3c`](https://github.com/tkob-team/LeeTKOB/commit/f9b2d3c6bfc5e5ce0cd659d32819f522ffd3c407), renames a button and with it six lines in two existing test files.
+  [Attempt 1](https://github.com/tkob-team/LeeTKOB/actions/runs/53277431111/attempts/1) is red. ThachHaoo read the lines and approved the pull request;
+  [attempt 2](https://github.com/tkob-team/LeeTKOB/actions/runs/53277431111/attempts/2) is green on the same commit.
+- **Checked:** replayed on 79 merged pull requests, 16 would have needed an approval.
+- **Weak:** the guard is from 2027-01-02, so the edits before it were covered by the written rule
+  (W3.3) only. Lines only added to a test are not stopped.
 
 ## W3. Our instructions to the assistant
 
@@ -238,10 +249,10 @@ Open the links in this order, in tabs, before the demo.
 | 1:45 | W1.5 and W4.1, AI-LOG line 1019 | "The log says what was rejected and why." |
 | 1:55 | W2.1 | **Pending:** CI of the demo commit (20 seconds). |
 | 2:15 | W2.2, `328313c`, the red run, `2803130` | "Our hard rules missed two disguised sorts. Hoang added them as cases on purpose, to try the gate. Recall fell to 8 of 10 and the pull request was blocked. We fixed the checker, not the labels: 10 of 10." |
-| 2:45 | W2.3 | **Pending:** the guard on test edits, T165 (20 seconds). |
+| 2:45 | W2.3, job `test-edits` | "CI stops an edit of an existing test until a second person approves it." |
 | 3:05 | W3.1 and W3.2, `77ced37` | "Our instruction file. A page never called an endpoint; this line came from that." |
 | 3:20 | W3.3, AI-LOG line 1531 | "This rule stopped the assistant from editing six assertions to rename a button." |
 | 3:30 | W4.2, AGENTS.md line 69, then `354d562` | "A migration needs a person's approval. Hiep gave it in the brief." |
 | 3:45 | W4.3, the AI-LOG entry | "We created these keys and typed their values ourselves. A key the assistant can read can leak, and this repository is public." |
 
-It ends at 4:00. W2.1 and W2.3 are worth 8 of the 40 points and are still empty.
+It ends at 4:00. W2.1 is worth 4 of the 40 points and is still empty.
