@@ -1,0 +1,17 @@
+{
+  "reviewers": ["henry-banana", "nphoang-itus", "ThachHaoo"],
+  "tests": [
+    "^backend/src/test/",
+    "^checker/tests/",
+    "^frontend/src/.*\\.test\\.tsx?$",
+    "^frontend/src/test/",
+    "^load/.*\\.test\\.mjs$",
+    "^scripts/test-[^/]+$",
+    "^scripts/[^/]+\\.test\\.mjs$"
+  ],
+  "frozen": [
+    "^eval/(dev|own)/",
+    "^scripts/test-edit-guard\\.mjs$",
+    "^\\.github/test-edit-guard\\.json$"
+  ]
+}
