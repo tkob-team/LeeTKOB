@@ -1,6 +1,6 @@
 # Contract: human review gate and lab publication
 
-Status: 1.1.2 (T106 appeals). This contract implements FAQ-08 through FAQ-12. The existing
+Status: 1.1.3 (T104 constraint edits). This contract implements FAQ-08 through FAQ-12. The existing
 review queue contract remains the source for selecting the counted submission.
 
 The gate has three public HTTP interfaces:
@@ -73,7 +73,9 @@ for `labId` and `submissionId` (400 `invalid-request`), and class-TA lab lookup 
 
 Every successful call appends an audit event with reviewer, time, proposed verdict, final verdict,
 evidence and reason. Repeating a request appends another event because it is another explicit TA
-decision. Audit events cannot be changed or deleted. The latest event is the current decision and
+decision. Audit events cannot be changed or deleted. When the constraint is edited before
+Publish ([constraint edits](constraint-edits.md)), its findings and events move unchanged to
+`cancelled_findings` and `cancelled_finding_reviews`, and the sample has to be prepared again. The latest event is the current decision and
 becomes the proposed verdict for validation of the next decision.
 
 The response is 200 with `Cache-Control: no-store` and returns the stored event (`id`,

@@ -63,6 +63,22 @@ for update
 """
 
 
+# A TA may edit the constraints of a lab until it is published (docs/contract/constraint-edits.md).
+# An edit holds the lab row for update, so this lock waits for it, and an edit waits for the end of
+# the transaction that stores findings.
+_LOCK_LAB = "select 1 from labs where id = %(lab)s for share"
+
+# The constraints that this submission has no finding for.
+_OPEN_CONSTRAINTS = """
+select c.code, c.text
+from lab_constraints c
+where c.lab_id = %(lab)s and not exists (
+  select 1 from findings f
+  where f.submission_id = %(submission)s and f.constraint_code = c.code)
+order by c.ordinal, c.code
+"""
+
+
 @dataclass(frozen=True)
 class Claim:
     submission_id: uuid.UUID
@@ -218,9 +234,13 @@ class CheckWorker:
             lab = conn.execute(
                 "select statement_md, cost_cap_usd from labs where id = %s", (claim.lab_id,)
             ).fetchone()
+            count = conn.execute(
+                "select count(*) from lab_constraints where lab_id = %s", (claim.lab_id,)
+            ).fetchone()
+            # After an edit only the edited constraint is open: the others keep their finding and
+            # cost nothing again.
             constraints = conn.execute(
-                "select code, text from lab_constraints where lab_id = %s order by ordinal, code",
-                (claim.lab_id,),
+                _OPEN_CONSTRAINTS, {"lab": claim.lab_id, "submission": claim.submission_id}
             ).fetchall()
             students = conn.execute(
                 """
@@ -233,7 +253,9 @@ class CheckWorker:
             ).fetchone()
         statement = str(lab[0]) if lab is not None else ""
         override = float(lab[1]) if lab is not None and lab[1] is not None else None
-        cap = lab_cost_cap_usd(int(students[0]) if students else 0, len(constraints), override)
+        cap = lab_cost_cap_usd(
+            int(students[0]) if students else 0, int(count[0]) if count else 0, override
+        )
         gate = DbGate(self._conninfo, claim.lab_id, cap, self._daily_cap_usd)
         found: list[Finding] = []
         code_hash = sha256_hex(claim.code)
@@ -273,11 +295,28 @@ class CheckWorker:
     def complete(self, claim: Claim, found: Sequence[Finding]) -> bool:
         """Write model_calls, findings and the job completion atomically under a live lease."""
         with self._connect() as conn, conn.transaction():
+            conn.execute(_LOCK_LAB, {"lab": claim.lab_id})
             live = conn.execute(
                 _LOCK_LIVE_LEASE,
                 {"submission": claim.submission_id, "token": claim.lease_token},
             ).fetchone()
             if live is None or not live[0]:
+                return False
+            expected = conn.execute(
+                _OPEN_CONSTRAINTS, {"lab": claim.lab_id, "submission": claim.submission_id}
+            ).fetchall()
+            graded = [(f.constraint_code, f.constraint_text_sha256) for f in found]
+            if [(str(code), sha256_hex(str(text))) for code, text in expected] != graded:
+                # A constraint was edited while this submission was graded: nothing is stored and
+                # the job is free again at once.
+                conn.execute(
+                    """
+                    update check_jobs set lease_token = null, lease_expires_at = null
+                    where submission_id = %s
+                    """,
+                    (claim.submission_id,),
+                )
+                log_event("check_outdated", submission_id=str(claim.submission_id))
                 return False
             for finding in found:
                 call_id = self._insert_model_call(conn, claim.submission_id, finding)

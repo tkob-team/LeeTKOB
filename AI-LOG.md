@@ -1919,3 +1919,14 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** the first version accepted a line break in a password, which no password field can type again; a contract test caught it.
 - **Validation:** backend and frontend checks passed; the access matrix of T132 has rows for both endpoints.
 - **By hand:** Hoang chose to open `/student/labs` directly in a private window, to check whether a temporary password can be used outside the page that changes it. The assistant checked this on localhost: `sv2` was sent to `/account/password`, and reached the list of labs after changing the password.
+
+## 2027-01-02 - T104 a TA edits the constraints of a lab (C, Hoang)
+
+- **Tool:** Claude Code (reading every query on `findings`, the design, code, tests, contracts).
+- **Task:** FAQ-07: free edits before the lab opens; then no new constraint and no higher deduction; nothing after Publish; a history; each edit cancels the proposals and checks again.
+- **Kept:** every existing test; the verdicts, costs and decisions of the other constraints; cancelled decisions, moved and not deleted.
+- **Changed:** migration V15, three endpoints to edit and one for the history (`constraint-edits.md` 1.0.0), `constraintsEditedAt` (lab-authoring 1.2.0), editing on the TA lab page, the history on the student page. The worker grades only constraints without a finding, and takes the lock of the lab before it stores.
+- **Rejected:** dropping the append-only trigger of the TA decisions; clearing the lease of a running check from the API, because a check claimed during the edit would still store the old answer: the worker compares instead.
+- **Found:** a finding of a deleted constraint would have blocked Publish for ever, since the count of pending reviews does not look at the constraints; the comparison in the worker prevents it.
+- **Validation:** contract tests for each rule and for sampling, Publish and the score after an edit; worker tests that edit, delete and lower between grading and storing.
+- **By hand:** Hoang asked to lower only the deduction of C1 from 3 to 2, with the same text, to check whether a change of the deduction makes the TA review again. The assistant reviewed the whole queue and then edited C1 on localhost: "Công bố điểm" was locked again, with exactly one item to review, C1, both when the queue was opened first and after a reload.

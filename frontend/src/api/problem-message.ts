@@ -31,6 +31,14 @@ const BY_TYPE: Record<string, Message> = {
     title: 'Bạn không có quyền thực hiện thao tác này',
     detail: 'Trang này dành cho vai trò khác.',
   },
+  'constraint-not-found': {
+    title: 'Không tìm thấy ràng buộc',
+    detail: 'Có thể một trợ giảng khác vừa xoá. Tải lại trang để xem bản mới.',
+  },
+  'constraint-edit-not-allowed': {
+    title: 'Lab đã mở nhận bài',
+    detail: 'Không thêm ràng buộc và không tăng khoản trừ được nữa.',
+  },
   'password-change-required': {
     title: 'Cần đổi mật khẩu tạm',
     detail: 'Đăng nhập lại và đặt mật khẩu mới để tiếp tục.',
@@ -75,7 +83,7 @@ const BY_TYPE: Record<string, Message> = {
   },
   'lab-already-published': {
     title: 'Lab đã được công bố',
-    detail: 'Không thể thay đổi quyết định duyệt sau khi đã công bố điểm.',
+    detail: 'Không thể thay đổi ràng buộc hay quyết định duyệt sau khi đã công bố điểm.',
   },
   'lab-not-published': {
     title: 'Lab chưa công bố điểm',
