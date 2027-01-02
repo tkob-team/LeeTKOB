@@ -48,7 +48,7 @@ make test
 
 - Never put a secret (API key, JWT secret, password) in code, tests, logs, commits, or the sandbox that runs student code; real values live only in an untracked `.env`.
 - Never call a real model from a unit test; use fakes or recorded responses.
-- Never edit an existing test, expected output, eval dataset, or label to make a check pass. Fix the code. Adding new tests is fine.
+- Never edit an existing test, expected output, eval dataset, or label to make a check pass. Fix the code. Adding new tests is fine. CI enforces this: an edit of an existing test or of `eval/` stays red until another team member approves it ([ADR 0005](docs/decisions/0005-test-edit-guard.md)).
 - Never skip, disable, or weaken a check (lint, format, typecheck, test, secrets) or the `main` ruleset.
 - Never push directly to `main`, force-push, or create release tags (`pa*`) unless the user asks.
 - Never squash, split, or rewrite commits after the work is done (PA#3 C7).
