@@ -1821,11 +1821,11 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 
 - **Tool:** Claude Code (read-only listing of the deployment database, the script, its test).
 - **Task:** remove the red team, `[test]` and `grading-walk-1512` data and the two trial accounts, without touching the PA#5 marking and load data.
-- **Kept:** every row on the deployment: the script has not run there.
+- **Kept:** every row outside the list, among them the PA#5 marking class, the load classes and the G4 labs.
 - **Changed:** `docs/pa6/t174-cleanup.sql` and `docs/pa6/t174-deployment-cleanup.md`.
 - **Found:** the submissions of the lab D01 are by a shared test account, so the database does not show who made it. Hiep confirmed that it belongs to the red team, and it stays in the list.
 - **Rejected:** deleting by a name pattern, because a pattern also takes rows nobody looked at; `session_replication_role = replica`, which switches off every trigger and foreign key.
-- **Validation:** on a throwaway PostgreSQL with the real migrations: trial run, refusal on an unexpected row, real run, second run.
+- **Validation:** on a throwaway PostgreSQL with the real migrations: trial run, refusal on an unexpected row, real run, second run. On the deployment the removed rows were the approved ones: 6 labs, 38 submissions, 2 classes, 2 accounts.
 - **By hand:** (Hoang writes this line before the merge.)
 
 ## 2027-01-02 - T132 access matrix of every endpoint (C, Hoang)

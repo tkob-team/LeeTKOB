@@ -1,6 +1,6 @@
 # T174: cleaning red team and test data from the deployment
 
-State: **not run yet**. The list below was read from the deployment on 2027-01-02 (+07) without
+State: **done on 2027-01-02, 15:58 +07** ([result](#result-on-the-deployment)). The list below was read from the deployment on 2027-01-02 (+07) without
 changing anything.
 
 ## What goes
@@ -49,11 +49,35 @@ db "$psql -v apply=1" < docs/pa6/t174-cleanup.sql   # removes
 
 ## Check of the script
 
-On 2027-01-02, on a throwaway `postgres:17-alpine` with migrations V1–V11 and made-up rows under the
+Before the run, on 2027-01-02, on a throwaway `postgres:17-alpine` with migrations V1–V11 and made-up rows under the
 same ids: the trial run changed nothing; an extra submission in a listed lab stopped the script; the
 real run removed 6 labs, 38 submissions, 2 classes and 2 accounts and kept the other lab with its 4
 submissions and decisions; afterwards deleting a TA decision was refused again; a second run stopped.
 
 ## Result on the deployment
 
-To be added after the run: time, backup file, output of both runs.
+2027-01-02, +07. Hiep approved the numbers of the trial run, Hoa confirmed that nobody was using the
+deployment, and Hoang gave the order; the assistant ran the commands over SSH.
+
+| Time | Step | Result |
+| --- | --- | --- |
+| 15:39, 15:53 | `apply=0` | The same rows both times, rolled back |
+| 15:58:47 | New backup | `backup-before-t174-2027-01-02-085847.sql.gz`, 1,392,523 bytes, `gzip -t` passed, dump complete. On the VM and on Hoang's machine with the same SHA-256 (`557617fa…`), not in the repository |
+| 15:58:47 | `apply=0` | The approved rows; any other number would have stopped the run |
+| 15:58:48 | `apply=1` | Committed |
+
+| Table | Before | After | Removed |
+| --- | --- | --- | --- |
+| `labs` | 33 | 27 | 6 |
+| `submissions` | 488 | 450 | 38 |
+| `findings` | 930 | 895 | 35 |
+| `finding_reviews` | 29 | 28 | 1 |
+| `classes` | 7 | 5 | 2 |
+| `users` | 171 | 169 | 2 |
+| `class_members` | 165 | 164 | 1 |
+| `class_tas` | 9 | 6 | 3 |
+| `deduction_appeals`, `grade_adjustments` | 12, 1 | 12, 1 | 0 |
+
+Read from the database afterwards: no listed lab is left; "PA5 marking" still has 9 labs, 17
+submissions, 2 students and its TA; the three G4 labs of T135 have their submission and findings; both
+load classes have 80 students; the append-only trigger is on. The API logged no error.
