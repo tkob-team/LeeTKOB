@@ -1917,4 +1917,4 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Rejected:** dropping the append-only trigger of the TA decisions; clearing the lease of a running check from the API, because a check claimed during the edit would still store the old answer: the worker compares instead.
 - **Found:** a finding of a deleted constraint would have blocked Publish for ever, since the count of pending reviews does not look at the constraints; the comparison in the worker prevents it.
 - **Validation:** contract tests for each rule and for sampling, Publish and the score after an edit; worker tests that edit, delete and lower between grading and storing.
-- **By hand:** (Hoang writes this line before the merge.)
+- **By hand:** Hoang asked to lower only the deduction of C1 from 3 to 2, with the same text, to check whether a change of the deduction makes the TA review again. The assistant reviewed the whole queue and then edited C1 on localhost: "Công bố điểm" was locked again, with exactly one item to review, C1, both when the queue was opened first and after a reload.
