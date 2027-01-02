@@ -1790,7 +1790,7 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Validation:** 10 new solutions, labels fixed by sha256 before the first call; every run is in the report; 449 calls, about 0.21 USD at paid-tier prices. The daily quota ran out in the last run, after the second version had already failed. The four `make` commands passed before the push.
 - **By hand:** Hiep asked why a correct merge sort still lost points, chose to try a fix before the demo, approved the criteria and the stop rule before the change, and accepted the revert when they were not met.
 
-## 2027-01-02 - T177 four wording and navigation fixes from the walkthrough of 2026-12-22 (B, Hoang)
+## 2027-01-02 - T177 four wording and navigation fixes from the walkthrough of 2026-12-22 (C, Hoang)
 
 - **Tool:** Claude Code.
 - **Task:** name the TA on the grade page instead of a UUID, put "Vào lớp mới" above the labs, tell a student without a class from one whose class has no lab on the submit page, and rename the refresh button.
