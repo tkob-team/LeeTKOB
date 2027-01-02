@@ -1817,7 +1817,7 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Validation:** 10 new solutions, labels fixed by sha256 before the first call; every run is in the report; 449 calls, about 0.21 USD at paid-tier prices. The daily quota ran out in the last run, after the second version had already failed. The four `make` commands passed before the push.
 - **By hand:** Hiep asked why a correct merge sort still lost points, chose to try a fix before the demo, approved the criteria and the stop rule before the change, and accepted the revert when they were not met.
 
-## 2027-01-02 - T132 access matrix of every endpoint (B, Hoang)
+## 2027-01-02 - T132 access matrix of every endpoint (C, Hoang)
 
 - **Tool:** Claude Code (reading the contracts and controllers, the test, the report).
 - **Task:** call every endpoint with an `{id}` as another student, a TA of another class, with an unknown id and with an id that is not a UUID, and compare with `docs/contract/`.
@@ -1827,7 +1827,7 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** no access error. The first run had one failure, in the test itself: its token had no `exp`, which the event stream reads and every real token has.
 - **Validation:** removing two checks on purpose turned 6 cases red; both were restored.
 
-## 2027-01-02 - T188 the lab form says who decides a constraint (B, Hoang)
+## 2027-01-02 - T188 the lab form says who decides a constraint (C, Hoang)
 
 - **Tool:** Claude Code (implementation from the acceptance list Hiep wrote in the tracker).
 - **Task:** while a TA types a constraint, show whether the hard rules or the model decides it and why; add a guide and an example button.
@@ -1838,7 +1838,7 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Validation:** 23 shared examples on both sides, 17 more frontend tests; `make` checks passed, except 7 existing checker tests that need Linux process limits and fail on macOS.
 - **By hand:** (Hoang writes this line before the merge.)
 
-## 2027-01-02 - T104 a TA edits the constraints of a lab (A, Hoang)
+## 2027-01-02 - T104 a TA edits the constraints of a lab (C, Hoang)
 
 - **Tool:** Claude Code (reading every query on `findings`, the design, code, tests, contracts).
 - **Task:** FAQ-07: free edits before the lab opens; then no new constraint and no higher deduction; nothing after Publish; a history; each edit cancels the proposals and checks again.
