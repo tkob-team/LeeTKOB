@@ -22,4 +22,16 @@ Lab past its deadline: C1 "Do not use `algorithm` or `std::sort`." (3 points), C
 
 No error in the logs of the API and the worker.
 
+## Only the deduction is lowered
+
+2027-01-02, 16:49 +07, the same way, on this branch merged with T148, T165, T177 and T188.
+
+| Step | Result |
+| --- | --- |
+| TA reviews both pending items | "Công bố điểm" can be pressed |
+| TA raises C1 from 3 to 5 | Refused: "Lab đã mở: chỉ được giảm, tối đa 3." |
+| TA lowers C1 to 2, same text | Saved; "Công bố điểm" is locked again |
+| The worker checks again | 2 items to review again: the old decisions are gone |
+| TA reviews them and publishes | Published; `sv1` sees 8/10 and the date of the edit |
+
 **Not covered:** a constraint that the model decides, and the deployment.

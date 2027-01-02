@@ -96,7 +96,7 @@ describe('editing the constraints of a lab (T104)', () => {
 
     type(dialog, 'Khoản trừ', '2');
     type(dialog, 'Nội dung', 'Do not call `std::sort`.');
-    expect(dialog).toHaveTextContent('Luật cứng quyết, cấm: std::sort');
+    expect(dialog).toHaveTextContent('Luật cứng quyết, các tên được xét: std::sort');
     constraints = [{ code: 'C1', text: 'Do not call `std::sort`.', deduction: 2 }];
     edits = [
       {
