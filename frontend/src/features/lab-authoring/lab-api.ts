@@ -24,6 +24,8 @@ export interface LabDetail {
   wallTimeMs: number;
   memoryMb: number;
   constraints: LabConstraint[];
+  /** Latest edit since the lab opened (lab-authoring.md 1.2.0); null without one. */
+  constraintsEditedAt?: string | null;
   /** The TA's model cost cap in USD; null when the formula applies. */
   costCapUsd?: number | null;
   tests?: LabTest[];

@@ -31,6 +31,14 @@ const BY_TYPE: Record<string, Message> = {
     title: 'Bạn không có quyền thực hiện thao tác này',
     detail: 'Trang này dành cho vai trò khác.',
   },
+  'constraint-not-found': {
+    title: 'Không tìm thấy ràng buộc',
+    detail: 'Có thể một trợ giảng khác vừa xoá. Tải lại trang để xem bản mới.',
+  },
+  'constraint-edit-not-allowed': {
+    title: 'Lab đã mở nhận bài',
+    detail: 'Không thêm ràng buộc và không tăng khoản trừ được nữa.',
+  },
   'class-not-found': {
     title: 'Không tìm thấy lớp',
     detail: 'Lớp không tồn tại hoặc bạn không phải TA của lớp này.',
@@ -67,7 +75,7 @@ const BY_TYPE: Record<string, Message> = {
   },
   'lab-already-published': {
     title: 'Lab đã được công bố',
-    detail: 'Không thể thay đổi quyết định duyệt sau khi đã công bố điểm.',
+    detail: 'Không thể thay đổi ràng buộc hay quyết định duyệt sau khi đã công bố điểm.',
   },
   'lab-not-published': {
     title: 'Lab chưa công bố điểm',

@@ -27,6 +27,7 @@ import {
   type Classroom,
   type LabDetail,
 } from '../lab-authoring/lab-api';
+import { ConstraintHistory } from '../lab-authoring/ConstraintHistory';
 import { inviteCodeError } from './invite-code';
 
 /** GET /student/labs (get-student-judge-status.md 1.6.0). */
@@ -453,6 +454,12 @@ export function StudentLabPage() {
           </div>
         )}
         <p>Khoản trừ chỉ áp dụng sau khi trợ giảng duyệt và công bố điểm.</p>
+        {lab.constraintsEditedAt ? (
+          <>
+            <p>Ràng buộc được sửa gần nhất lúc {formatDateTime(lab.constraintsEditedAt)}.</p>
+            <ConstraintHistory labId={lab.id} />
+          </>
+        ) : null}
       </section>
 
       {publishedResult?.publishedAt && typeof publishedResult.score === 'number' ? (

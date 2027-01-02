@@ -38,6 +38,7 @@ function renderPage() {
 
 beforeEach(() => {
   request.mockReset();
+  request.mockResolvedValue([]); // the history of edits
 });
 
 describe('TA view of a lab (T188)', () => {
