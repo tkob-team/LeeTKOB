@@ -6,12 +6,12 @@
     "^frontend/src/.*\\.test\\.tsx?$",
     "^frontend/src/test/",
     "^load/.*\\.test\\.mjs$",
-    "^scripts/test-[^/]+$",
-    "^scripts/[^/]+\\.test\\.mjs$"
+    "^scripts/test-(?!edit-guard)[^/]+$",
+    "^scripts/(?!test-edit-guard)[^/]+\\.test\\.mjs$"
   ],
   "frozen": [
     "^eval/(dev|own)/",
-    "^scripts/test-edit-guard\\.mjs$",
+    "^scripts/test-edit-guard(\\.test)?\\.mjs$",
     "^\\.github/test-edit-guard\\.json$"
   ]
 }

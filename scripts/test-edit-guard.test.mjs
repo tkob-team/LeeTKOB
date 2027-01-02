@@ -176,6 +176,14 @@ test('every doubt fails: unknown commit, unreadable reviews', () => {
   assert.equal(run({ message: 'Not Found' }).code, 1);
 });
 
+test('the guard and this file, which names the switches, count only once they exist', () => {
+  const own = 'scripts/test-edit-guard.test.mjs';
+  const added = commit({ [own]: "it.skip('a')\n" });
+  assert.equal(run().code, 0);
+  commit({ [own]: "it.skip('a')\nmore\n" });
+  assert.equal(run([], { from: added }).code, 1);
+});
+
 test('other events than a pull request pass: the pull request was checked', () => {
   commit({ [JAVA]: 'changed\n' });
   assert.equal(run([], { event: 'push' }).code, 0);

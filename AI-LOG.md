@@ -1797,5 +1797,6 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Kept:** every existing test, eval file and label; the required checks and the ruleset of `main`.
 - **Changed:** `scripts/test-edit-guard.mjs` and its list in `.github/`; the job `test-edits`, which the required check `test` needs; W2.3 of the T184 evidence.
 - **Rejected:** `author_association` to recognise a team member, because GitHub returns `CONTRIBUTOR` for ours (seen on the review of #151); an approval tied to the exact head commit, because the ruleset requires merging `main` first and every merge would end it; a second workflow on `pull_request_review`, which leaves two checks with one name.
-- **Validation:** 25 tests in temporary repositories, 20 of them red against an empty script. Replayed on the 79 pull requests merged since 2026-12-01: 16 would have needed an approval, 63 pass.
+- **Found:** the first CI run stopped this pull request itself: the test file of the guard names `@Disabled` and `it.skip` as data. It is now guarded against edits only.
+- **Validation:** 26 tests in temporary repositories, 20 of them red against an empty script. Replayed on the 79 pull requests merged since 2026-12-01: 16 would have needed an approval, 63 pass.
 - **By hand:** (Hoang writes this line before the merge.)
