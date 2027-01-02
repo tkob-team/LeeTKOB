@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
+import { Link } from 'react-router';
 import { api, ApiProblemError } from '../../api/client';
 import { problemFrom } from '../../api/problem-message';
 import type { ProblemDetails } from '../../api/problem';
@@ -71,6 +72,8 @@ function initialLab(available: Lab[]): { id: string; unknown: boolean } {
 
 export function SubmitJudgePage() {
   const [labs, setLabs] = useState<Lab[] | null>(null);
+  /** True once GET /classes says that the student is in no class. */
+  const [noClass, setNoClass] = useState(false);
   const [labId, setLabId] = useState('');
   const [unknownLab, setUnknownLab] = useState(false);
   const [labError, setLabError] = useState<string>();
@@ -140,6 +143,15 @@ export function SubmitJudgePage() {
         const initial = initialLab(available);
         setLabId(initial.id);
         setUnknownLab(initial.unknown);
+        if (available.length > 0) return;
+        // Nothing to submit to: tell a student without a class from one whose class has no lab.
+        // If the classes cannot be read, the sentence about labs stays.
+        return api
+          .request<unknown>('/classes', { signal: abort.signal })
+          .then((classes) => {
+            if (!abort.signal.aborted) setNoClass(Array.isArray(classes) && classes.length === 0);
+          })
+          .catch(() => undefined);
       })
       .catch((cause: unknown) => {
         if (!abort.signal.aborted) setProblem(problemFrom(cause));
@@ -298,7 +310,12 @@ export function SubmitJudgePage() {
           </p>
         </div>
       ) : null}
-      {labs?.length === 0 ? <p>Bạn chưa có lab trong các lớp đã tham gia.</p> : null}
+      {labs?.length === 0 && noClass ? (
+        <p>
+          Bạn chưa vào lớp nào. <Link to="/student/labs">Nhập mã mời để vào lớp</Link>.
+        </p>
+      ) : null}
+      {labs?.length === 0 && !noClass ? <p>Bạn chưa có lab trong các lớp đã tham gia.</p> : null}
       {labs?.length ? (
         <form
           onSubmit={(event) => {

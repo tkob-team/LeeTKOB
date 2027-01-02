@@ -1827,6 +1827,26 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Rejected:** deleting by a name pattern, because a pattern also takes rows nobody looked at; `session_replication_role = replica`, which switches off every trigger and foreign key.
 - **Validation:** on a throwaway PostgreSQL with the real migrations: trial run, refusal on an unexpected row, real run, second run. On the deployment the removed rows were the approved ones: 6 labs, 38 submissions, 2 classes, 2 accounts.
 - **By hand:** Hoang gave the order to delete after Hiep had approved the numbers of the trial run and Hoa had confirmed that nobody was using the deployment. He kept D01 in the list because Hiep confirmed that it is a lab of the red team; all seven submissions are by the shared account `sv1`, so the database does not tell who made it.
+## 2027-01-02 - T177 four wording and navigation fixes from the walkthrough of 2026-12-22 (C, Hoang)
+
+- **Tool:** Claude Code.
+- **Task:** name the TA on the grade page instead of a UUID, put "Vào lớp mới" above the labs, tell a student without a class from one whose class has no lab on the submit page, and rename the refresh button.
+- **Kept:** every assertion of the existing tests except the name of one button.
+- **Changed:** `reviewerName` in each grade adjustment (contract grade-adjustments 1.1.0, as in appeals 1.1.0). The button is now "Tải lại điểm và khiếu nại", because it loads and does not change anything. Six lines in `StudentAppeals.test.tsx` and `StudentAppeals.refresh.test.tsx` look for that name, so they changed with it in a commit of their own; the task foresaw this and it needs an approval.
+- **Rejected:** keeping the old name only to leave the tests alone; changing `unauthorized-any.test.tsx`, which failed because the new link was named like the menu entry "Đề bài": the link was renamed instead.
+- **Validation:** new tests for each of the four changes; backend and frontend checks passed.
+- **By hand:** Hoang agreed to the name "Tải lại điểm và khiếu nại", because it says that the button fetches the newest data, while "Cập nhật" can make students think that they are changing their grade or appeal.
+
+## 2027-01-02 - T165 CI stops edits of existing tests until they are approved (C, Hoang)
+
+- **Tool:** Claude Code (analysis of the tracker task, tests, script, workflow, ADR 0005).
+- **Task:** make CI check the `AGENTS.md` rule on existing tests and eval data, which was text only.
+- **Kept:** every existing test, eval file and label; the required checks and the ruleset of `main`.
+- **Changed:** `scripts/test-edit-guard.mjs` and its list in `.github/`; the job `test-edits`, which the required check `test` needs; W2.3 of the T184 evidence.
+- **Rejected:** `author_association` to recognise a team member, because GitHub returns `CONTRIBUTOR` for ours (seen on the review of #151); an approval tied to the exact head commit, because the ruleset requires merging `main` first and every merge would end it; a second workflow on `pull_request_review`, which leaves two checks with one name.
+- **Found:** the first CI run stopped this pull request itself: the test file of the guard names `@Disabled` and `it.skip` as data. It is now guarded against edits only.
+- **Validation:** 26 tests in temporary repositories, 20 of them red against an empty script. Replayed on the 79 pull requests merged since 2026-12-01: 16 would have needed an approval, 63 pass.
+- **By hand:** Before the merge Hoang compared ADR 0005 with `.github/test-edit-guard.json` and found the three accounts (`henry-banana`, `nphoang-itus`, `ThachHaoo`), the test paths, `eval/dev`, `eval/own` and the files of the guard sufficient for the scope of T165. He agreed that a reviewer other than the author must press Approve on GitHub, because the author, or the author's assistant, could set a label without anybody else having seen the diff. He accepted that the guard can miss an added line that weakens a test, such as an early `return`, so that ordinary test cases can still be added without a separate approval for the guard; the reviewer checks that part of the diff.
 
 ## 2027-01-02 - T132 access matrix of every endpoint (C, Hoang)
 
@@ -1865,3 +1885,13 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Rejected:** Counting the main CI run as evidence for the demo before T183/T115 confirm the SHA, and treating the written test-edit rule alone as full W2.3 credit.
 - **Validation:** Compared each rubric row and weight with the supplied rubric and template. Checked T184 evidence, selected GitHub runs and PRs, and the deployed version endpoint.
 - **By hand:** Pending team review of the points and contribution shares.
+
+## 2027-01-02 - T196 the review queue names the cost cap that stopped a verification (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the labels, the scope of the fix, the G4 result to record).
+- **Task:** when the cost cap refuses the call that verifies a violation, say so in the review queue instead of "Mô hình trả lời unsure", and record the G4 walkthrough on the deployment.
+- **Kept:** the checker, which still sends cause `model`; the backend, the contract, every existing test and eval file.
+- **Changed:** `review-queue.ts` (label, count and Vietnamese reason for the lab cap and the daily cap; a label of its own for any other violation that was not confirmed), one new test file, `docs/pa6/t135-lab-cost-cap.md` and five screenshots.
+- **Rejected:** a new cause from the checker, which would change the contract; looking for the cap text anywhere in the reason, because a model can write the same words.
+- **Validation:** 8 of the 19 new tests failed before the fix and all pass after it. The four `make` commands passed before the push. The fix has not been checked on the deployment.
+- **By hand:** Hiep created the three labs on the deployment, submitted the same file to each as a student, opened the review queue of each lab and took the screenshots. In the lab with the cap 0.0001 he opened C2, where the reason named the cost cap but the label said that the model answered `unsure`; the planning session pointed out the mismatch. He chose to run the fix before the second deployment.

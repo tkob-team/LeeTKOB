@@ -12,6 +12,8 @@ interface Adjustment {
   previousScore: number;
   score: number;
   reviewerId: string;
+  /** Display name (grade-adjustments.md 1.1.0); null when the account has none. */
+  reviewerName?: string | null;
   reason: string;
   adjustedAt: string;
 }
@@ -182,7 +184,7 @@ function GradeForm({
                 {item.previousScore} → {item.score} · {formatDateTime(item.adjustedAt)}
               </p>
               <p>Lý do: {item.reason}</p>
-              <p>Người điều chỉnh: {item.reviewerId}</p>
+              <p>Người điều chỉnh: {item.reviewerName ?? item.reviewerId}</p>
             </div>
           ))}
         </section>
