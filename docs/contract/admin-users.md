@@ -78,7 +78,7 @@ every session of the user ends. An unknown id, and the id of an administrator, i
 ## 5. Scope
 
 - **A lost response loses the password.** The account then exists and a retry gets 409; reset it.
-- No self-registration (T147) and no CSV import (T149).
+- Students can also [register](register.md) themselves. No CSV import (T149).
 - The endpoint does not add the account to a class: a TA is assigned with `POST /classes/{classId}/tas`
   and a student joins with an invite code ([classes](classes.md)).
 

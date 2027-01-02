@@ -1,4 +1,4 @@
-# Class management API — 1.5.0 (T29)
+# Class management API — 1.6.0 (T29)
 
 All endpoints require the existing valid HS256 Bearer JWT (`sub`, `role`, `exp`).
 The user must exist and the signed global role must equal `users.role`; a missing
@@ -21,6 +21,7 @@ add a login screen or an alternative token issuer. User provisioning must set
 | GET `/admin/tas` | ADMIN | — | each item also carries `displayName` (1.2.0) |
 | GET `/admin/classes` | ADMIN | — | 200 array of `{id, name, inviteCode, tas: [{id, email, displayName}], studentCount}` (1.2.0) |
 | GET `/admin/classes/{classId}/members` | ADMIN | — | 200 array of `{id, role, email, displayName}`, TAs first, then by name (1.2.0) |
+| GET `/admin/classes/{classId}/members` | ADMIN | — | each item also carries `studentCode` (1.6.0) |
 | DELETE `/admin/classes/{classId}/tas/{userId}` | ADMIN | — | 204, also on repeat or when the user is not a TA of the class (1.3.0) |
 | DELETE `/admin/classes/{classId}/students/{userId}` | ADMIN | — | 204, also on repeat; 409 member-has-submissions when the student has a submission in a lab of the class (1.3.0) |
 | GET `/admin/classes/{classId}/members` | ADMIN | — | each item also carries `submissionCount` (1.4.0) |
@@ -122,3 +123,8 @@ roster GET `/classes/{classId}/members` are unchanged.
 AdminMemberSubmittedLabCountContractTest covers the distinct-lab count per class (two
 submissions in one lab count once), the zero for TAs and for a class without labs, and
 that the TA roster has no count.
+
+1.6.0 adds `studentCode` to each item of GET `/admin/classes/{classId}/members`: the student
+number given when [registering](register.md), null for a TA and for accounts created in another
+way. It is not verified. Like names and emails it is served only on the `/admin/` path.
+RegistrationContractTest covers it.

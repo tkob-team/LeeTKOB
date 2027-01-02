@@ -30,7 +30,7 @@ final class AccountStateFilter extends OncePerRequestFilter {
   private record State(boolean mustChangePassword, Instant tokensValidAfter) {}
 
   /** Public answers, where a token that the browser happens to send does not matter. */
-  private static final Set<String> PUBLIC = Set.of("/auth/login", "/version");
+  private static final Set<String> PUBLIC = Set.of("/auth/login", "/auth/register", "/version");
 
   private static final String CHANGE_PASSWORD = "/auth/password";
 

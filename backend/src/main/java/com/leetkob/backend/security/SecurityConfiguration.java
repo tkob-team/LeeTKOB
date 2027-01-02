@@ -57,6 +57,8 @@ class SecurityConfiguration {
         .authorizeHttpRequests(a ->
             a.requestMatchers("/auth/login")
                 .permitAll()
+                .requestMatchers(HttpMethod.POST, "/auth/register")
+                .permitAll()
                 .requestMatchers(HttpMethod.GET, "/version")
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/metrics")

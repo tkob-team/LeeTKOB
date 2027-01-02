@@ -106,26 +106,37 @@ class AdminUserController {
         throw invalid("body", "Only email, displayName and role are accepted.");
       }
     }
-    String email = text(root, "email").strip().toLowerCase(Locale.ROOT);
+    String email = checkEmail(text(root, "email"));
+    String displayName = checkDisplayName(text(root, "displayName"));
+    String role = text(root, "role");
+    if (!ROLES.contains(role)) {
+      throw invalid("role", "Must be TA or STUDENT.");
+    }
+    return new NewAccount(email, displayName, role);
+  }
+
+  /** The trimmed, lower-case address, or a 400 that names {@code email}. */
+  static String checkEmail(String value) {
+    String email = value.strip().toLowerCase(Locale.ROOT);
     if (email.length() > AuthController.MAX_EMAIL_CHARS) {
       throw invalid("email", "Must be at most " + AuthController.MAX_EMAIL_CHARS + " characters.");
     }
     if (!EMAIL.matcher(email).matches()) {
       throw invalid("email", "Must be an email address.");
     }
-    String displayName = text(root, "displayName");
-    if (displayName.codePoints().anyMatch(AdminUserController::notText)) {
+    return email;
+  }
+
+  /** The trimmed name, or a 400 that names {@code displayName}. */
+  static String checkDisplayName(String value) {
+    if (value.codePoints().anyMatch(AdminUserController::notText)) {
       throw invalid("displayName", "Must not contain control characters.");
     }
-    displayName = displayName.strip();
+    String displayName = value.strip();
     if (displayName.isEmpty() || displayName.length() > MAX_DISPLAY_NAME_CHARS) {
       throw invalid("displayName", "Must contain 1 to " + MAX_DISPLAY_NAME_CHARS + " characters.");
     }
-    String role = text(root, "role");
-    if (!ROLES.contains(role)) {
-      throw invalid("role", "Must be TA or STUDENT.");
-    }
-    return new NewAccount(email, displayName, role);
+    return displayName;
   }
 
   private JsonNode readObject(HttpServletRequest request) throws IOException {

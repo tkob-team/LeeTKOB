@@ -76,7 +76,8 @@ class AccessMatrixContractTest {
           OUTSIDER, "STUDENT");
 
   /** Endpoints that answer without a token. */
-  private static final Set<String> PUBLIC = Set.of("POST /auth/login", "GET /version");
+  private static final Set<String> PUBLIC =
+      Set.of("POST /auth/login", "POST /auth/register", "GET /version");
 
   private static final String LAB_BODY =
       """

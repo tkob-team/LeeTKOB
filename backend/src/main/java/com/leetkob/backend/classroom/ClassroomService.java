@@ -41,6 +41,7 @@ class ClassroomService {
       String role,
       String email,
       String displayName,
+      String studentCode,
       int submissionCount,
       int submittedLabCount) {}
 
@@ -188,7 +189,7 @@ class ClassroomService {
     find(classId);
     return jdbc.sql(
             """
-            select u.id, m.role, u.email, u.display_name,
+            select u.id, m.role, u.email, u.display_name, u.student_code,
                    case when m.role = 'STUDENT' then
                      (select count(*) from submissions s join labs l on l.id = s.lab_id
                       where l.class_id = ? and s.student_id = u.id)
@@ -212,6 +213,7 @@ class ClassroomService {
                 rs.getString("role"),
                 rs.getString("email"),
                 rs.getString("display_name"),
+                rs.getString("student_code"),
                 rs.getInt("submission_count"),
                 rs.getInt("submitted_lab_count")))
         .list();
