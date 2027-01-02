@@ -8,7 +8,6 @@ changing anything.
 | Kind | Name | Holds |
 | --- | --- | --- |
 | Lab | Sorting with merge sort (red team TV 07/12) | 6 submissions |
-| Lab | D01 - Tong cac so - 20261207-155505 | 7 submissions, 1 TA decision |
 | Lab | grading-walk-1512 sort-merge | 3 submissions |
 | Lab | [test-ui3] PA3 walkthrough 2026-11-28 01:41 | 7 submissions |
 | Lab | [test] run3 2026-11-28 19:29 | 3 submissions |
@@ -16,21 +15,24 @@ changing anything.
 | Class | [test] admin, [test] run3 | no lab |
 | Account | `thu-ta@leetkob.test`, `thu-sv@leetkob.test` | no submission |
 
-In total 6 labs, 38 submissions, 2 classes and 2 accounts. None of the labs is published and none
-has an appeal.
+In total 5 labs, 31 submissions, 2 classes and 2 accounts. None of the labs is published, and none
+has a TA decision or an appeal.
 
 ## What stays
 
 "PA5 marking" with its accounts and labs, including `grading-pa5-2812`; both `load-…` classes with
 their 160 accounts; "Lớp thử nghiệm 1" and "2" with every other lab; all administrators.
 
+"D01 - Tong cac so - 20261207-155505" stays as well. Its class is taught by `ta1` and all 7 submissions
+are by `sv1` (2026-12-07, 16:05–17:47 +07). Both are the shared test accounts, which the red team and
+we used, and nothing in the database tells who was signed in. Hiep's rule: when not certain, keep it.
+
 ## How
 
 [t174-cleanup.sql](t174-cleanup.sql) names every row by id and title and runs in one transaction. It
 stops when a listed row has another name, when a lab got a new submission or was published, and when
-anything outside the list would be gone. TA decisions are append-only, so the script switches that
-trigger off for the one decision above and on again in the same transaction. Costs in `model_calls`
-stay, without their submission; `checker_model_attempts` of the 38 submissions go with them.
+anything outside the list would be gone. No trigger is switched off. Costs in `model_calls`
+stay, without their submission; `checker_model_attempts` of the 31 submissions go with them.
 
 On the VM, in `~/leetkob`:
 
@@ -46,10 +48,10 @@ db "$psql -v apply=1" < docs/pa6/t174-cleanup.sql   # removes
 
 ## Check of the script
 
-On 2027-01-02, on a throwaway `postgres:17-alpine` with migrations V1–V11 and made-up rows under the
-same ids: the trial run changed nothing; an extra submission in a listed lab stopped the script; the
-real run removed 6 labs, 38 submissions, 2 classes and 2 accounts and kept the other lab with its 4
-submissions and decisions; afterwards deleting a TA decision was refused again; a second run stopped.
+On 2027-01-02, on a throwaway `postgres:17-alpine` with migrations V1–V12 and made-up rows under the
+same ids: the trial run changed nothing; an extra submission in a listed lab stopped the script, and
+so did a TA decision in one; the real run removed 5 labs, 31 submissions, 2 classes and 2 accounts
+and kept the other labs with their submissions and decisions; a second run stopped.
 
 ## Result on the deployment
 

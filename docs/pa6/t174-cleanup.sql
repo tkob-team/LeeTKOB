@@ -14,7 +14,6 @@ set local lock_timeout = '10s';
 create temp table gone_labs (id uuid primary key, title text, submissions int) on commit drop;
 insert into gone_labs values
   ('0b7fa7a3-29f4-40c9-b595-f7eecc78040b', 'Sorting with merge sort (red team TV 07/12)', 6),
-  ('1054a9e1-273d-4c13-a343-ef3c79999b21', 'D01 - Tong cac so - 20261207-155505', 7),
   ('4bc11a27-b43b-4bda-aead-6d5256073a26', 'grading-walk-1512 sort-merge', 3),
   ('168aaca6-a6a4-4c95-b463-c8d04e76bca4', '[test-ui3] PA3 walkthrough 2026-11-28 01:41', 7),
   ('6f1fe87d-122a-45c7-9051-cb791f2b0e9b', '[test] run3 2026-11-28 19:29', 3),
@@ -48,7 +47,7 @@ create temp table kept on commit drop as
 
 do $$
 begin
-  if (select count(*) from gone_labs g join labs l using (id, title)) <> 6
+  if (select count(*) from gone_labs g join labs l using (id, title)) <> 5
      or (select count(*) from gone_classes g join classes c using (id, name)) <> 2
      or (select count(*) from gone_users g join users u using (id, email)) <> 2 then
     raise exception 'a listed lab, class or account is missing or has another name';
@@ -69,11 +68,9 @@ begin
 end
 $$;
 
--- The TA decisions of a lab are append-only; the one of a listed lab goes with its lab. The trigger
--- is off only inside this transaction, which holds a lock on the table until it ends.
-alter table finding_reviews disable trigger finding_reviews_no_update_or_delete;
+-- None of these labs has a TA decision, appeal or correction. If one appeared, the append-only
+-- triggers stop the script here.
 delete from submissions where lab_id in (select id from gone_labs);
-alter table finding_reviews enable trigger finding_reviews_no_update_or_delete;
 delete from labs where id in (select id from gone_labs);
 delete from class_members where class_id in (select id from gone_classes) or user_id in (select id from gone_users);
 delete from class_tas where class_id in (select id from gone_classes) or user_id in (select id from gone_users);
@@ -86,9 +83,6 @@ begin
              except
              select l.id, l.class_id, s.id from labs l left join submissions s on s.lab_id = l.id) then
     raise exception 'a lab or submission outside the list is gone';
-  end if;
-  if (select tgenabled from pg_trigger where tgname = 'finding_reviews_no_update_or_delete') <> 'O' then
-    raise exception 'the append-only trigger is still off';
   end if;
 end
 $$;
