@@ -1767,3 +1767,14 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Validation:** new tests `review-queue.hard-rule-reasons.test.ts` (45, of which 12 were red first) and `ReviewQueuePage.hard-rule-cause.test.tsx` (8, of which 1 was red first); the others check what must not change. The nine sentences were compared with `hard_rules.py`, and six of them were also produced by running the checker. The four `make` commands passed before the push.
 - **Not covered:** nothing fails when a sentence changes in the checker later; the page then shows the English sentence.
 - **By hand:** Hiep put this task before the PA#6 deployment, limited it to the frontend, and read the report and the list of reasons not checked by running the checker before merging.
+
+## 2027-01-02 - T193 the model on correct but misleading solutions (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (three runs, the limit of 150 calls, measurement only, what the report must not claim).
+- **Task:** run the real model three times on the 12 correct solutions that T190 had left in `out/`, and record every wrongful deduction and `unsure` in `docs/pa6/t193-semantic-probe.md`.
+- **Kept:** the checker, both prompts, every test, eval file and label; the 12 sources, byte for byte.
+- **Changed:** only the report and this entry. The runs used a copy of the set in the `eval/dev` layout with 24 labels, because `eval.mjs` rejects the original folder.
+- **Rejected:** adding the set to `eval/own`; reporting the recall that `eval.mjs` prints, since no label is `violation`; counting the three disputed labels as wrongful deductions.
+- **Found:** `quick_sort_name` C2, a merge sort named `quickSort`, was a wrongful deduction in all three runs, and the verification confirmed it each time; in run 2 its reason said that the code does not break the constraint while its field said `confirmed: true`. `free_in_helper` C3 was `unsure` once. 51 calls, about 0.024 USD at paid-tier prices.
+- **Validation:** the 12 solutions pass every test, also with sanitizers; the labels were fixed before the first call and their sha256 was the same after the last one. The four `make` commands passed before the push.
+- **By hand:** <SV viết>
