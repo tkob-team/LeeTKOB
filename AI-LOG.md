@@ -1817,6 +1817,27 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Validation:** 10 new solutions, labels fixed by sha256 before the first call; every run is in the report; 449 calls, about 0.21 USD at paid-tier prices. The daily quota ran out in the last run, after the second version had already failed. The four `make` commands passed before the push.
 - **By hand:** Hiep asked why a correct merge sort still lost points, chose to try a fix before the demo, approved the criteria and the stop rule before the change, and accepted the revert when they were not met.
 
+## 2027-01-02 - T177 four wording and navigation fixes from the walkthrough of 2026-12-22 (C, Hoang)
+
+- **Tool:** Claude Code.
+- **Task:** name the TA on the grade page instead of a UUID, put "Vào lớp mới" above the labs, tell a student without a class from one whose class has no lab on the submit page, and rename the refresh button.
+- **Kept:** every assertion of the existing tests except the name of one button.
+- **Changed:** `reviewerName` in each grade adjustment (contract grade-adjustments 1.1.0, as in appeals 1.1.0). The button is now "Tải lại điểm và khiếu nại", because it loads and does not change anything. Six lines in `StudentAppeals.test.tsx` and `StudentAppeals.refresh.test.tsx` look for that name, so they changed with it in a commit of their own; the task foresaw this and it needs an approval.
+- **Rejected:** keeping the old name only to leave the tests alone; changing `unauthorized-any.test.tsx`, which failed because the new link was named like the menu entry "Đề bài": the link was renamed instead.
+- **Validation:** new tests for each of the four changes; backend and frontend checks passed.
+- **By hand:** Hoang agreed to the name "Tải lại điểm và khiếu nại", because it says that the button fetches the newest data, while "Cập nhật" can make students think that they are changing their grade or appeal.
+
+## 2027-01-02 - T165 CI stops edits of existing tests until they are approved (C, Hoang)
+
+- **Tool:** Claude Code (analysis of the tracker task, tests, script, workflow, ADR 0005).
+- **Task:** make CI check the `AGENTS.md` rule on existing tests and eval data, which was text only.
+- **Kept:** every existing test, eval file and label; the required checks and the ruleset of `main`.
+- **Changed:** `scripts/test-edit-guard.mjs` and its list in `.github/`; the job `test-edits`, which the required check `test` needs; W2.3 of the T184 evidence.
+- **Rejected:** `author_association` to recognise a team member, because GitHub returns `CONTRIBUTOR` for ours (seen on the review of #151); an approval tied to the exact head commit, because the ruleset requires merging `main` first and every merge would end it; a second workflow on `pull_request_review`, which leaves two checks with one name.
+- **Found:** the first CI run stopped this pull request itself: the test file of the guard names `@Disabled` and `it.skip` as data. It is now guarded against edits only.
+- **Validation:** 26 tests in temporary repositories, 20 of them red against an empty script. Replayed on the 79 pull requests merged since 2026-12-01: 16 would have needed an approval, 63 pass.
+- **By hand:** Before the merge Hoang compared ADR 0005 with `.github/test-edit-guard.json` and found the three accounts (`henry-banana`, `nphoang-itus`, `ThachHaoo`), the test paths, `eval/dev`, `eval/own` and the files of the guard sufficient for the scope of T165. He agreed that a reviewer other than the author must press Approve on GitHub, because the author, or the author's assistant, could set a label without anybody else having seen the diff. He accepted that the guard can miss an added line that weakens a test, such as an early `return`, so that ordinary test cases can still be added without a separate approval for the guard; the reviewer checks that part of the diff.
+
 ## 2027-01-02 - T132 access matrix of every endpoint (C, Hoang)
 
 - **Tool:** Claude Code (reading the contracts and controllers, the test, the report).
@@ -1826,6 +1847,44 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Rejected:** one hand-written test per endpoint, because a new endpoint would be missed in silence; the matrix compares its rows with the endpoints Spring maps.
 - **Found:** no access error. The first run had one failure, in the test itself: its token had no `exp`, which the event stream reads and every real token has.
 - **Validation:** removing two checks on purpose turned 6 cases red; both were restored.
+- **By hand:** Before the merge Hoang compared two rows of the matrix, "wrong role" and "TA of another class", with `docs/contract/get-review-queue.md`; both match. He checked why a TA of another class gets 404 `lab-not-found`: the API gives the same answer as for a lab that does not exist, so that it does not reveal whether the lab exists, while a role that may not call the endpoint gets 403 `forbidden-role`.
+
+## 2027-01-02 - T183 first PA#6 deployment (C, Hoang)
+
+- **Tool:** Claude Code, over SSH on the VM.
+- **Task:** deploy `main` at `12a4507` after the PA#5 marking, with a database backup.
+- **Kept:** `release.sh` and the configuration on the VM; the images of `pa5` for a rollback.
+- **Changed:** the running version, migrations V11 and V12; `docs/pa6/t183-deployment.md`.
+- **Rejected:** waiting for the open pull requests of T148, T147 and T104, because T110 and T115 need the new version now; skipping the host key check, which failed for the host name after the move of the VM: the saved key of the address matched.
+- **Validation:** times and results are in the document. The main flow through the UI was not walked here.
+- **By hand:** Hoang allowed the database backup and then the deployment of `12a4507`, the newest commit on `main`, to the VM, because T110 needs this version for the TA and student flow and T115 needs it for the demo rehearsal. He also signed in to the deployment and compared the commit in the page footer with `12a4507`.
+
+## 2026-12-23 - T166 PA6 self-assessment preparation (B, Hoa)
+
+- Tool: Codex.
+- Kept: official report template and assessment weights, existing evidence and honest scope.
+- Changed: prepared the four-section draft and a companion evidence index with all feature and workflow rows.
+- Rejected: guessing contribution shares or scores, reporting PA5 CI as final PA6 CI, or claiming a Tool: none task for the team without the member's confirmation.
+- Validation: compared F1-F11 and W1.1-W4.3 to the supplied template and checked cited PR authors. T184, final deployment/demo evidence, team agreement and PDF export/submission remain pending.
+
+## 2027-01-02 - T166 sync the PA6 self-assessment with T184 (B, Hoa)
+
+- **Tool:** Codex.
+- **Kept:** The official four sections, scoring rows and evidence from the prior draft. The team sets the points and shares.
+- **Changed:** Reconciled the original T166 entry with the newer entries from main. Updated the W1-W4 evidence to the T184 examples, checked which changes were merged and recorded the PA5 SHA still served by the VM.
+- **Rejected:** Counting the main CI run as evidence for the demo before T183/T115 confirm the SHA, and treating the written test-edit rule alone as full W2.3 credit.
+- **Validation:** Compared each rubric row and weight with the supplied rubric and template. Checked T184 evidence, selected GitHub runs and PRs, and the deployed version endpoint.
+- **By hand:** Pending team review of the points and contribution shares.
+
+## 2027-01-02 - T196 the review queue names the cost cap that stopped a verification (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the labels, the scope of the fix, the G4 result to record).
+- **Task:** when the cost cap refuses the call that verifies a violation, say so in the review queue instead of "Mô hình trả lời unsure", and record the G4 walkthrough on the deployment.
+- **Kept:** the checker, which still sends cause `model`; the backend, the contract, every existing test and eval file.
+- **Changed:** `review-queue.ts` (label, count and Vietnamese reason for the lab cap and the daily cap; a label of its own for any other violation that was not confirmed), one new test file, `docs/pa6/t135-lab-cost-cap.md` and five screenshots.
+- **Rejected:** a new cause from the checker, which would change the contract; looking for the cap text anywhere in the reason, because a model can write the same words.
+- **Validation:** 8 of the 19 new tests failed before the fix and all pass after it. The four `make` commands passed before the push. The fix has not been checked on the deployment.
+- **By hand:** Hiep created the three labs on the deployment, submitted the same file to each as a student, opened the review queue of each lab and took the screenshots. In the lab with the cap 0.0001 he opened C2, where the reason named the cost cap but the label said that the model answered `unsure`; the planning session pointed out the mismatch. He chose to run the fix before the second deployment.
 
 ## 2027-01-02 - T188 the lab form says who decides a constraint (C, Hoang)
 
@@ -1835,7 +1894,8 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Changed:** `constraint-decider.ts` repeats `banned_names` in TypeScript, and both run `checker/tests/banned_names_examples.json` (declared as a frontend input in `.github/ci-services.json`). "When reviewing the lab" had no page for a TA, so `/ta/labs/{labId}` shows the lab read-only, linked from the constraint count of the lab table.
 - **Rejected:** an endpoint that asks the checker, because the task allows no API change; putting the example into an empty constraint the TA is writing, which could overwrite text.
 - **Found:** Python and JavaScript disagree on U+FEFF as white space; one shared example covers it.
-- **Validation:** 23 shared examples on both sides, 17 more frontend tests; `make` checks passed, except 7 existing checker tests that need Linux process limits and fail on macOS.
+- **Changed after Hiep's review:** the label says "các tên được xét" instead of "cấm", and the guide says why to split a ban and a permission: since T190 a name that the text only allows gives `unsure`, not a violation.
+- **Validation:** 23 shared examples on both sides, 18 more frontend tests; `make` checks passed, except 7 existing checker tests that need Linux process limits and fail on macOS.
 - **By hand:** (Hoang writes this line before the merge.)
 
 ## 2027-01-02 - T104 a TA edits the constraints of a lab (C, Hoang)
@@ -1848,3 +1908,12 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** a finding of a deleted constraint would have blocked Publish for ever, since the count of pending reviews does not look at the constraints; the comparison in the worker prevents it.
 - **Validation:** contract tests for each rule and for sampling, Publish and the score after an edit; worker tests that edit, delete and lower between grading and storing.
 - **By hand:** (Hoang writes this line before the merge.)
+## 2027-01-02 - T148 temporary passwords, changing a password and the reset (C, Hoang)
+
+- **Tool:** Claude Code. Hiep made the first part (#145); this is the rest.
+- **Task:** force a new password at the first sign-in, let everybody change their own, let an administrator reset one.
+- **Kept:** existing accounts and sessions, including the seeded and the marking ones: migration V13 marks nobody. Every existing test.
+- **Changed:** `AccountStateFilter` refuses, on every path, a token older than the last password and an account with a temporary password; `POST /auth/password`; `POST /admin/users/{userId}/password-reset`; the page `/account/password`; contracts `passwords.md` 1.0.0, `admin-users.md` 1.1.0, `post-auth-login.md` 1.2.0.
+- **Rejected:** checking the temporary password only in the browser, because the API would stay open; a claim in the token, because a reset could not end a session; 401 for a wrong current password, because the browser signs out on every 401; a reset button in each table row, because an existing test and the design system keep that column narrow.
+- **Found:** the first version accepted a line break in a password, which no password field can type again; a contract test caught it.
+- **Validation:** backend and frontend checks passed; the access matrix of T132 has rows for both endpoints.

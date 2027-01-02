@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, matchPath, Outlet, useLocation, useNavigate } from 'react-router';
 import { Button } from '../components/ui';
-import { homePath, useAuth } from './auth-context';
+import { homePath, PASSWORD_PATH, useAuth } from './auth-context';
 import { ThemeToggle } from './ThemeToggle';
 import { VersionFooter } from './version';
 
@@ -64,6 +64,9 @@ export function AppLayout({ width, roleLabel, nav, children }: AppLayoutProps) {
           </nav>
           <div className="lk-shell__user">
             <span className="lk-shell__who">{whoLabel(session?.displayName, roleLabel)}</span>
+            <Link to={PASSWORD_PATH} className="lk-shell__link">
+              Đổi mật khẩu
+            </Link>
             <ThemeToggle />
             <Button
               onClick={() => {

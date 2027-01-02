@@ -1,4 +1,11 @@
-import { useEffect, useState, type ClipboardEvent, type SubmitEvent } from 'react';
+import {
+  useEffect,
+  useState,
+  type ClipboardEvent,
+  type SubmitEvent,
+  useRef,
+  type RefObject,
+} from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../../api/client';
 import { problemFrom } from '../../api/problem-message';
@@ -88,7 +95,13 @@ function joinProblem(cause: unknown): ProblemDetails {
 }
 
 /** "Vào lớp bằng mã mời": POST /classes/join; joining a class again is not an error (200). */
-function JoinClassForm({ onJoined }: { onJoined: () => void }) {
+function JoinClassForm({
+  codeInput,
+  onJoined,
+}: {
+  codeInput: RefObject<HTMLInputElement | null>;
+  onJoined: () => void;
+}) {
   const [code, setCode] = useState('');
   const [error, setError] = useState<string>();
   const [problem, setProblem] = useState<ProblemDetails>();
@@ -132,6 +145,7 @@ function JoinClassForm({ onJoined }: { onJoined: () => void }) {
       </h2>
       <FormField label="Mã mời" error={error} help="Trợ giảng gửi mã mời 32 ký tự của lớp.">
         <input
+          ref={codeInput}
           className="lk-mono"
           autoComplete="off"
           spellCheck={false}
@@ -269,6 +283,7 @@ export function StudentLabsPage() {
   const [problem, setProblem] = useState<ProblemDetails>();
   const [now] = useState(() => Date.now());
   const [reload, setReload] = useState(0);
+  const codeInput = useRef<HTMLInputElement>(null);
   usePageTitle('Đề bài');
 
   useEffect(() => {
@@ -297,11 +312,24 @@ export function StudentLabsPage() {
   const formFirst = list ? !list.classes?.length && list.labs.length === 0 : problem !== undefined;
   return (
     <section className="lk-section" aria-labelledby="student-labs-title">
-      <h1 id="student-labs-title" className="lk-page__title">
-        Đề bài
-      </h1>
+      <div className="lk-title-row">
+        <h1 id="student-labs-title" className="lk-page__title">
+          Đề bài
+        </h1>
+        {/* The form is below every lab, out of sight for a student with many of them. */}
+        {list && !formFirst ? (
+          <Button
+            onClick={() => {
+              codeInput.current?.focus();
+            }}
+          >
+            Vào lớp mới
+          </Button>
+        ) : null}
+      </div>
       {formFirst ? null : content}
       <JoinClassForm
+        codeInput={codeInput}
         onJoined={() => {
           setProblem(undefined);
           setReload((n) => n + 1);

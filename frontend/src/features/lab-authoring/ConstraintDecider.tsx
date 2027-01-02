@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { decider } from './constraint-decider';
 
-/** "Luật cứng" with the banned names, or "Mô hình" with the reason; nothing for a blank text. */
+/** "Luật cứng" with the names it looks at (one that the text only allows makes it unsure, T190), or "Mô hình" with the reason; nothing for a blank text. */
 export function ConstraintDecider({ text }: { text: string }) {
   const found = decider(text);
   if (!found) return null;
@@ -14,7 +14,7 @@ export function ConstraintDecider({ text }: { text: string }) {
   }
   return (
     <p className="lk-page__note">
-      <strong>Luật cứng</strong> quyết, cấm:{' '}
+      <strong>Luật cứng</strong> quyết, các tên được xét:{' '}
       {found.names.map((name, index) => (
         <Fragment key={name}>
           {index > 0 ? ', ' : ''}
@@ -39,8 +39,8 @@ export function ConstraintGuide() {
         &quot;Không dùng đệ quy&quot;.
       </p>
       <p className="lk-page__note">
-        Câu cấm và câu cho phép nên là hai ràng buộc riêng: mọi tên trong backtick ở câu &quot;Do
-        not use&quot; đều bị coi là tên cấm.
+        Câu cấm và câu cho phép nên là hai ràng buộc riêng, vì viết chung có thể làm luật cứng không
+        chắc và phải nhờ trợ giảng xem.
       </p>
     </div>
   );

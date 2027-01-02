@@ -32,6 +32,7 @@ class GradeController {
       BigDecimal previousScore,
       BigDecimal score,
       UUID reviewerId,
+      String reviewerName,
       String reason,
       Instant adjustedAt) {}
 
@@ -114,7 +115,9 @@ class GradeController {
   private List<Adjustment> history(UUID submission) {
     return jdbc.sql(
             """
-            select * from grade_adjustments where submission_id = ? order by id desc
+            select a.*, u.display_name as reviewer_name
+            from grade_adjustments a join users u on u.id = a.reviewer_id
+            where a.submission_id = ? order by a.id desc
             """)
         .param(submission)
         .query((row, index) ->
@@ -123,6 +126,7 @@ class GradeController {
                 row.getBigDecimal("previous_score"),
                 row.getBigDecimal("score"),
                 row.getObject("reviewer_id", UUID.class),
+                row.getString("reviewer_name"),
                 row.getString("reason"),
                 row.getTimestamp("adjusted_at").toInstant()))
         .list();

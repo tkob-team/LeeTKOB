@@ -1,6 +1,7 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { AdminClassPage } from '../features/admin/AdminClassPage';
 import { AdminClassesPage } from '../features/admin/AdminClassesPage';
+import { ChangePasswordPage } from '../features/auth/ChangePasswordPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { TaAppealsPage } from '../features/appeals/TaAppealsPage';
 import { TaGradesPage } from '../features/grades/TaGradesPage';
@@ -23,6 +24,14 @@ export const routes: RouteObject[] = [
     element: (
       <PublicLayout>
         <LoginPage />
+      </PublicLayout>
+    ),
+  },
+  {
+    path: '/account/password',
+    element: (
+      <PublicLayout>
+        <ChangePasswordPage />
       </PublicLayout>
     ),
   },

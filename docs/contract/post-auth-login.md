@@ -1,6 +1,6 @@
 # Contract: `POST /auth/login`
 
-Status: 1.1.0 (T129). Source of truth for this endpoint: code and tests must follow this file. The tokens it issues are the Bearer tokens every other contract accepts (see [the intake contract](post-labs-submissions.md), section 1).
+Status: 1.2.0 (T148). Source of truth for this endpoint: code and tests must follow this file. The tokens it issues are the Bearer tokens every other contract accepts (see [the intake contract](post-labs-submissions.md), section 1).
 
 A user signs in with email and password and receives a signed JWT, their role and their
 display name. The browser keeps the token and sends it as `Authorization: Bearer <JWT>` to
@@ -66,7 +66,8 @@ Cache-Control: no-store
 {
   "token": "<compact JWS: header.payload.signature>",
   "role": "TA",
-  "displayName": "Thay Ta"
+  "displayName": "Thay Ta",
+  "mustChangePassword": false
 }
 ```
 
@@ -75,6 +76,7 @@ Cache-Control: no-store
 | `token` | string | Compact JWS, see below. |
 | `role` | string | `ADMIN`, `TA` or `STUDENT`, from `users.role`. Same value as the token's `role` claim. |
 | `displayName` | string or null | `users.display_name`; null when not set. |
+| `mustChangePassword` | boolean | True while the password is temporary: until it is replaced, other endpoints answer 403 ([passwords](passwords.md)). *(1.2.0)* |
 
 The token:
 
@@ -87,7 +89,8 @@ The token:
 | `exp` | `iat` + 8 hours. The verifier rejects expired tokens without clock-skew grace. |
 
 There is no refresh token and no server-side session. Signing out is done by the client
-discarding the token; a token stays valid until `exp`.
+discarding the token; a token stays valid until `exp` or until the password is changed or reset
+([passwords](passwords.md)).
 
 ### Errors (RFC 9457)
 
@@ -120,6 +123,7 @@ The rules of [the intake contract](post-labs-submissions.md#7-changing-this-cont
 | --- | --- |
 | 1.0.0 | First version (T81). |
 | 1.1.0 | The 5-failure lock counts the pair (email, client address) instead of the email alone, so a person at another address can still sign in and nobody can lock an account from a single address for others. The 20-failure limit per client address is unchanged. `Retry-After` and the `too-many-attempts` problem are unchanged. |
+| 1.2.0 | Non-breaking: added `mustChangePassword` (T148). |
 
 ## 7. Contract tests this file requires
 

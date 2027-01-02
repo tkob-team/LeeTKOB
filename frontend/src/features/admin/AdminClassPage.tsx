@@ -19,6 +19,7 @@ import {
 import type { Classroom } from '../lab-authoring/lab-api';
 import { PersonName } from './AdminClassesPage';
 import { BulkRemoveDialog, type BulkResult } from './BulkRemoveDialog';
+import { ResetPasswordDialog, ResetPasswordForm } from './ResetPasswordDialog';
 import {
   HAS_SUBMISSIONS,
   personName,
@@ -219,6 +220,8 @@ export function AdminClassPage() {
   const [tas, setTas] = useState<TaAccount[]>([]);
   const [problem, setProblem] = useState<ProblemDetails>();
   const [removal, setRemoval] = useState<RemovalState>();
+  /** The member whose password is being reset. */
+  const [reset, setReset] = useState<AdminMember>();
   /** Ids of the selected students (B1), on any page; kept across pages and reloads. */
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   /** The student whose checkbox was clicked last, for Shift+click ranges within a page. */
@@ -550,6 +553,16 @@ export function AdminClassPage() {
         )}
       </section>
 
+      {members.length > 0 ? <ResetPasswordForm members={members} onChosen={setReset} /> : null}
+
+      {reset ? (
+        <ResetPasswordDialog
+          member={reset}
+          onClose={() => {
+            setReset(undefined);
+          }}
+        />
+      ) : null}
       <RemoveMemberDialog
         state={removal}
         className={classroom.name}

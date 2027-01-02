@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState, type SubmitEvent } from 'react';
 import { api } from '../../api/client';
 import { localizedFieldErrors, problemFrom } from '../../api/problem-message';
 import type { ProblemDetails } from '../../api/problem';
-import { Button, CopyButton, FormField, ProblemAlert } from '../../components/ui';
+import { Button, FormField, ProblemAlert } from '../../components/ui';
+import { AccountCredential } from './AccountCredential';
 import { accountErrors, EMAIL_EXISTS, type AccountForm, type CreatedAccount } from './admin-api';
 
 const EMPTY: AccountForm = { email: '', displayName: '', role: '' };
@@ -77,19 +78,7 @@ export function CreateAccountPanel({ onClose }: { onClose: () => void }) {
         <h2 id="account-title" className="lk-panel__title" ref={heading} tabIndex={-1}>
           Đã tạo tài khoản {account.role === 'TA' ? 'trợ giảng' : 'sinh viên'}
         </h2>
-        <div className="lk-credential">
-          <span>Email:</span>
-          <span className="lk-mono">{account.email}</span>
-          <CopyButton getText={() => account.email} ariaLabel="Sao chép email" />
-        </div>
-        <div className="lk-credential">
-          <span>Mật khẩu:</span>
-          <code className="lk-mono">{account.temporaryPassword}</code>
-          <CopyButton getText={() => account.temporaryPassword} ariaLabel="Sao chép mật khẩu" />
-        </div>
-        <p>
-          <strong>Mật khẩu chỉ hiện một lần. Hãy sao chép trước khi đóng.</strong>
-        </p>
+        <AccountCredential account={account} />
         <p>
           {account.role === 'TA'
             ? 'Bước tiếp: mở trang của lớp và gán trợ giảng này vào lớp.'

@@ -97,6 +97,7 @@ class AuthController {
     body.put("token", tokens.issue(user.id(), user.role()));
     body.put("role", user.role());
     body.put("displayName", user.displayName());
+    body.put("mustChangePassword", user.mustChangePassword());
     return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body);
   }
 

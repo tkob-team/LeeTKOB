@@ -48,7 +48,7 @@ describe('TA view of a lab (T188)', () => {
     expect(await screen.findByRole('heading', { name: 'Sắp xếp' })).toBeInTheDocument();
     expect(request.mock.calls[0]?.[0]).toBe(`/labs/${lab.id}`);
     const [, hard, model] = within(screen.getByRole('table')).getAllByRole('row');
-    expect(hard).toHaveTextContent('Luật cứng quyết, cấm: std::sort');
+    expect(hard).toHaveTextContent('Luật cứng quyết, các tên được xét: std::sort');
     expect(hard).toHaveTextContent('−3');
     expect(model).toHaveTextContent('Mô hình quyết');
     expect(screen.getByRole('link', { name: 'Hàng chờ' })).toHaveAttribute(

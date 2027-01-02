@@ -1,13 +1,15 @@
 import { ApiProblemError, api, type ApiClient } from '../api/client';
 import type { ProblemFieldError } from '../api/problem';
 import { CLIENT_PREFIX } from '../api/problem-message';
-import type { Credentials, Role, Session } from './auth-context';
+import type { Credentials, PasswordChange, Role, Session } from './auth-context';
 
 /** 200 body of POST /auth/login (docs/contract/post-auth-login.md). */
 interface LoginResponse {
   token: string;
   role: 'ADMIN' | 'TA' | 'STUDENT';
   displayName: string | null;
+  /** Absent from a server older than post-auth-login.md 1.2.0. */
+  mustChangePassword?: boolean;
 }
 
 const ROLES: Partial<Record<string, Role>> = { ADMIN: 'admin', TA: 'ta', STUDENT: 'student' };
@@ -91,7 +93,21 @@ export async function apiLogin(
     role,
     email: trimmed,
     displayName: response.displayName ?? trimmed.split('@')[0] ?? trimmed,
+    ...(response.mustChangePassword ? { mustChangePassword: true } : {}),
   };
+}
+
+/** POST /auth/password (passwords.md): the session with its new token. */
+export async function apiChangePassword(
+  session: Session,
+  change: PasswordChange,
+  client: ApiClient = api,
+): Promise<Session> {
+  const { token } = await client.request<LoginResponse>('/auth/password', {
+    method: 'POST',
+    body: JSON.stringify(change),
+  });
+  return { ...session, token, mustChangePassword: false };
 }
 
 /** Reads `exp` (milliseconds since the epoch) from a JWT payload, or null when absent. */

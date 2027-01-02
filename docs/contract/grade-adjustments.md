@@ -1,6 +1,6 @@
 # Contract: published grade adjustments (T107)
 
-Version 1.0.0. A class TA can correct a published counted submission's score.
+Version 1.1.0. A class TA can correct a published counted submission's score.
 This is independent of the terminal [appeal](appeals.md) decision: a rejected
 appeal is never reopened to correct a grade.
 
@@ -13,8 +13,9 @@ appeal is never reopened to correct a grade.
   Returns 200 with that submission's grade and history, newest first.
 
 A grade is `{submissionId, studentId, score, adjustments}`. Each adjustment has
-`id` (increasing integer), `previousScore`, `score`, `reviewerId`, `reason` and
-`adjustedAt` (RFC 3339 UTC). Repeating a request is another explicit correction
+`id` (increasing integer), `previousScore`, `score`, `reviewerId`, `reviewerName`,
+`reason` and `adjustedAt` (RFC 3339 UTC). `reviewerName` (1.1.0) is the current
+`users.display_name` of `reviewerId`, null when that account has none. Repeating a request is another explicit correction
 and appends another audit event, including when the score stays the same.
 
 Validation order: authentication and persisted role (401), required TA role

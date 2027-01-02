@@ -7,12 +7,22 @@ export interface Session {
   role: Role;
   email: string;
   displayName: string;
+  /** The password is temporary: only the page that replaces it works (passwords.md). */
+  mustChangePassword?: boolean;
 }
 
 export interface Credentials {
   email: string;
   password: string;
 }
+
+export interface PasswordChange {
+  currentPassword: string;
+  newPassword: string;
+}
+
+/** The page where a signed-in user of any role replaces their password. */
+export const PASSWORD_PATH = '/account/password';
 
 /**
  * Why the session ended: `expired` after a 401 or when the token's exp passed (the login page
@@ -27,6 +37,8 @@ export interface AuthState {
   signOutReason?: SignOutReason;
   login: (credentials: Credentials) => Promise<Session>;
   logout: () => void;
+  /** Changes the own password; the session goes on with the new token. */
+  changePassword?: (change: PasswordChange) => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthState | null>(null);

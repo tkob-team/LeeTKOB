@@ -7,6 +7,8 @@ public enum ProblemType {
   UNAUTHENTICATED("unauthenticated", 401, "Authentication is required"),
   INVALID_CREDENTIALS("invalid-credentials", 401, "Email or password is incorrect"),
   FORBIDDEN_ROLE("forbidden-role", 403, "Role is not allowed to submit"),
+  PASSWORD_CHANGE_REQUIRED("password-change-required", 403, "Password change is required"),
+  USER_NOT_FOUND("user-not-found", 404, "User not found"),
   LAB_NOT_FOUND("lab-not-found", 404, "Lab not found"),
   SUBMISSION_NOT_FOUND("submission-not-found", 404, "Submission not found"),
   FINDING_NOT_FOUND("finding-not-found", 404, "Finding not found"),

@@ -192,6 +192,18 @@ class AccessMatrixContractTest {
                 "POST /admin/users",
                 "{\"email\":\"new@example.test\",\"displayName\":\"New\",\"role\":\"TA\"}")
             .allows(ADMIN, 201, denied, "ADMIN"));
+    // passwords.md, admin-users.md 1.1.0. The test accounts have no password: an owner who gets
+    // past the access check is told that the current one is wrong.
+    all.add(
+        endpoint(
+                "POST /auth/password",
+                "{\"currentPassword\":\"wrong\",\"newPassword\":\"long enough\"}")
+            .allows(STUDENT, 400, denied, "ADMIN", "TA", "STUDENT"));
+    all.add(
+        endpoint("POST /admin/users/{userId}/password-reset", null)
+            .at("userId", TA)
+            .allows(ADMIN, 200, denied, "ADMIN")
+            .hides("userId", "user-not-found", ADMIN));
     all.add(
         endpoint("GET /classes/{classId}", null)
             .at("classId", CLASS)

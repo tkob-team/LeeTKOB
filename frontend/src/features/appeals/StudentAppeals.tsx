@@ -87,7 +87,7 @@ function SubmissionAppeals({ labId, submissionId, report, onUpdated }: Props) {
     <section className="lk-stack" aria-label="Khiếu nại khoản trừ">
       <h3>Khiếu nại khoản trừ</h3>
       <Button disabled={refreshing} onClick={() => void refresh()}>
-        Cập nhật khiếu nại và điểm
+        Tải lại điểm và khiếu nại
       </Button>
       <p>Gửi trong 7 ngày kể từ khi công bố điểm. Mỗi khoản trừ chỉ được khiếu nại một lần.</p>
       {Number.isFinite(closes) ? (

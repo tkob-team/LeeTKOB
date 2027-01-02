@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 import java.util.regex.Pattern;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -22,13 +23,14 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** {@code POST /admin/users}, as specified in docs/contract/admin-users.md. */
+/** Accounts created and reset by an administrator, as specified in docs/contract/admin-users.md. */
 @RestController
 class AdminUserController {
 
@@ -61,6 +63,21 @@ class AdminUserController {
     return ResponseEntity.status(HttpStatus.CREATED)
         .cacheControl(CacheControl.noStore())
         .body(created);
+  }
+
+  @PostMapping("/admin/users/{userId}/password-reset")
+  ResponseEntity<CreatedAccount> resetPassword(
+      @AuthenticationPrincipal Jwt jwt, @PathVariable String userId) {
+    service.requireAdmin(jwt);
+    UUID user;
+    try {
+      user = UUID.fromString(userId);
+    } catch (IllegalArgumentException e) {
+      throw invalid("userId", "Must be a UUID.");
+    }
+    return ResponseEntity.ok()
+        .cacheControl(CacheControl.noStore())
+        .body(service.resetPassword(user));
   }
 
   private static void checkContentType(HttpServletRequest request) {
