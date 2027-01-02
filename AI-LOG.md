@@ -1754,6 +1754,15 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Validation:** every SHA is in `main`; the recall numbers were read again from the saved reports and the CI job logs; every GitHub link was opened; `make lint` and `make format-check` passed.
 - **By hand:** Hiep listed the tasks he had kept from the assistant, agreed to present T134 for W1 and the API keys for W4.3, accepted the correction to his own T134 line, and read the two original briefs (`#81` and `#82` in `docs/pa6/t184-brief-t134.md`) to confirm they name only env files and contain no key values before merging.
 
+## 2027-01-02 - T115 prepare the PA6 demo rehearsal (B, Hoa)
+
+- **Tool:** Codex.
+- **Kept:** T184's workflow script and the PA5 recording as fallback.
+- **Changed:** Prepared the F1-F11 rehearsal sequence, operator assignments to confirm, version gate and evidence record.
+- **Rejected:** Treating the earlier PA5 walkthrough as the final PA6 rehearsal.
+- **Validation:** Compared the runbook with the PA6 rubric, checked the fixture and evidence paths, and confirmed the VM still served the PA5 SHA. The team rehearsal follows T183.
+- **By hand:** Hoa chose to put the rehearsal runbook in its own PR and asked for reviewable evidence for the demo checks.
+
 ## 2027-01-01 - T191 a source that the hard rules never finished (A, Hiep)
 
 - **Tool:** Claude Code; claude.ai as the planning session (two pull requests with the hang first, `unsure` at the step limit and on an exception, no trial on the VM).
