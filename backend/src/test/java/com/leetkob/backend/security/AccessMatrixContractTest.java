@@ -61,6 +61,9 @@ class AccessMatrixContractTest {
   private static final UUID PUBLISHED = id(22);
   private static final UUID OTHER_LAB = id(23);
 
+  /** A lab of CLASS that opens tomorrow. */
+  private static final UUID UPCOMING = id(24);
+
   /** One submission each: by STUDENT in ENDED and PUBLISHED, by OUTSIDER in OTHER_LAB. */
   private static final UUID IN_ENDED = id(31);
 
@@ -189,6 +192,18 @@ class AccessMatrixContractTest {
                 "POST /admin/users",
                 "{\"email\":\"new@example.test\",\"displayName\":\"New\",\"role\":\"TA\"}")
             .allows(ADMIN, 201, denied, "ADMIN"));
+    // passwords.md, admin-users.md 1.1.0. The test accounts have no password: an owner who gets
+    // past the access check is told that the current one is wrong.
+    all.add(
+        endpoint(
+                "POST /auth/password",
+                "{\"currentPassword\":\"wrong\",\"newPassword\":\"long enough\"}")
+            .allows(STUDENT, 400, denied, "ADMIN", "TA", "STUDENT"));
+    all.add(
+        endpoint("POST /admin/users/{userId}/password-reset", null)
+            .at("userId", TA)
+            .allows(ADMIN, 200, denied, "ADMIN")
+            .hides("userId", "user-not-found", ADMIN));
     all.add(
         endpoint("GET /classes/{classId}", null)
             .at("classId", CLASS)
@@ -240,6 +255,41 @@ class AccessMatrixContractTest {
             .hides("classId", "class-not-found", OTHER_CLASS));
     all.add(
         endpoint("GET /labs/{labId}", null)
+            .at("labId", ENDED)
+            .allows(STUDENT, 200, role, "TA", "STUDENT")
+            .refuses("TA of another class", OTHER_TA, "lab-not-found")
+            .refuses("student of another class", OUTSIDER, "lab-not-found")
+            .hides("labId", "lab-not-found", OTHER_LAB));
+
+    // constraint-edits.md
+    all.add(
+        endpoint(
+                "POST /labs/{labId}/constraints",
+                "{\"code\":\"C3\",\"text\":\"New\",\"deduction\":1}")
+            .at("labId", UPCOMING)
+            .allows(TA, 201, role, "TA")
+            .refuses("TA of another class", OTHER_TA, "lab-not-found")
+            .hides("labId", "lab-not-found", OTHER_LAB));
+    all.add(
+        endpoint(
+                "PUT /labs/{labId}/constraints/{constraintCode}",
+                "{\"text\":\"Clearer\",\"deduction\":2}")
+            .at("labId", ENDED)
+            .at("constraintCode", "C1")
+            .allows(TA, 200, role, "TA")
+            .refuses("TA of another class", OTHER_TA, "lab-not-found")
+            .hides("labId", "lab-not-found", OTHER_LAB)
+            .hides("constraintCode", "constraint-not-found", null));
+    all.add(
+        endpoint("DELETE /labs/{labId}/constraints/{constraintCode}", null)
+            .at("labId", ENDED)
+            .at("constraintCode", "C1")
+            .allows(TA, 204, role, "TA")
+            .refuses("TA of another class", OTHER_TA, "lab-not-found")
+            .hides("labId", "lab-not-found", OTHER_LAB)
+            .hides("constraintCode", "constraint-not-found", null));
+    all.add(
+        endpoint("GET /labs/{labId}/constraint-edits", null)
             .at("labId", ENDED)
             .allows(STUDENT, 200, role, "TA", "STUDENT")
             .refuses("TA of another class", OTHER_TA, "lab-not-found")
@@ -385,6 +435,10 @@ class AccessMatrixContractTest {
     lab(ENDED, CLASS, "-1 hour", null);
     lab(PUBLISHED, CLASS, "-1 hour", TA);
     lab(OTHER_LAB, OTHER_CLASS, "-1 hour", OTHER_TA);
+    lab(UPCOMING, CLASS, "2 days", null);
+    jdbc.sql("update labs set opens_at = now() + interval '1 day' where id = ?")
+        .param(UPCOMING)
+        .update();
     submission(IN_ENDED, ENDED, STUDENT);
     submission(IN_PUBLISHED, PUBLISHED, STUDENT);
     submission(IN_OTHER_LAB, OTHER_LAB, OUTSIDER);

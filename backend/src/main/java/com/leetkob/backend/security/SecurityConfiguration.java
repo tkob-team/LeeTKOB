@@ -13,6 +13,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -28,6 +29,7 @@ import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
 /** Stateless Bearer JWT (HS256) authentication; every failure is a 401 problem. */
 @Configuration
@@ -39,7 +41,8 @@ class SecurityConfiguration {
   private static final Set<String> ROLES = Set.of("ADMIN", "TA", "STUDENT");
 
   @Bean
-  SecurityFilterChain filterChain(HttpSecurity http, Problems problems) throws Exception {
+  SecurityFilterChain filterChain(HttpSecurity http, Problems problems, JdbcClient jdbc)
+      throws Exception {
     AuthenticationEntryPoint entryPoint =
         (request, response, exception) -> {
           ResponseEntity<byte[]> problem =
@@ -47,11 +50,7 @@ class SecurityConfiguration {
                   new ApiException(
                       ProblemType.UNAUTHENTICATED, "A valid Bearer token is required."),
                   request.getRequestURI());
-          response.setStatus(problem.getStatusCode().value());
-          problem
-              .getHeaders()
-              .forEach((name, values) -> values.forEach(v -> response.addHeader(name, v)));
-          response.getOutputStream().write(problem.getBody());
+          AccountStateFilter.write(response, problem);
         };
     http.csrf(AbstractHttpConfigurer::disable)
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -67,6 +66,7 @@ class SecurityConfiguration {
         .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint))
         .oauth2ResourceServer(
             o -> o.jwt(Customizer.withDefaults()).authenticationEntryPoint(entryPoint));
+    http.addFilterBefore(new AccountStateFilter(jdbc, problems), AuthorizationFilter.class);
     return http.build();
   }
 

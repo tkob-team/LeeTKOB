@@ -177,17 +177,34 @@ class LabRequestParser {
         throw invalid(path, "Must be an object {code, text, deduction}.");
       }
       onlyFields(item, CONSTRAINT_FIELDS, path);
-      JsonNode code = item.get("code");
-      if (code == null || !code.isString() || !CODE.matcher(code.stringValue()).matches()) {
-        throw invalid(path + ".code", "Must be C1 to C99.");
+      Constraint constraint = constraint(item, path + ".");
+      if (!codes.add(constraint.code())) {
+        throw invalid(path + ".code", "Duplicate code " + constraint.code() + ".");
       }
-      if (!codes.add(code.stringValue())) {
-        throw invalid(path + ".code", "Duplicate code " + code.stringValue() + ".");
-      }
-      String text = text(item, "text", path + ".text", MAX_CONSTRAINT_TEXT, true);
-      result.add(new Constraint(code.stringValue(), text, deduction(item, path + ".deduction")));
+      result.add(constraint);
     }
     return result;
+  }
+
+  /** One constraint as the whole body; {@code code} is taken from the path when it is given. */
+  Constraint constraint(HttpServletRequest request, String code) throws IOException {
+    JsonNode root = readObject(request);
+    if (code == null) {
+      onlyFields(root, CONSTRAINT_FIELDS, "body");
+      return constraint(root, "");
+    }
+    onlyFields(root, Set.of("text", "deduction"), "body");
+    return new Constraint(
+        code, text(root, "text", "text", MAX_CONSTRAINT_TEXT, true), deduction(root, "deduction"));
+  }
+
+  private static Constraint constraint(JsonNode item, String prefix) {
+    JsonNode code = item.get("code");
+    if (code == null || !code.isString() || !CODE.matcher(code.stringValue()).matches()) {
+      throw invalid(prefix + "code", "Must be C1 to C99.");
+    }
+    String text = text(item, "text", prefix + "text", MAX_CONSTRAINT_TEXT, true);
+    return new Constraint(code.stringValue(), text, deduction(item, prefix + "deduction"));
   }
 
   private static BigDecimal deduction(JsonNode item, String path) {
@@ -288,7 +305,7 @@ class LabRequestParser {
     }
   }
 
-  private static ApiException invalid(String field, String detail) {
+  static ApiException invalid(String field, String detail) {
     return new ApiException(
         ProblemType.INVALID_REQUEST,
         "The request is invalid.",

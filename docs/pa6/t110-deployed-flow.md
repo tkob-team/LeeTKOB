@@ -1,7 +1,7 @@
 # T110 deployed TA and student flow
 
 The procedure below was used for the first PA#6 release. The [execution record](#execution-record)
-contains the actual deployed results and the remaining telemetry check.
+records the seven deployed checks and the Grafana readback.
 
 ## Setup
 

@@ -168,6 +168,20 @@ class LabRepository {
         .list();
   }
 
+  /** The latest edit of a constraint since the lab opened (FAQ-07), or empty. */
+  Optional<Instant> constraintsEditedAt(UUID labId) {
+    return jdbc.sql(
+            """
+            select max(e.edited_at) as edited_at from constraint_edits e
+            join labs l on l.id = e.lab_id
+            where l.id = ? and e.edited_at >= l.opens_at
+            having max(e.edited_at) is not null
+            """)
+        .param(labId)
+        .query((rs, n) -> rs.getTimestamp("edited_at").toInstant())
+        .optional();
+  }
+
   List<TestRow> tests(UUID labId) {
     return jdbc.sql(
             "select ordinal, input, expected_output from lab_tests where lab_id = ? order by"

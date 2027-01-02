@@ -3,6 +3,8 @@ package com.leetkob.backend.auth;
 import com.leetkob.backend.problem.ApiException;
 import com.leetkob.backend.problem.ProblemType;
 import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -35,10 +37,12 @@ class AdminUserService {
 
   private final JdbcClient jdbc;
   private final PasswordEncoder passwords;
+  private final Clock clock;
 
-  AdminUserService(JdbcClient jdbc, PasswordEncoder passwords) {
+  AdminUserService(JdbcClient jdbc, PasswordEncoder passwords, Clock clock) {
     this.jdbc = jdbc;
     this.passwords = passwords;
+    this.clock = clock;
   }
 
   /** 401 when the caller no longer exists or changed role, 403 when they are not an ADMIN. */
@@ -62,15 +66,13 @@ class AdminUserService {
    * stored in another case; the unique constraint decides between two requests at the same time.
    */
   CreatedAccount create(NewAccount account) {
-    byte[] bytes = new byte[PASSWORD_BYTES];
-    RANDOM.nextBytes(bytes);
-    String password = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    String password = temporaryPassword();
     UUID id = UUID.randomUUID();
     int inserted =
         jdbc.sql(
                 """
-                insert into users (id, email, display_name, role, password_hash)
-                select :id, :email, :name, :role, :hash
+                insert into users (id, email, display_name, role, password_hash, must_change_password)
+                select :id, :email, :name, :role, :hash, true
                 where not exists (select 1 from users where lower(email) = :email)
                 on conflict (email) do nothing
                 """)
@@ -85,5 +87,40 @@ class AdminUserService {
           ProblemType.EMAIL_ALREADY_EXISTS, "An account with this email already exists.");
     }
     return new CreatedAccount(id, account.email(), account.displayName(), account.role(), password);
+  }
+
+  /**
+   * Replaces the password of a TA or student with a new temporary one and ends their sessions.
+   * Administrators are not managed here, so for them the answer is the one for an unknown id.
+   */
+  CreatedAccount resetPassword(UUID user) {
+    String password = temporaryPassword();
+    return jdbc.sql(
+            """
+            update users set password_hash = :hash, must_change_password = true,
+                             tokens_valid_after = cast(:now as timestamptz)
+            where id = :id and role in ('TA', 'STUDENT')
+            returning id, email, display_name, role
+            """)
+        .param("hash", passwords.encode(password))
+        // One second ahead: a token carries whole seconds, and one from this second is old too.
+        .param("now", clock.instant().truncatedTo(ChronoUnit.SECONDS).plusSeconds(1).toString())
+        .param("id", user)
+        .query((row, number) ->
+            new CreatedAccount(
+                row.getObject("id", UUID.class),
+                row.getString("email"),
+                row.getString("display_name"),
+                row.getString("role"),
+                password))
+        .optional()
+        .orElseThrow(
+            () -> new ApiException(ProblemType.USER_NOT_FOUND, "No TA or student has this id."));
+  }
+
+  private static String temporaryPassword() {
+    byte[] bytes = new byte[PASSWORD_BYTES];
+    RANDOM.nextBytes(bytes);
+    return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
   }
 }

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
-import { homePath, loginPath, useAuth, type Role } from './auth-context';
+import { homePath, loginPath, PASSWORD_PATH, useAuth, type Role } from './auth-context';
 
 export interface RequireRoleProps {
   role: Role;
@@ -18,6 +18,7 @@ export function RequireRole({ role, children }: RequireRoleProps) {
     if (signOutReason === 'logout') return <Navigate to="/login" replace />;
     return <Navigate to={loginPath(location.pathname + location.search)} replace />;
   }
+  if (session.mustChangePassword) return <Navigate to={PASSWORD_PATH} replace />;
   if (session.role !== role) return <Navigate to={homePath(session.role)} replace />;
   return children;
 }

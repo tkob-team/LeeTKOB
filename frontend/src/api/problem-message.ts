@@ -31,6 +31,22 @@ const BY_TYPE: Record<string, Message> = {
     title: 'Bạn không có quyền thực hiện thao tác này',
     detail: 'Trang này dành cho vai trò khác.',
   },
+  'constraint-not-found': {
+    title: 'Không tìm thấy ràng buộc',
+    detail: 'Có thể một trợ giảng khác vừa xoá. Tải lại trang để xem bản mới.',
+  },
+  'constraint-edit-not-allowed': {
+    title: 'Lab đã mở nhận bài',
+    detail: 'Không thêm ràng buộc và không tăng khoản trừ được nữa.',
+  },
+  'password-change-required': {
+    title: 'Cần đổi mật khẩu tạm',
+    detail: 'Đăng nhập lại và đặt mật khẩu mới để tiếp tục.',
+  },
+  'user-not-found': {
+    title: 'Không tìm thấy tài khoản',
+    detail: 'Chỉ đặt lại được mật khẩu của trợ giảng và sinh viên.',
+  },
   'class-not-found': {
     title: 'Không tìm thấy lớp',
     detail: 'Lớp không tồn tại hoặc bạn không phải TA của lớp này.',
@@ -67,7 +83,7 @@ const BY_TYPE: Record<string, Message> = {
   },
   'lab-already-published': {
     title: 'Lab đã được công bố',
-    detail: 'Không thể thay đổi quyết định duyệt sau khi đã công bố điểm.',
+    detail: 'Không thể thay đổi ràng buộc hay quyết định duyệt sau khi đã công bố điểm.',
   },
   'lab-not-published': {
     title: 'Lab chưa công bố điểm',
@@ -181,6 +197,8 @@ const FIELD_RULE: Record<string, string> = {
   text: 'Nhập nội dung ràng buộc, tối đa 2000 ký tự.',
   email: 'Nhập email hợp lệ.',
   password: 'Nhập mật khẩu (tối đa 72 byte).',
+  currentPassword: 'Mật khẩu hiện tại không đúng.',
+  newPassword: 'Mật khẩu mới cần ít nhất 8 ký tự, tối đa 72 byte và khác mật khẩu hiện tại.',
   displayName: 'Nhập tên hiển thị, tối đa 100 ký tự.',
   role: 'Chọn vai trò trợ giảng hoặc sinh viên.',
   labId: 'Chọn một lab.',
