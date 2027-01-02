@@ -1817,6 +1817,17 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Validation:** 10 new solutions, labels fixed by sha256 before the first call; every run is in the report; 449 calls, about 0.21 USD at paid-tier prices. The daily quota ran out in the last run, after the second version had already failed. The four `make` commands passed before the push.
 - **By hand:** Hiep asked why a correct merge sort still lost points, chose to try a fix before the demo, approved the criteria and the stop rule before the change, and accepted the revert when they were not met.
 
+## 2027-01-02 - T165 CI stops edits of existing tests until they are approved (C, Hoang)
+
+- **Tool:** Claude Code (analysis of the tracker task, tests, script, workflow, ADR 0005).
+- **Task:** make CI check the `AGENTS.md` rule on existing tests and eval data, which was text only.
+- **Kept:** every existing test, eval file and label; the required checks and the ruleset of `main`.
+- **Changed:** `scripts/test-edit-guard.mjs` and its list in `.github/`; the job `test-edits`, which the required check `test` needs; W2.3 of the T184 evidence.
+- **Rejected:** `author_association` to recognise a team member, because GitHub returns `CONTRIBUTOR` for ours (seen on the review of #151); an approval tied to the exact head commit, because the ruleset requires merging `main` first and every merge would end it; a second workflow on `pull_request_review`, which leaves two checks with one name.
+- **Found:** the first CI run stopped this pull request itself: the test file of the guard names `@Disabled` and `it.skip` as data. It is now guarded against edits only.
+- **Validation:** 26 tests in temporary repositories, 20 of them red against an empty script. Replayed on the 79 pull requests merged since 2026-12-01: 16 would have needed an approval, 63 pass.
+- **By hand:** Before the merge Hoang compared ADR 0005 with `.github/test-edit-guard.json` and found the three accounts (`henry-banana`, `nphoang-itus`, `ThachHaoo`), the test paths, `eval/dev`, `eval/own` and the files of the guard sufficient for the scope of T165. He agreed that a reviewer other than the author must press Approve on GitHub, because the author, or the author's assistant, could set a label without anybody else having seen the diff. He accepted that the guard can miss an added line that weakens a test, such as an early `return`, so that ordinary test cases can still be added without a separate approval for the guard; the reviewer checks that part of the diff.
+
 ## 2027-01-02 - T132 access matrix of every endpoint (C, Hoang)
 
 - **Tool:** Claude Code (reading the contracts and controllers, the test, the report).
