@@ -1,7 +1,7 @@
 import { ApiProblemError, api, type ApiClient } from '../api/client';
 import type { ProblemFieldError } from '../api/problem';
 import { CLIENT_PREFIX } from '../api/problem-message';
-import type { Credentials, PasswordChange, Role, Session } from './auth-context';
+import type { Credentials, PasswordChange, Registration, Role, Session } from './auth-context';
 
 /** 200 body of POST /auth/login (docs/contract/post-auth-login.md). */
 interface LoginResponse {
@@ -95,6 +95,24 @@ export async function apiLogin(
     displayName: response.displayName ?? trimmed.split('@')[0] ?? trimmed,
     ...(response.mustChangePassword ? { mustChangePassword: true } : {}),
   };
+}
+
+/** POST /auth/register (register.md): the new account is signed in at once. */
+export async function apiRegister(
+  registration: Registration,
+  client: ApiClient = api,
+): Promise<Session> {
+  const email = registration.email.trim();
+  const { token, displayName } = await client.request<LoginResponse>('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({
+      email,
+      password: registration.password,
+      displayName: registration.displayName.trim(),
+      studentCode: registration.studentCode.trim(),
+    }),
+  });
+  return { token, role: 'student', email, displayName: displayName ?? email };
 }
 
 /** POST /auth/password (passwords.md): the session with its new token. */

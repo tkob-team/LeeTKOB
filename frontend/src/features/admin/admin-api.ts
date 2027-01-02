@@ -22,6 +22,8 @@ export interface AdminMember {
   role: 'TA' | 'STUDENT';
   email: string | null;
   displayName: string | null;
+  /** Student number given when registering (1.6.0), not verified; null for other accounts. */
+  studentCode?: string | null;
   /** Submissions of a student in the labs of this class (1.4.0); always 0 for a TA. */
   submissionCount: number;
   /**

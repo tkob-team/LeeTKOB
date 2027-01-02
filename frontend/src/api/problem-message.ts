@@ -55,6 +55,10 @@ const BY_TYPE: Record<string, Message> = {
     title: 'Email này đã có tài khoản',
     detail: 'Dùng email khác. Tài khoản đang có không thay đổi.',
   },
+  'student-code-already-exists': {
+    title: 'MSSV này đã có tài khoản',
+    detail: 'Kiểm tra lại MSSV, hoặc liên hệ quản trị viên nếu đó là MSSV của bạn.',
+  },
   'lab-not-found': {
     title: 'Không tìm thấy lab',
     detail: 'Lab không tồn tại hoặc không thuộc lớp của bạn.',
@@ -192,6 +196,7 @@ const FIELD_RULE: Record<string, string> = {
   currentPassword: 'Mật khẩu hiện tại không đúng.',
   newPassword: 'Mật khẩu mới cần ít nhất 8 ký tự, tối đa 72 byte và khác mật khẩu hiện tại.',
   displayName: 'Nhập tên hiển thị, tối đa 100 ký tự.',
+  studentCode: 'MSSV gồm 5 đến 20 chữ cái và chữ số.',
   role: 'Chọn vai trò trợ giảng hoặc sinh viên.',
   labId: 'Chọn một lab.',
   name: 'Nhập tên lớp, tối đa 200 ký tự.',

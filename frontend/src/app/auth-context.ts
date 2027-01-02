@@ -16,6 +16,14 @@ export interface Credentials {
   password: string;
 }
 
+/** What a student gives to create their account (register.md). */
+export interface Registration {
+  email: string;
+  password: string;
+  displayName: string;
+  studentCode: string;
+}
+
 export interface PasswordChange {
   currentPassword: string;
   newPassword: string;
@@ -36,6 +44,8 @@ export interface AuthState {
   /** Optional so hand-built test states without it read as null. */
   signOutReason?: SignOutReason;
   login: (credentials: Credentials) => Promise<Session>;
+  /** Creates a student account and signs in with it. */
+  register?: (registration: Registration) => Promise<Session>;
   logout: () => void;
   /** Changes the own password; the session goes on with the new token. */
   changePassword?: (change: PasswordChange) => Promise<void>;

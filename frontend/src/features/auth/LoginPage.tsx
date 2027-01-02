@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
-import { Navigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import { ApiProblemError } from '../../api/client';
 import type { ProblemDetails } from '../../api/problem';
 import { fieldErrorMessage, localizeProblem } from '../../api/problem-message';
@@ -226,6 +226,9 @@ export function LoginPage() {
             {pending ? 'Đang đăng nhập…' : 'Đăng nhập'}
           </Button>
         </div>
+        <p className="lk-page__note">
+          Sinh viên chưa có tài khoản? <Link to="/register">Đăng ký</Link>
+        </p>
         <p className="lk-page__note">Quên mật khẩu? Liên hệ trợ giảng hoặc quản trị viên.</p>
       </form>
     </main>

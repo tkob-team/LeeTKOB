@@ -3,6 +3,7 @@ import { AdminClassPage } from '../features/admin/AdminClassPage';
 import { AdminClassesPage } from '../features/admin/AdminClassesPage';
 import { ChangePasswordPage } from '../features/auth/ChangePasswordPage';
 import { LoginPage } from '../features/auth/LoginPage';
+import { RegisterPage } from '../features/auth/RegisterPage';
 import { TaAppealsPage } from '../features/appeals/TaAppealsPage';
 import { TaGradesPage } from '../features/grades/TaGradesPage';
 import { CreateLabRoute } from '../features/lab-authoring/CreateLabRoute';
@@ -23,6 +24,14 @@ export const routes: RouteObject[] = [
     element: (
       <PublicLayout>
         <LoginPage />
+      </PublicLayout>
+    ),
+  },
+  {
+    path: '/register',
+    element: (
+      <PublicLayout>
+        <RegisterPage />
       </PublicLayout>
     ),
   },

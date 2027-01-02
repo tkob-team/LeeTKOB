@@ -523,7 +523,10 @@ export function AdminClassPage() {
                           />
                         </td>
                         <td className="lk-wrap">{name}</td>
-                        <td className="lk-wrap">{student.email ?? '—'}</td>
+                        <td className="lk-wrap">
+                          {student.email ?? '—'}
+                          {student.studentCode ? ` · MSSV ${student.studentCode}` : ''}
+                        </td>
                         <td>{submittedLabel(student)}</td>
                         <td className="lk-col-actions">
                           <span
