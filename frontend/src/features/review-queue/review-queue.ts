@@ -211,12 +211,17 @@ export function toRows(items: ReviewItem[]): QueueRow[] {
   return rows;
 }
 
+interface ReasonRule {
+  pattern: RegExp;
+  text: (match: RegExpExecArray) => string;
+}
+
 /**
  * Reasons written by the checker's hard rules (checker/src/checker/hard_rules.py), in the exact
- * form it produces, and their Vietnamese text. Only hard-rule reasons are rewritten; a model's
+ * form it produces, and their Vietnamese text. A list of names is "`a`" or "`a`, `b`". A model's
  * reason is shown as the model wrote it.
  */
-const HARD_RULE_REASON: { pattern: RegExp; text: (match: RegExpExecArray) => string }[] = [
+const HARD_RULE_REASON: ReasonRule[] = [
   {
     // "uses banned `std::sort`" or "uses banned `qsort`, `std::sort`"
     pattern: /^uses banned ((?:`[^`]+`)(?:, `[^`]+`)*)$/,
@@ -227,13 +232,68 @@ const HARD_RULE_REASON: { pattern: RegExp; text: (match: RegExpExecArray) => str
     pattern: /^the source could not be parsed$/,
     text: () => 'Không phân tích được mã nguồn, cần trợ giảng xem.',
   },
+  {
+    pattern: /^the source needs too many steps to decide$/,
+    text: () => 'Mã nguồn quá phức tạp để luật cứng kết luận, cần trợ giảng xem.',
+  },
+  {
+    pattern: /^the source is nested too deeply to decide$/,
+    text: () => 'Mã nguồn lồng quá sâu để luật cứng kết luận, cần trợ giảng xem.',
+  },
+  {
+    pattern: /^cannot check ((?:`[^`]+`)(?:, `[^`]+`)*): not a C\+\+ identifier$/,
+    text: (match) =>
+      `Luật cứng không kiểm được ${match[1] ?? ''} vì không phải tên hợp lệ trong C++, cần trợ giảng xem.`,
+  },
+  {
+    pattern: /^uses only ((?:`[^`]+`)(?:, `[^`]+`)*), which the constraint allows or recommends$/,
+    text: (match) =>
+      `Chỉ dùng ${match[1] ?? ''}, là tên mà ràng buộc cho phép hoặc khuyên dùng, cần trợ giảng xem.`,
+  },
+  {
+    pattern: /^a macro may stand for a banned name$/,
+    text: () => 'Có macro có thể thay cho tên bị cấm, cần trợ giảng xem.',
+  },
+  {
+    pattern: /^the banned name may be the student's own or the library's$/,
+    text: () => 'Chưa rõ tên bị cấm là của sinh viên hay của thư viện, cần trợ giảng xem.',
+  },
+  {
+    pattern: /^an alias that is never used names a banned type$/,
+    text: () => 'Có bí danh (alias) trỏ tới kiểu bị cấm nhưng không được dùng, cần trợ giảng xem.',
+  },
+  {
+    pattern: /^a macro uses `do \{ \} while \(0\)`, which never repeats$/,
+    text: () => 'Macro dùng `do { } while (0)`, vòng này không lặp, cần trợ giảng xem.',
+  },
+  {
+    pattern: /^`break` ends a case of a `switch`$/,
+    text: () => '`break` dùng để kết thúc một case của `switch`, cần trợ giảng xem.',
+  },
 ];
+
+/**
+ * A hard rule that raised an error (checker/src/checker/cli.py): the checker stores it as a
+ * guardrail finding. Every other guardrail reason is shown as sent.
+ */
+const GUARDRAIL_REASON: ReasonRule[] = [
+  {
+    pattern: /^hard rule failed: (\w+)$/,
+    text: (match) => `Luật cứng gặp lỗi khi chạy (${match[1] ?? ''}), cần trợ giảng xem.`,
+  },
+];
+
+const REASON_RULES: Record<FindingSource, ReasonRule[]> = {
+  hard_rule: HARD_RULE_REASON,
+  guardrail: GUARDRAIL_REASON,
+  model: [],
+};
 
 /** The reason to show in the panel: Vietnamese for a hard rule, as sent otherwise. */
 export function reasonText(finding: Pick<ConstraintFinding, 'source' | 'reason'>): string | null {
-  const { reason } = finding;
-  if (reason === null || finding.source !== 'hard_rule') return reason;
-  for (const rule of HARD_RULE_REASON) {
+  const { source, reason } = finding;
+  if (reason === null || source === null) return reason;
+  for (const rule of REASON_RULES[source]) {
     const match = rule.pattern.exec(reason);
     if (match) return rule.text(match);
   }
