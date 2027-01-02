@@ -1817,6 +1817,16 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Validation:** 10 new solutions, labels fixed by sha256 before the first call; every run is in the report; 449 calls, about 0.21 USD at paid-tier prices. The daily quota ran out in the last run, after the second version had already failed. The four `make` commands passed before the push.
 - **By hand:** Hiep asked why a correct merge sort still lost points, chose to try a fix before the demo, approved the criteria and the stop rule before the change, and accepted the revert when they were not met.
 
+## 2027-01-02 - T183 first PA#6 deployment (C, Hoang)
+
+- **Tool:** Claude Code, over SSH on the VM.
+- **Task:** deploy `main` at `12a4507` after the PA#5 marking, with a database backup.
+- **Kept:** `release.sh` and the configuration on the VM; the images of `pa5` for a rollback.
+- **Changed:** the running version, migrations V11 and V12; `docs/pa6/t183-deployment.md`.
+- **Rejected:** waiting for the open pull requests of T148, T147 and T104, because T110 and T115 need the new version now; skipping the host key check, which failed for the host name after the move of the VM: the saved key of the address matched.
+- **Validation:** times and results are in the document. The main flow through the UI was not walked here.
+- **By hand:** Hoang allowed the database backup and then the deployment of `12a4507`, the newest commit on `main`, to the VM, because T110 needs this version for the TA and student flow and T115 needs it for the demo rehearsal. He also signed in to the deployment and compared the commit in the page footer with `12a4507`.
+
 ## 2026-12-23 - T166 PA6 self-assessment preparation (B, Hoa)
 
 - Tool: Codex.
