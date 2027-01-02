@@ -1907,4 +1907,4 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** Python and JavaScript disagree on U+FEFF as white space; one shared example covers it.
 - **Changed after Hiep's review:** the label says "các tên được xét" instead of "cấm", and the guide says why to split a ban and a permission: since T190 a name that the text only allows gives `unsure`, not a violation.
 - **Validation:** 23 shared examples on both sides, 18 more frontend tests; `make` checks passed, except 7 existing checker tests that need Linux process limits and fail on macOS.
-- **By hand:** (Hoang writes this line before the merge.)
+- **By hand:** Before the merge Hoang typed `Do not use std::sort` in the form that creates a lab and saw the label change from "Mô hình quyết" to "Luật cứng quyết" once `std::sort` stood in backticks. He found the guide clear enough for a TA, because it has an example with the names in backticks and explains why a ban and a permission should be two constraints.
