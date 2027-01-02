@@ -1788,4 +1788,4 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Rejected:** both versions of the prompt: `quick_sort_name` was still a violation in 2 of 3 runs, then in 1 of 3; a third version and a repeated run, which the stop rule forbids; changing the criterion on caught violations after seeing that it depends on the evidence of the first call.
 - **Found:** the verification can describe a split, a recursion and a merge and still call it quick sort. The correct solutions of the new set never reached the verification, so that set does not reproduce the problem.
 - **Validation:** 10 new solutions, labels fixed by sha256 before the first call; every run is in the report; 449 calls, about 0.21 USD at paid-tier prices. The daily quota ran out in the last run, after the second version had already failed. The four `make` commands passed before the push.
-- **By hand:** <SV viết>
+- **By hand:** Hiep asked why a correct merge sort still lost points, chose to try a fix before the demo, approved the criteria and the stop rule before the change, and accepted the revert when they were not met.
