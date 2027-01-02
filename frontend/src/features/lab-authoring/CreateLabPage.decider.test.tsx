@@ -51,8 +51,18 @@ describe('create lab: who decides a constraint (T188)', () => {
     );
 
     fireEvent.change(text, { target: { value: 'Do not use `std::sort` or `qsort`' } });
-    expect(group).toHaveTextContent('Luật cứng quyết, cấm: std::sort, qsort');
+    expect(group).toHaveTextContent('Luật cứng quyết, các tên được xét: std::sort, qsort');
     expect(group).not.toHaveTextContent('Mô hình');
+  });
+
+  it('does not call a name banned that the text allows', () => {
+    press('Thêm ràng buộc');
+    fireEvent.change(screen.getByLabelText('Nội dung'), {
+      target: { value: 'Do not use `std::vector`. Use `new` instead.' },
+    });
+    const group = screen.getByRole('group', { name: 'Ràng buộc 1' });
+    expect(group).toHaveTextContent('Luật cứng quyết, các tên được xét: std::vector, new');
+    expect(group).not.toHaveTextContent('cấm');
   });
 
   it('adds a hard-rule example and keeps the constraints already written', () => {
@@ -63,7 +73,7 @@ describe('create lab: who decides a constraint (T188)', () => {
     expect(first).toHaveValue('Không dùng đệ quy');
     expect(second).toHaveValue('Do not call `std::sort` or `qsort`.');
     expect(screen.getByRole('group', { name: 'Ràng buộc 2' })).toHaveTextContent(
-      'Luật cứng quyết, cấm: std::sort, qsort',
+      'Luật cứng quyết, các tên được xét: std::sort, qsort',
     );
   });
 
@@ -80,7 +90,7 @@ describe('create lab: who decides a constraint (T188)', () => {
     Object.defineProperty(file, 'webkitRelativePath', { value: 'sort/constraints.json' });
     fireEvent.change(screen.getByLabelText('Chọn thư mục bài'), { target: { files: [file] } });
     expect(await screen.findByRole('group', { name: 'Ràng buộc 1' })).toHaveTextContent(
-      'Luật cứng quyết, cấm: goto',
+      'Luật cứng quyết, các tên được xét: goto',
     );
     expect(screen.getByRole('group', { name: 'Ràng buộc 2' })).toHaveTextContent('Mô hình quyết');
   });
