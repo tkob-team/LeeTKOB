@@ -74,11 +74,14 @@ isolated sessions in the synthetic class `Lớp thử nghiệm 1`. The
 | 4. Sample, block, review | Pass | The UI requested sampling and received 200 after the deadline. The pending set held student 2's C1 and C2 violations and a sampled C2 pass from student 1. Both violation findings cited line 11. The disabled Publish control matched `409 review-incomplete` with 3 pending reviews on the server. All three TA review writes returned 200 and the saved reasons were visible after reload. |
 | 5. Publish | Pass | The Publish response returned 200 at 17:48:51 ICT. Student 1 saw 10/10 and student 2 saw 3/10 with both deductions. [Published TA queue](t110-run/ta-published-review.png) |
 | 6. Appeal and decide | Pass | Both appeals returned 201. TA resolution returned 200 for each. C1 was rejected and C2 accepted. Reviewer, reason and resolution time were visible after reload. Student 2 rose from 3/10 to 7/10 with only C1 deducted, while student 1 remained at 10/10. [Final student view](t110-run/student-result-7.png) |
-| 7. Persist and trace | Partial | TA publication and both student results survived reload and the VM still served the exact original SHA. Loki and Tempo readback remains pending as described below. |
+| 7. Persist and trace | Pass | TA publication and both student results survived reload. The VM still served the exact original SHA. The same submission produced 18 Loki events and a 22-span Tempo trace across the API, judge worker and checker worker. [Sanitized readback](t110-run/observability.json) |
 
-Grafana Explore and the operations dashboard returned HTTP 503 at 17:46 ICT, and the blocker
-was reported during the run. Both pages returned HTTP 200 at 17:50, but Explore redirected the
-Playwright session to sign-in and its anonymous datasource request returned HTTP 401. An
-authorized Grafana viewer can query Loki by submission `62cc56e3-c8e2-4645-b724-e7732f7491e2`
-and Tempo by expected trace ID `62cc56e3c8e24645b724e7732f7491e2`. The Tempo ID is derived from
-the submission UUID. Actual log events and trace spans still need a viewer readback.
+Grafana initially returned HTTP 503 at 17:46 ICT. At 17:50, it was responding and Explore
+required sign-in. Readback then succeeded through the authorized Grafana session. Loki queried
+17:43 to 17:51 ICT for the student 2 submission. All 18 events matched that submission, including
+queue intake, sandbox compilation and runs, judgment, and checker/model activity. Tempo returned
+a single matching trace with 22 spans: 1 API, 11 judge worker and 10 checker worker. The 21 child
+spans linked to parents present in the trace. The [filtered JSON](t110-run/observability.json)
+includes the query, exact query window, readback timestamp and trace ID.
+[Inspect the trace in Grafana](https://fondmoss2861.grafana.net/api/datasources/proxy/uid/grafanacloud-traces/api/traces/62cc56e3c8e24645b724e7732f7491e2)
+with authorized stack access.

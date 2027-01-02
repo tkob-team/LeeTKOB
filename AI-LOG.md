@@ -1591,7 +1591,7 @@
 - **Kept:** T110's synthetic class procedure and the repository's sort-merge fixtures.
 - **Changed:** Recorded the results of the deployed walkthrough at `12a4507`, including the two precondition refusals, grade transitions, and redacted screenshots.
 - **Rejected:** Counting a derived trace ID or a Grafana sign-in page as telemetry evidence.
-- **Validation:** Cases 1-6 passed. In case 7, published states survived reload and the deploy SHA matched. Loki and Tempo readback still requires viewer access.
+- **Validation:** All seven cases passed. Published states survived reload, the deploy SHA matched, and the authorized Grafana readback found 18 matching Loki events and a connected 22-span Tempo trace across all three services.
 - **By hand:** Hoa provided the three test sessions and required a new `[T110]` lab, isolated browser sessions and redacted evidence.
 
 ## 2026-12-22 - T164: PA#5 walkthrough result (A, Hiep)
