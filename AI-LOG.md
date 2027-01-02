@@ -1799,4 +1799,4 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Rejected:** one hand-written test per endpoint, because a new endpoint would be missed in silence; the matrix compares its rows with the endpoints Spring maps.
 - **Found:** no access error. The first run had one failure, in the test itself: its token had no `exp`, which the event stream reads and every real token has.
 - **Validation:** removing two checks on purpose turned 6 cases red; both were restored.
-- **By hand:** (Hoang writes this line before the merge.)
+- **By hand:** Before the merge Hoang compared two rows of the matrix, "wrong role" and "TA of another class", with `docs/contract/get-review-queue.md`; both match. He checked why a TA of another class gets 404 `lab-not-found`: the API gives the same answer as for a lab that does not exist, so that it does not reveal whether the lab exists, while a role that may not call the endpoint gets 403 `forbidden-role`.
