@@ -7,7 +7,7 @@ Team total we claim: **__ / 100** (build + workflow)
 | Student ID | Full name | Share (%) | What this member did (commits, files, log entries) |
 |---|---|---|---|
 | 23120255 | Lê Tấn Hiệp | TBD | Review/Publish, checker verification and cost cap, load, release and PA5 evidence (PRs #82, #89, #137, #141, #147). |
-| 23120262 | Tống Dương Thái Hoà | TBD | Judge queue, sandbox classification, observability and post-mortem (PRs #25, #72, #92, #113, #117, #133, #134, #135, #136). |
+| 23120262 | Tống Dương Thái Hoà | TBD | Judge queue, sandbox classification and the exit 137 follow-up, observability, migration safety, TA limit causes, Vietnamese model reasons, false-positive investigation and normalized verdict reuse (PRs #25, #72, #92, #113, #117, #133, #134, #135, #136, #150, #151, #152, #154, #156, #163, #166). |
 | 23120264 | Nguyễn Phúc Hoàng | TBD | Accounts/classes UI, eval gate, appeals and grade adjustment (PRs #14, #126, #127, #148; T119 in AI-LOG.md). |
 
 Total: TBD (must equal 100). Agreement from all three members is pending.
