@@ -1908,3 +1908,14 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Changed after Hiep's review:** the label says "các tên được xét" instead of "cấm", and the guide says why to split a ban and a permission: since T190 a name that the text only allows gives `unsure`, not a violation.
 - **Validation:** 23 shared examples on both sides, 18 more frontend tests; `make` checks passed, except 7 existing checker tests that need Linux process limits and fail on macOS.
 - **By hand:** Before the merge Hoang typed `Do not use std::sort` in the form that creates a lab and saw the label change from "Mô hình quyết" to "Luật cứng quyết" once `std::sort` stood in backticks. He found the guide clear enough for a TA, because it has an example with the names in backticks and explains why a ban and a permission should be two constraints.
+
+## 2027-01-02 - T148 temporary passwords, changing a password and the reset (C, Hoang)
+
+- **Tool:** Claude Code. Hiep made the first part (#145); this is the rest.
+- **Task:** force a new password at the first sign-in, let everybody change their own, let an administrator reset one.
+- **Kept:** existing accounts and sessions, including the seeded and the marking ones: migration V13 marks nobody. Every existing test.
+- **Changed:** `AccountStateFilter` refuses, on every path, a token older than the last password and an account with a temporary password; `POST /auth/password`; `POST /admin/users/{userId}/password-reset`; the page `/account/password`; contracts `passwords.md` 1.0.0, `admin-users.md` 1.1.0, `post-auth-login.md` 1.2.0.
+- **Rejected:** checking the temporary password only in the browser, because the API would stay open; a claim in the token, because a reset could not end a session; 401 for a wrong current password, because the browser signs out on every 401; a reset button in each table row, because an existing test and the design system keep that column narrow.
+- **Found:** the first version accepted a line break in a password, which no password field can type again; a contract test caught it.
+- **Validation:** backend and frontend checks passed; the access matrix of T132 has rows for both endpoints.
+- **By hand:** Hoang chose to open `/student/labs` directly in a private window, to check whether a temporary password can be used outside the page that changes it. The assistant checked this on localhost: `sv2` was sent to `/account/password`, and reached the list of labs after changing the password.

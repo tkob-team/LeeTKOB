@@ -1,8 +1,9 @@
-# Contract: `POST /admin/users`
+# Contract: accounts created and reset by an administrator
 
-Status: 1.0.0 (first part of T148). Source of truth for this endpoint: code and tests must follow
-this file. An administrator creates one TA or student account. The server generates the password and
-returns it once, in the response that creates the account.
+Status: 1.1.0 (T148). Source of truth for `POST /admin/users` (sections 1 to 3) and
+`POST /admin/users/{userId}/password-reset` (section 4). The server generates the password and
+returns it once. It is temporary: the user must replace it before doing anything else
+([passwords](passwords.md)).
 
 ## 1. Who may call it
 
@@ -65,17 +66,25 @@ account can sign in with it at once.
 | `urn:leetkob:problem:email-already-exists` | 409 | An account has this email in any letter case. That account is not changed. Of several requests at the same time for one email, one gets 201 and the others 409. |
 | `urn:leetkob:problem:unsupported-media-type` | 415 | Section 2. |
 
-## 4. Scope
+## 4. `POST /admin/users/{userId}/password-reset`
 
-- **No forced password change at the first sign-in**, and no password change or reset. This is the
-  rest of T148 and later work.
-- **A lost response loses the password.** The account then exists, a retry gets 409, and without a
-  reset the account cannot be used.
+For a user who lost their password, or an account whose first password was lost. No body. Callers as
+in section 1, then `userId` is a UUID (400 `invalid-request`).
+
+200 with the shape of the 201 above and a new `temporaryPassword`. The old password stops working and
+every session of the user ends. An unknown id, and the id of an administrator, is 404
+`urn:leetkob:problem:user-not-found`: administrators are not managed here.
+
+## 5. Scope
+
+- **A lost response loses the password.** The account then exists and a retry gets 409; reset it.
 - No self-registration (T147) and no CSV import (T149).
 - The endpoint does not add the account to a class: a TA is assigned with `POST /classes/{classId}/tas`
   and a student joins with an invite code ([classes](classes.md)).
 
-## 5. Contract tests
+## 6. Contract tests
+
+The reset and the temporary state are covered by `PasswordContractTest`.
 
 `backend/src/test/java/com/leetkob/backend/auth/AdminUsersContractTest.java`:
 
@@ -95,3 +104,4 @@ account can sign in with it at once.
 | Version | Change |
 | --- | --- |
 | 1.0.0 | First version. |
+| 1.1.0 | The password is temporary and must be replaced (T148); added the reset. |

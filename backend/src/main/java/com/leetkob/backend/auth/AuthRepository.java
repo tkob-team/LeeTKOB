@@ -10,7 +10,8 @@ import org.springframework.stereotype.Repository;
 class AuthRepository {
 
   /** An account; {@code passwordHash} and {@code displayName} may be null. */
-  record Account(UUID id, String passwordHash, String role, String displayName) {}
+  record Account(
+      UUID id, String passwordHash, String role, String displayName, boolean mustChangePassword) {}
 
   private final JdbcClient jdbc;
 
@@ -22,7 +23,7 @@ class AuthRepository {
   Optional<Account> byEmail(String email) {
     return jdbc.sql(
             """
-            select id, password_hash, role, display_name from users
+            select id, password_hash, role, display_name, must_change_password from users
             where lower(email) = lower(?)
             """)
         .param(email)
