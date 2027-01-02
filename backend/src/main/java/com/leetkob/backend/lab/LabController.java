@@ -125,6 +125,9 @@ class LabController {
     body.put("wallTimeMs", 3 * lab.cpuTimeMs());
     body.put("memoryMb", lab.memoryMb());
     body.put("constraints", repository.constraints(lab.id()));
+    body.put(
+        "constraintsEditedAt",
+        repository.constraintsEditedAt(lab.id()).map(TIME::format).orElse(null));
     if (ta) {
       body.put("costCapUsd", lab.costCapUsd());
       body.put("tests", repository.tests(lab.id()));

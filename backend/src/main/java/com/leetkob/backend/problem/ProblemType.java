@@ -12,6 +12,8 @@ public enum ProblemType {
   LAB_NOT_FOUND("lab-not-found", 404, "Lab not found"),
   SUBMISSION_NOT_FOUND("submission-not-found", 404, "Submission not found"),
   FINDING_NOT_FOUND("finding-not-found", 404, "Finding not found"),
+  CONSTRAINT_NOT_FOUND("constraint-not-found", 404, "Constraint not found"),
+  CONSTRAINT_EDIT_NOT_ALLOWED("constraint-edit-not-allowed", 409, "Constraint edit is not allowed"),
   CLASS_NOT_FOUND("class-not-found", 404, "Class not found"),
   CLASS_ACCESS_DENIED("class-access-denied", 403, "Class action is not allowed"),
   METHOD_NOT_ALLOWED("method-not-allowed", 405, "Method not allowed"),
