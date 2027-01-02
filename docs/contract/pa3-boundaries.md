@@ -1,4 +1,4 @@
-# PA#3 data boundaries — 1.2.0
+# PA#3 data boundaries - 1.3.0
 
 Schema: `backend/src/main/resources/db/migration/V4__pa3_boundaries.sql`.
 Test: `backend/src/test/java/com/leetkob/backend/Pa3BoundariesMigrationTest.java`.
@@ -33,10 +33,13 @@ Each table has one writer flow. Other flows read it and never write it.
 5. `findings.evidence` is a JSON array of `{"line": <int>, "text": <string>}`.
    `unsure_cause` is null or one of `model`, `schema`, `timeout`, `evidence`, `cost_cap`.
    `findings.code_sha256` and `findings.constraint_text_sha256` (V7) are the SHA-256 hex of
-   the original submitted code and of the constraint text at grading time. A model finding
-   (`source = 'model'`) with the same hashes in the same lab and constraint code is copied to
-   a later submission without a model call (`docs/pa4/cost-cap.md`); findings without hashes
-   are never copied.
+   the original submitted code and of the constraint text at grading time.
+   `findings.normalized_code_sha256` (V12) is the optional SHA-256 of the line-preserving,
+   comment-free and spacing-normalized source. Reuse requires a match on the exact or normalized
+   code hash, lab, constraint code and constraint text hash, with `source = 'model'`.
+   The copied evidence uses the original text from the later submission at the same line numbers.
+   Findings with a null normalized hash can still match through the original hash. See
+   [verdict reuse](../pa4/cost-cap.md#verdict-reuse).
 6. `model_calls` stores provider metadata, token counts, latency and cost, never the
    prompt, the student code or an API key.
 7. `spring.flyway.out-of-order=true` lets the three flows merge their own `V5+`
@@ -49,3 +52,4 @@ Each table has one writer flow. Other flows read it and never write it.
 | 1.0.0 | Initial boundaries for PA#3. |
 | 1.1.0 | `findings.code_sha256` and `findings.constraint_text_sha256` for verdict reuse (T91a). |
 | 1.2.0 | `labs.cost_cap_usd`, the TA's own model cost cap of a lab (T135). |
+| 1.3.0 | V12 adds a nullable normalized-source hash for model verdict reuse (T152). |

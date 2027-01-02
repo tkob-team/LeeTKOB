@@ -999,6 +999,15 @@
 - Validation: G4 removal (`if False and case.gate is not None:` in `GeminiJudge.judge`, restored in a `finally` block): 6 tests red, listed in `docs/pa4/guardrail-tests.md`. `make lint`, `make format-check`, `make typecheck`, `make test` each exited 0 in WSL (backend 174 with 12 skipped, checker 186, frontend 450). `scripts/marking-proxy-check.sh --no-fallback`: `eval/own` 5 calls, 19 s, USD 0.0024, 0 wrongful, recall 8/8, 0/14 unsure, no `cost_cap`; `eval/dev` 47 calls, 193 s, USD 0.0225, recall 37/37, 0/102 unsure, no `cost_cap`, but 1 wrongful in both runs (`reverse-words/s04 C2`: violation instead of the earlier pass; the 102 prompts are identical to the previous run). That pair flips on its own: three runs of `reverse-words` per version gave violation, pass, violation on `main` and violation, pass, violation on this branch. The model is not deterministic at temperature 0 for this pair; the target of 0 wrongful on `eval/dev` is therefore not guaranteed by the checker.
 - By hand: Clarified that a cost cap is an upper ceiling rather than a fixed spend, driving real cost reduction through verdict reuse and `max_output_tokens`; proposed scaling the worker cap dynamically by class size (`max(0.05, 2 × students × constraints × 0.0005)` USD) instead of a fixed figure; proposed re-checking `cost_cap` unsure pairs upon lab close (scoped out as T135); rejected using an LLM to detect student spam since code-based submission limits (T128) handle it without extra model calls; moved the repo clone onto the WSL filesystem after seeing `make` take 25 minutes on Windows mounts (dropping runtime to 1m18s); stopped a new WSL Claude Code session from adding `Co-Authored-By` trailers, had it amend the unpushed commit, and updated settings to prevent repeats; verified that the 1 wrongful pair in `eval/dev` (`reverse-words/s04 C2`) also occurred on `main`, merged #77, and split the flakiness fix into T134; consciously accepted and documented the DB-lock fail-open edge case where the gate only counts the current submission's spend.
 
+## 2027-01-02 - T152 normalized model verdict reuse (B, Hoa)
+
+- **Tool:** Codex.
+- **Kept:** The original hashes, exact-match fallback, same-lab and same-constraint checks, and the cost gate on a cache miss.
+- **Changed:** Added the nullable V12 normalized code hash and its lookup index. Reuse checks source equivalence without moving evidence lines, and displays the later submission's line text. Updated the one test whose documented behavior changed.
+- **Rejected:** Backfilling existing findings, discarding literal or directive spacing, and reusing evidence with an invalid line number.
+- **Validation:** 505 checker tests and Ruff/mypy on Linux, 8 backend/Flyway tests, and 3 previous-checker tests on the V12 schema passed. See [T152 verification](docs/pa6/t152-normalized-verdict-reuse.md#verification).
+- **By hand:** Hoa authorized V12 and approved changing the existing comment-only cache-miss test to a reuse test.
+
 ## 2026-12-01 — T134: verify a model violation before it is reported (A, Hiep)
 
 - Tool: Claude Code (Claude Sonnet 5.5). `.env`, `deploy/.env` and `marking.env` were not read; `marking.env` was passed only through `--env-file` by `scripts/marking-proxy-check.sh`. Unit tests use fake model clients only; real calls only in the marking runs below.
@@ -1567,6 +1576,15 @@
 - **Not covered:** nothing was run against the deployment.
 - **By hand:** Hiep agreed the task split with Hoang, replaced the old public passwords, and tested both roles on `dc6290e` (17:05–17:08).
 
+## 2027-01-02 - T110 prepare PA6 deployed flow evidence (B, Hoa)
+
+- **Tool:** Codex.
+- **Kept:** T164's fresh lab and deployed UI workflow, using synthetic class accounts.
+- **Changed:** Added a PA#6 execution procedure with version gating, seven cases, actual evidence fields and expected grade transitions.
+- **Rejected:** Treating the PA#5 deployment or a successful fixture compile as a PA#6 end-to-end pass.
+- **Validation:** The deployed SHA was still `67103f2`. The two sort-merge fixtures compiled locally and matched all seven expected outputs each after whitespace normalization.
+- **By hand:** Hoa chose to put the deployed E2E procedure in its own PR and required evidence that the team could review before recording the PA6 run.
+
 ## 2026-12-22 - T164: PA#5 walkthrough result (A, Hiep)
 
 - **Tool:** Claude Code; claude.ai as the planning session (the Result section, the screenshot times, the PA5.md changes and the new AGENTS.md rule).
@@ -1701,7 +1719,7 @@
 - Changed: added bounded 4-attempt `State.OOMKilled` rechecks (50, 100, 150 ms) and 6-field container-state parsing/logging (`sandbox_oom_delayed`, `sandbox_exit_137_without_oom`) in `DockerSandbox.java`; added `DockerSandboxOomInspectionTest.java` (8 unit tests); added `memory-inspect` mode to `scripts/sandbox-stress.sh`; wrote `docs/pa6/t189-sandbox-exit-137.md` and updated the post-mortem follow-up row.
 - Rejected: classifying exit 137 as `MEMORY` without Docker `OOMKilled=true` evidence, claiming the 2026-12-16 root cause is proven, logging student code or PII, and fabricating local Docker stress output while Docker Desktop is stopped.
 - Validation: `spotless:check` (0 issues), `checkstyle:check` (0 violations), `DockerSandboxOomInspectionTest` (8/8) and `DockerSandboxOutcomeTest` (4/4) passed locally on Windows JDK 25; `bash -n scripts/sandbox-stress.sh` passed in WSL. Live Docker sandbox verification runs in the PR `sandbox` CI job. Local heavy-load stress probe (`scripts/sandbox-stress.sh memory-inspect 60 12`) remains pending on a running Docker host.
-- By hand: Hoa scoped T189 from the PA#5 post-mortem follow-up and will review the Draft PR diff and decide whether to run the local Docker heavy-load probe before marking ready for Hiep.
+- By hand: Hoa scoped T189 from the PA#5 post-mortem follow-up and authorized the local Docker heavy-load probe on 2027-01-02. The Codex-run probe returned exit 12 in 60/60 runs and observed no exit 137; see [T189 local evidence](docs/pa6/t189-sandbox-exit-137.md#4-local-heavy-load-probe-2027-01-02).
 
 ## 2027-01-01 - T135 cost cap per lab set by the TA (A, Hiep)
 
@@ -1735,6 +1753,15 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Correction** to the "By hand" line of "2026-12-01 — T134 (addendum)", which says Hiep approved the reverts and blocked a third iteration: Claude Code reverted prompts v2 and v3 by the stop rule written in the brief; Hiep read the results afterwards and merged #81; one more round followed, #82.
 - **Validation:** every SHA is in `main`; the recall numbers were read again from the saved reports and the CI job logs; every GitHub link was opened; `make lint` and `make format-check` passed.
 - **By hand:** Hiep listed the tasks he had kept from the assistant, agreed to present T134 for W1 and the API keys for W4.3, accepted the correction to his own T134 line, and read the two original briefs (`#81` and `#82` in `docs/pa6/t184-brief-t134.md`) to confirm they name only env files and contain no key values before merging.
+
+## 2027-01-02 - T115 prepare the PA6 demo rehearsal (B, Hoa)
+
+- **Tool:** Codex.
+- **Kept:** T184's workflow script and the PA5 recording as fallback.
+- **Changed:** Prepared the F1-F11 rehearsal sequence, operator assignments to confirm, version gate and evidence record.
+- **Rejected:** Treating the earlier PA5 walkthrough as the final PA6 rehearsal.
+- **Validation:** Compared the runbook with the PA6 rubric, checked the fixture and evidence paths, and confirmed the VM still served the PA5 SHA. The team rehearsal follows T183.
+- **By hand:** Hoa chose to put the rehearsal runbook in its own PR and asked for reviewable evidence for the demo checks.
 
 ## 2027-01-01 - T191 a source that the hard rules never finished (A, Hiep)
 
@@ -1799,3 +1826,61 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Rejected:** keeping the old name only to leave the tests alone; changing `unauthorized-any.test.tsx`, which failed because the new link was named like the menu entry "Đề bài": the link was renamed instead.
 - **Validation:** new tests for each of the four changes; backend and frontend checks passed.
 - **By hand:** (Hoang writes this line before the merge.)
+## 2027-01-02 - T165 CI stops edits of existing tests until they are approved (C, Hoang)
+
+- **Tool:** Claude Code (analysis of the tracker task, tests, script, workflow, ADR 0005).
+- **Task:** make CI check the `AGENTS.md` rule on existing tests and eval data, which was text only.
+- **Kept:** every existing test, eval file and label; the required checks and the ruleset of `main`.
+- **Changed:** `scripts/test-edit-guard.mjs` and its list in `.github/`; the job `test-edits`, which the required check `test` needs; W2.3 of the T184 evidence.
+- **Rejected:** `author_association` to recognise a team member, because GitHub returns `CONTRIBUTOR` for ours (seen on the review of #151); an approval tied to the exact head commit, because the ruleset requires merging `main` first and every merge would end it; a second workflow on `pull_request_review`, which leaves two checks with one name.
+- **Found:** the first CI run stopped this pull request itself: the test file of the guard names `@Disabled` and `it.skip` as data. It is now guarded against edits only.
+- **Validation:** 26 tests in temporary repositories, 20 of them red against an empty script. Replayed on the 79 pull requests merged since 2026-12-01: 16 would have needed an approval, 63 pass.
+- **By hand:** Before the merge Hoang compared ADR 0005 with `.github/test-edit-guard.json` and found the three accounts (`henry-banana`, `nphoang-itus`, `ThachHaoo`), the test paths, `eval/dev`, `eval/own` and the files of the guard sufficient for the scope of T165. He agreed that a reviewer other than the author must press Approve on GitHub, because the author, or the author's assistant, could set a label without anybody else having seen the diff. He accepted that the guard can miss an added line that weakens a test, such as an early `return`, so that ordinary test cases can still be added without a separate approval for the guard; the reviewer checks that part of the diff.
+
+## 2027-01-02 - T132 access matrix of every endpoint (C, Hoang)
+
+- **Tool:** Claude Code (reading the contracts and controllers, the test, the report).
+- **Task:** call every endpoint with an `{id}` as another student, a TA of another class, with an unknown id and with an id that is not a UUID, and compare with `docs/contract/`.
+- **Kept:** all product code, contracts and existing tests.
+- **Changed:** one new test class, `AccessMatrixContractTest` (242 cases), and `docs/pa6/t132-access-matrix.md`. Endpoints without an id are in the matrix for the role check.
+- **Rejected:** one hand-written test per endpoint, because a new endpoint would be missed in silence; the matrix compares its rows with the endpoints Spring maps.
+- **Found:** no access error. The first run had one failure, in the test itself: its token had no `exp`, which the event stream reads and every real token has.
+- **Validation:** removing two checks on purpose turned 6 cases red; both were restored.
+- **By hand:** Before the merge Hoang compared two rows of the matrix, "wrong role" and "TA of another class", with `docs/contract/get-review-queue.md`; both match. He checked why a TA of another class gets 404 `lab-not-found`: the API gives the same answer as for a lab that does not exist, so that it does not reveal whether the lab exists, while a role that may not call the endpoint gets 403 `forbidden-role`.
+
+## 2027-01-02 - T183 first PA#6 deployment (C, Hoang)
+
+- **Tool:** Claude Code, over SSH on the VM.
+- **Task:** deploy `main` at `12a4507` after the PA#5 marking, with a database backup.
+- **Kept:** `release.sh` and the configuration on the VM; the images of `pa5` for a rollback.
+- **Changed:** the running version, migrations V11 and V12; `docs/pa6/t183-deployment.md`.
+- **Rejected:** waiting for the open pull requests of T148, T147 and T104, because T110 and T115 need the new version now; skipping the host key check, which failed for the host name after the move of the VM: the saved key of the address matched.
+- **Validation:** times and results are in the document. The main flow through the UI was not walked here.
+- **By hand:** Hoang allowed the database backup and then the deployment of `12a4507`, the newest commit on `main`, to the VM, because T110 needs this version for the TA and student flow and T115 needs it for the demo rehearsal. He also signed in to the deployment and compared the commit in the page footer with `12a4507`.
+
+## 2026-12-23 - T166 PA6 self-assessment preparation (B, Hoa)
+
+- Tool: Codex.
+- Kept: official report template and assessment weights, existing evidence and honest scope.
+- Changed: prepared the four-section draft and a companion evidence index with all feature and workflow rows.
+- Rejected: guessing contribution shares or scores, reporting PA5 CI as final PA6 CI, or claiming a Tool: none task for the team without the member's confirmation.
+- Validation: compared F1-F11 and W1.1-W4.3 to the supplied template and checked cited PR authors. T184, final deployment/demo evidence, team agreement and PDF export/submission remain pending.
+
+## 2027-01-02 - T166 sync the PA6 self-assessment with T184 (B, Hoa)
+
+- **Tool:** Codex.
+- **Kept:** The official four sections, scoring rows and evidence from the prior draft. The team sets the points and shares.
+- **Changed:** Reconciled the original T166 entry with the newer entries from main. Updated the W1-W4 evidence to the T184 examples, checked which changes were merged and recorded the PA5 SHA still served by the VM.
+- **Rejected:** Counting the main CI run as evidence for the demo before T183/T115 confirm the SHA, and treating the written test-edit rule alone as full W2.3 credit.
+- **Validation:** Compared each rubric row and weight with the supplied rubric and template. Checked T184 evidence, selected GitHub runs and PRs, and the deployed version endpoint.
+- **By hand:** Pending team review of the points and contribution shares.
+
+## 2027-01-02 - T196 the review queue names the cost cap that stopped a verification (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the labels, the scope of the fix, the G4 result to record).
+- **Task:** when the cost cap refuses the call that verifies a violation, say so in the review queue instead of "Mô hình trả lời unsure", and record the G4 walkthrough on the deployment.
+- **Kept:** the checker, which still sends cause `model`; the backend, the contract, every existing test and eval file.
+- **Changed:** `review-queue.ts` (label, count and Vietnamese reason for the lab cap and the daily cap; a label of its own for any other violation that was not confirmed), one new test file, `docs/pa6/t135-lab-cost-cap.md` and five screenshots.
+- **Rejected:** a new cause from the checker, which would change the contract; looking for the cap text anywhere in the reason, because a model can write the same words.
+- **Validation:** 8 of the 19 new tests failed before the fix and all pass after it. The four `make` commands passed before the push. The fix has not been checked on the deployment.
+- **By hand:** Hiep created the three labs on the deployment, submitted the same file to each as a student, opened the review queue of each lab and took the screenshots. In the lab with the cap 0.0001 he opened C2, where the reason named the cost cap but the label said that the model answered `unsure`; the planning session pointed out the mismatch. He chose to run the fix before the second deployment.
