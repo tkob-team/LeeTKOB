@@ -1,7 +1,7 @@
 # T110 deployed TA and student flow
 
-PA#6 execution is pending T183. The version endpoint on 2027-01-02 ICT still returned
-`67103f2`, the PA#5 tag. This procedure records results for a new lab on the confirmed PA#6 build.
+The procedure below was used for the first PA#6 release. The [execution record](#execution-record)
+contains the actual deployed results and the remaining telemetry check.
 
 ## Setup
 
@@ -52,12 +52,33 @@ expected judge outputs. PA#6 browser, worker, checker and persistence results re
 
 ## Execution record
 
-| Field | Value |
-| --- | --- |
-| Time, operator and deployed SHA | Pending |
-| Lab, submissions and appeals | Pending |
-| Cases 1-7 | Pending |
-| Failures, evidence link and owner | Pending |
+Executed on 2027-01-02, 17:43 to 17:50 ICT (UTC+07) using Playwright and three
+isolated sessions in the synthetic class `Lớp thử nghiệm 1`. The
+[deployment version](https://tkob-leetkob.duckdns.org/api/version) returned HTTP 200 and
+`12a4507176198176cc3bea6158497f7a43f17bfc` before creation and after reload verification.
+[CI for that exact SHA](https://github.com/tkob-team/LeeTKOB/actions/runs/53261706721) passed.
 
-Record actual results per case with the links or file names of the redacted captures. Link any
-unexpected checker verdict or application behavior in T166 alongside the affected feature row.
+| Test record | Value |
+| --- | --- |
+| Lab | `[T110] Sort merge 2027-01-02 17:43`, ID `239472d6-ccef-4618-b2a9-b71651883510` |
+| Deadline | 17:48 ICT |
+| Student 1, fixture s01 | Submission `e6bfc29d-1997-411d-bbbd-14e57110feb1` |
+| Student 2, fixture s04 | Submission `62cc56e3-c8e2-4645-b724-e7732f7491e2` |
+| Appeals | C1 `4107411b-0252-488d-baa4-181fe49b42d3`, C2 `27e93db2-15e1-4431-bb80-53d3427610cf` |
+
+| Case | Status | Observed evidence |
+| --- | --- | --- |
+| 1. Create and read | Pass | Lab creation returned 201 with seven test cases and deductions C1=3 and C2=4. Both students opened the lab and still saw it after reload. |
+| 2. Submit and judge | Pass | Both POSTs returned 201 at 17:44. Both pages showed queued, grading and AC without reload, with AC observed at 17:44:25 ICT. No published deductions were visible. |
+| 3. Early appeal | Pass | The unpublished view had no appeal form. An authenticated A1 contract check on student 2's own test submission returned `409 lab-not-published`. |
+| 4. Sample, block, review | Pass | The UI requested sampling and received 200 after the deadline. The pending set held student 2's C1 and C2 violations and a sampled C2 pass from student 1. Both violation findings cited line 11. The disabled Publish control matched `409 review-incomplete` with 3 pending reviews on the server. All three TA review writes returned 200 and the saved reasons were visible after reload. |
+| 5. Publish | Pass | The Publish response returned 200 at 17:48:51 ICT. Student 1 saw 10/10 and student 2 saw 3/10 with both deductions. [Published TA queue](t110-run/ta-published-review.png) |
+| 6. Appeal and decide | Pass | Both appeals returned 201. TA resolution returned 200 for each. C1 was rejected and C2 accepted. Reviewer, reason and resolution time were visible after reload. Student 2 rose from 3/10 to 7/10 with only C1 deducted, while student 1 remained at 10/10. [Final student view](t110-run/student-result-7.png) |
+| 7. Persist and trace | Partial | TA publication and both student results survived reload and the VM still served the exact original SHA. Loki and Tempo readback remains pending as described below. |
+
+Grafana Explore and the operations dashboard returned HTTP 503 at 17:46 ICT, and the blocker
+was reported during the run. Both pages returned HTTP 200 at 17:50, but Explore redirected the
+Playwright session to sign-in and its anonymous datasource request returned HTTP 401. An
+authorized Grafana viewer can query Loki by submission `62cc56e3-c8e2-4645-b724-e7732f7491e2`
+and Tempo by expected trace ID `62cc56e3c8e24645b724e7732f7491e2`. The Tempo ID is derived from
+the submission UUID. Actual log events and trace spans still need a viewer readback.

@@ -1585,6 +1585,15 @@
 - **Validation:** The deployed SHA was still `67103f2`. The two sort-merge fixtures compiled locally and matched all seven expected outputs each after whitespace normalization.
 - **By hand:** Hoa chose to put the deployed E2E procedure in its own PR and required evidence that the team could review before recording the PA6 run.
 
+## 2027-01-02 - T110 run the PA6 deployed flow (B, Hoa)
+
+- **Tool:** Codex and Playwright CLI.
+- **Kept:** T110's synthetic class procedure and the repository's sort-merge fixtures.
+- **Changed:** Recorded the results of the deployed walkthrough at `12a4507`, including the two precondition refusals, grade transitions, and redacted screenshots.
+- **Rejected:** Counting a derived trace ID or a Grafana sign-in page as telemetry evidence.
+- **Validation:** Cases 1-6 passed. In case 7, published states survived reload and the deploy SHA matched. Loki and Tempo readback still requires viewer access.
+- **By hand:** Hoa provided the three test sessions and required a new `[T110]` lab, isolated browser sessions and redacted evidence.
+
 ## 2026-12-22 - T164: PA#5 walkthrough result (A, Hiep)
 
 - **Tool:** Claude Code; claude.ai as the planning session (the Result section, the screenshot times, the PA5.md changes and the new AGENTS.md rule).
