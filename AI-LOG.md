@@ -1854,3 +1854,13 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Rejected:** Counting the main CI run as evidence for the demo before T183/T115 confirm the SHA, and treating the written test-edit rule alone as full W2.3 credit.
 - **Validation:** Compared each rubric row and weight with the supplied rubric and template. Checked T184 evidence, selected GitHub runs and PRs, and the deployed version endpoint.
 - **By hand:** Pending team review of the points and contribution shares.
+
+## 2027-01-02 - T196 the review queue names the cost cap that stopped a verification (A, Hiep)
+
+- **Tool:** Claude Code; claude.ai as the planning session (the labels, the scope of the fix, the G4 result to record).
+- **Task:** when the cost cap refuses the call that verifies a violation, say so in the review queue instead of "Mô hình trả lời unsure", and record the G4 walkthrough on the deployment.
+- **Kept:** the checker, which still sends cause `model`; the backend, the contract, every existing test and eval file.
+- **Changed:** `review-queue.ts` (label, count and Vietnamese reason for the lab cap and the daily cap; a label of its own for any other violation that was not confirmed), one new test file, `docs/pa6/t135-lab-cost-cap.md` and five screenshots.
+- **Rejected:** a new cause from the checker, which would change the contract; looking for the cap text anywhere in the reason, because a model can write the same words.
+- **Validation:** 8 of the 19 new tests failed before the fix and all pass after it. The four `make` commands passed before the push. The fix has not been checked on the deployment.
+- **By hand:** <SV viết>
