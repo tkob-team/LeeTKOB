@@ -55,7 +55,14 @@ export function LabTable({ labs, revealId }: { labs: LabSummary[]; revealId?: st
                   <td>{formatDateTime(lab.opensAt)}</td>
                   <td>{formatDateTime(lab.dueAt)}</td>
                   <td>{lab.testCount}</td>
-                  <td>{lab.constraintCount}</td>
+                  <td>
+                    <Link
+                      to={`/ta/labs/${encodeURIComponent(lab.id)}`}
+                      aria-label={`Xem lab và ${String(lab.constraintCount)} ràng buộc: ${title}`}
+                    >
+                      {lab.constraintCount}
+                    </Link>
+                  </td>
                   <td>
                     {lab.submissionCount} bài · {lab.studentsSubmitted} sinh viên
                   </td>

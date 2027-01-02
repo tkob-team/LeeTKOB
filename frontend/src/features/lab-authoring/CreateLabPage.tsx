@@ -5,6 +5,8 @@ import { localizedFieldErrors, problemFrom } from '../../api/problem-message';
 import type { ProblemDetails } from '../../api/problem';
 import { usePageTitle } from '../../app/usePageTitle';
 import { Button, ConfirmDialog, FormField, ProblemAlert, useToast } from '../../components/ui';
+import { HARD_RULE_TEMPLATE } from './constraint-decider';
+import { ConstraintDecider, ConstraintGuide } from './ConstraintDecider';
 import type { Classroom, LabDetail, NewLab } from './lab-api';
 import { toIso } from './lab-dates';
 import { errorSummary, labFormErrors } from './lab-form-check';
@@ -125,6 +127,13 @@ export function CreateLabPage({ classroom }: CreateLabPageProps) {
   /** A changed date drops the errors shown for both dates, since either may be the wrong one. */
   function clearDateErrors() {
     clearErrors('opensAt', 'dueAt');
+  }
+
+  function addConstraint(text: string) {
+    setConstraints([
+      ...constraints,
+      { code: `C${String(constraints.length + 1)}`, text, deduction: '' },
+    ]);
   }
 
   /** Opens the ConfirmDialog with `next` and waits for the TA's answer. */
@@ -599,6 +608,7 @@ export function CreateLabPage({ classroom }: CreateLabPageProps) {
         <h2 id="constraints-title" className="lk-panel__title">
           Ràng buộc ({constraints.length})
         </h2>
+        <ConstraintGuide />
         {errors.constraints ? <p className="lk-field__error">{errors.constraints}</p> : null}
         {constraints.map((constraint, index) => {
           const path = `constraints[${String(index)}]`;
@@ -640,6 +650,7 @@ export function CreateLabPage({ classroom }: CreateLabPageProps) {
                   }}
                 />
               </FormField>
+              <ConstraintDecider text={constraint.text} />
               <div>
                 <Button
                   variant="danger"
@@ -653,16 +664,20 @@ export function CreateLabPage({ classroom }: CreateLabPageProps) {
             </fieldset>
           );
         })}
-        <div>
+        <div className="lk-actions">
           <Button
             onClick={() => {
-              setConstraints([
-                ...constraints,
-                { code: `C${String(constraints.length + 1)}`, text: '', deduction: '' },
-              ]);
+              addConstraint('');
             }}
           >
             Thêm ràng buộc
+          </Button>
+          <Button
+            onClick={() => {
+              addConstraint(HARD_RULE_TEMPLATE);
+            }}
+          >
+            Chèn mẫu luật cứng
           </Button>
         </div>
       </section>
