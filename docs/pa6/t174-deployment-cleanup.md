@@ -48,7 +48,7 @@ db "$psql -v apply=1" < docs/pa6/t174-cleanup.sql   # removes
 
 ## Check of the script
 
-On 2027-01-02, on a throwaway `postgres:17-alpine` with migrations V1–V12 and made-up rows under the
+On 2027-01-02, on a throwaway `postgres:17-alpine` with migrations V1–V11 and made-up rows under the
 same ids: the trial run changed nothing; an extra submission in a listed lab stopped the script, and
 so did a TA decision in one; the real run removed 5 labs, 31 submissions, 2 classes and 2 accounts
 and kept the other labs with their submissions and decisions; a second run stopped.
