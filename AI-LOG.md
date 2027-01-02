@@ -1816,3 +1816,20 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** the verification can describe a split, a recursion and a merge and still call it quick sort. The correct solutions of the new set never reached the verification, so that set does not reproduce the problem.
 - **Validation:** 10 new solutions, labels fixed by sha256 before the first call; every run is in the report; 449 calls, about 0.21 USD at paid-tier prices. The daily quota ran out in the last run, after the second version had already failed. The four `make` commands passed before the push.
 - **By hand:** Hiep asked why a correct merge sort still lost points, chose to try a fix before the demo, approved the criteria and the stop rule before the change, and accepted the revert when they were not met.
+
+## 2026-12-23 - T166 PA6 self-assessment preparation (B, Hoa)
+
+- Tool: Codex.
+- Kept: official report template and assessment weights, existing evidence and honest scope.
+- Changed: prepared the four-section draft and a companion evidence index with all feature and workflow rows.
+- Rejected: guessing contribution shares or scores, reporting PA5 CI as final PA6 CI, or claiming a Tool: none task for the team without the member's confirmation.
+- Validation: compared F1-F11 and W1.1-W4.3 to the supplied template and checked cited PR authors. T184, final deployment/demo evidence, team agreement and PDF export/submission remain pending.
+
+## 2027-01-02 - T166 sync the PA6 self-assessment with T184 (B, Hoa)
+
+- **Tool:** Codex.
+- **Kept:** The official four sections, scoring rows and evidence from the prior draft. The team sets the points and shares.
+- **Changed:** Reconciled the original T166 entry with the newer entries from main. Updated the W1-W4 evidence to the T184 examples, checked which changes were merged and recorded the PA5 SHA still served by the VM.
+- **Rejected:** Counting the main CI run as evidence for the demo before T183/T115 confirm the SHA, and treating the written test-edit rule alone as full W2.3 credit.
+- **Validation:** Compared each rubric row and weight with the supplied rubric and template. Checked T184 evidence, selected GitHub runs and PRs, and the deployed version endpoint.
+- **By hand:** Pending team review of the points and contribution shares.
