@@ -1825,7 +1825,8 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Changed:** `reviewerName` in each grade adjustment (contract grade-adjustments 1.1.0, as in appeals 1.1.0). The button is now "Tải lại điểm và khiếu nại", because it loads and does not change anything. Six lines in `StudentAppeals.test.tsx` and `StudentAppeals.refresh.test.tsx` look for that name, so they changed with it in a commit of their own; the task foresaw this and it needs an approval.
 - **Rejected:** keeping the old name only to leave the tests alone; changing `unauthorized-any.test.tsx`, which failed because the new link was named like the menu entry "Đề bài": the link was renamed instead.
 - **Validation:** new tests for each of the four changes; backend and frontend checks passed.
-- **By hand:** (Hoang writes this line before the merge.)
+- **By hand:** Hoang agreed to the name "Tải lại điểm và khiếu nại", because it says that the button fetches the newest data, while "Cập nhật" can make students think that they are changing their grade or appeal.
+
 ## 2027-01-02 - T165 CI stops edits of existing tests until they are approved (C, Hoang)
 
 - **Tool:** Claude Code (analysis of the tracker task, tests, script, workflow, ADR 0005).
