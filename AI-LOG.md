@@ -1576,14 +1576,14 @@
 - **Not covered:** nothing was run against the deployment.
 - **By hand:** Hiep agreed the task split with Hoang, replaced the old public passwords, and tested both roles on `dc6290e` (17:05–17:08).
 
-## 2027-01-02 - T110 prepare PA6 deployed flow evidence (B, Hoa)
+## 2027-01-02 - T110 PA6 deployed flow (B, Hoa)
 
-- **Tool:** Codex.
-- **Kept:** T164's fresh lab and deployed UI workflow, using synthetic class accounts.
-- **Changed:** Added a PA#6 execution procedure with version gating, seven cases, actual evidence fields and expected grade transitions.
-- **Rejected:** Treating the PA#5 deployment or a successful fixture compile as a PA#6 end-to-end pass.
-- **Validation:** The deployed SHA was still `67103f2`. The two sort-merge fixtures compiled locally and matched all seven expected outputs each after whitespace normalization.
-- **By hand:** Hoa chose to put the deployed E2E procedure in its own PR and required evidence that the team could review before recording the PA6 run.
+- **Tool:** Codex and Playwright CLI.
+- **Kept:** The isolated synthetic class procedure, the human-gate and appeal contract checks, and the repository's sort-merge fixtures.
+- **Changed:** Recorded the deployed walkthrough at `12a4507`, including both precondition refusals, grade transitions, redacted screenshots, and the Grafana readback.
+- **Rejected:** Running the PA6 cases against the earlier PA5 deployment; counting a derived trace ID or a Grafana sign-in page as telemetry evidence.
+- **Validation:** Each fixture matched all seven expected judge outputs locally. On the PA6 deployment, all seven cases passed, published states survived reload, and the deployed SHA matched before and after the walkthrough. Grafana returned 18 matching Loki events and a connected 22-span Tempo trace across the API and both workers.
+- **By hand:** Hoa chose a separate PR for the deployed walkthrough, supplied synthetic test access, required a new `[T110]` lab and isolated browser sessions, and signed in to Grafana for the evidence readback.
 
 ## 2026-12-22 - T164: PA#5 walkthrough result (A, Hiep)
 

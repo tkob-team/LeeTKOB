@@ -1,0 +1,147 @@
+{
+  "submission_id": "62cc56e3-c8e2-4645-b724-e7732f7491e2",
+  "trace_id": "62cc56e3c8e24645b724e7732f7491e2",
+  "query_window_utc": {
+    "from": "2027-01-02T10:43:00Z",
+    "to": "2027-01-02T10:51:00Z"
+  },
+  "loki": {
+    "datasource": "grafanacloud-logs",
+    "query": "{job=\"leetkob\"} | json | submission_id=\"62cc56e3-c8e2-4645-b724-e7732f7491e2\"",
+    "http": 200,
+    "match_count": 18,
+    "events": [
+      {
+        "utc": "2027-01-02T10:44:16.667Z",
+        "service": "api",
+        "event": "submission_queued"
+      },
+      {
+        "utc": "2027-01-02T10:44:16.760Z",
+        "service": "judge-worker",
+        "event": "judge_claimed"
+      },
+      {
+        "utc": "2027-01-02T10:44:20.821Z",
+        "service": "judge-worker",
+        "event": "sandbox_compile"
+      },
+      {
+        "utc": "2027-01-02T10:44:21.429Z",
+        "service": "judge-worker",
+        "event": "sandbox_run"
+      },
+      {
+        "utc": "2027-01-02T10:44:22.003Z",
+        "service": "judge-worker",
+        "event": "sandbox_run"
+      },
+      {
+        "utc": "2027-01-02T10:44:22.559Z",
+        "service": "judge-worker",
+        "event": "sandbox_run"
+      },
+      {
+        "utc": "2027-01-02T10:44:23.138Z",
+        "service": "judge-worker",
+        "event": "sandbox_run"
+      },
+      {
+        "utc": "2027-01-02T10:44:23.703Z",
+        "service": "judge-worker",
+        "event": "sandbox_run"
+      },
+      {
+        "utc": "2027-01-02T10:44:24.253Z",
+        "service": "judge-worker",
+        "event": "sandbox_run"
+      },
+      {
+        "utc": "2027-01-02T10:44:24.866Z",
+        "service": "judge-worker",
+        "event": "sandbox_run"
+      },
+      {
+        "utc": "2027-01-02T10:44:24.874Z",
+        "service": "judge-worker",
+        "event": "judge_verdict_saved"
+      },
+      {
+        "utc": "2027-01-02T10:44:26.292Z",
+        "service": "checker-worker",
+        "event": "checker_claimed"
+      },
+      {
+        "utc": "2027-01-02T10:44:26.508Z",
+        "service": "checker-worker",
+        "event": "constraint_decided"
+      },
+      {
+        "utc": "2027-01-02T10:44:27.523Z",
+        "service": "checker-worker",
+        "event": "model_attempt"
+      },
+      {
+        "utc": "2027-01-02T10:44:31.268Z",
+        "service": "checker-worker",
+        "event": "model_attempt"
+      },
+      {
+        "utc": "2027-01-02T10:44:35.169Z",
+        "service": "checker-worker",
+        "event": "model_attempt"
+      },
+      {
+        "utc": "2027-01-02T10:44:35.173Z",
+        "service": "checker-worker",
+        "event": "constraint_decided"
+      },
+      {
+        "utc": "2027-01-02T10:44:35.207Z",
+        "service": "checker-worker",
+        "event": "checker_finished"
+      }
+    ]
+  },
+  "tempo": {
+    "datasource": "grafanacloud-traces",
+    "http": 200,
+    "span_count": 22,
+    "matched_span_count": 22,
+    "linked_child_spans": 21,
+    "services": [
+      {
+        "service": "api",
+        "span_count": 1,
+        "span_names": [
+          "submission.accept"
+        ]
+      },
+      {
+        "service": "checker-worker",
+        "span_count": 10,
+        "span_names": [
+          "checker.grade",
+          "checker.constraint",
+          "checker.hard_rule",
+          "checker.semantic",
+          "model.attempt",
+          "checker.findings.persist"
+        ]
+      },
+      {
+        "service": "judge-worker",
+        "span_count": 11,
+        "span_names": [
+          "judge.queue.wait",
+          "judge.grade",
+          "sandbox.compile",
+          "sandbox.run",
+          "judge.verdict.persist"
+        ]
+      }
+    ]
+  },
+  "scope": "Read back through the authenticated Grafana session. Export limited to synthetic identifiers, timestamps, service and event/span names, and counts.",
+  "readback_at_utc": "2027-01-02T11:00:26+00:00"
+}
