@@ -1817,17 +1817,6 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Validation:** 10 new solutions, labels fixed by sha256 before the first call; every run is in the report; 449 calls, about 0.21 USD at paid-tier prices. The daily quota ran out in the last run, after the second version had already failed. The four `make` commands passed before the push.
 - **By hand:** Hiep asked why a correct merge sort still lost points, chose to try a fix before the demo, approved the criteria and the stop rule before the change, and accepted the revert when they were not met.
 
-## 2027-01-02 - T188 the lab form says who decides a constraint (C, Hoang)
-
-- **Tool:** Claude Code (implementation from the acceptance list Hiep wrote in the tracker).
-- **Task:** while a TA types a constraint, show whether the hard rules or the model decides it and why; add a guide and an example button.
-- **Kept:** the checker, the API, the database and every existing test.
-- **Changed:** `constraint-decider.ts` repeats `banned_names` in TypeScript, and both run `checker/tests/banned_names_examples.json` (declared as a frontend input in `.github/ci-services.json`). "When reviewing the lab" had no page for a TA, so `/ta/labs/{labId}` shows the lab read-only, linked from the constraint count of the lab table.
-- **Rejected:** an endpoint that asks the checker, because the task allows no API change; putting the example into an empty constraint the TA is writing, which could overwrite text.
-- **Found:** Python and JavaScript disagree on U+FEFF as white space; one shared example covers it.
-- **Changed after Hiep's review:** the label says "các tên được xét" instead of "cấm", and the guide says why to split a ban and a permission: since T190 a name that the text only allows gives `unsure`, not a violation.
-- **Validation:** 23 shared examples on both sides, 18 more frontend tests; `make` checks passed, except 7 existing checker tests that need Linux process limits and fail on macOS.
-- **By hand:** (Hoang writes this line before the merge.)
 ## 2027-01-02 - T174 script to clean the deployment (C, Hoang)
 
 - **Tool:** Claude Code (read-only listing of the deployment database, the script, its test).
@@ -1907,3 +1896,15 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Rejected:** a new cause from the checker, which would change the contract; looking for the cap text anywhere in the reason, because a model can write the same words.
 - **Validation:** 8 of the 19 new tests failed before the fix and all pass after it. The four `make` commands passed before the push. The fix has not been checked on the deployment.
 - **By hand:** Hiep created the three labs on the deployment, submitted the same file to each as a student, opened the review queue of each lab and took the screenshots. In the lab with the cap 0.0001 he opened C2, where the reason named the cost cap but the label said that the model answered `unsure`; the planning session pointed out the mismatch. He chose to run the fix before the second deployment.
+
+## 2027-01-02 - T188 the lab form says who decides a constraint (C, Hoang)
+
+- **Tool:** Claude Code (implementation from the acceptance list Hiep wrote in the tracker).
+- **Task:** while a TA types a constraint, show whether the hard rules or the model decides it and why; add a guide and an example button.
+- **Kept:** the checker, the API, the database and every existing test.
+- **Changed:** `constraint-decider.ts` repeats `banned_names` in TypeScript, and both run `checker/tests/banned_names_examples.json` (declared as a frontend input in `.github/ci-services.json`). "When reviewing the lab" had no page for a TA, so `/ta/labs/{labId}` shows the lab read-only, linked from the constraint count of the lab table.
+- **Rejected:** an endpoint that asks the checker, because the task allows no API change; putting the example into an empty constraint the TA is writing, which could overwrite text.
+- **Found:** Python and JavaScript disagree on U+FEFF as white space; one shared example covers it.
+- **Changed after Hiep's review:** the label says "các tên được xét" instead of "cấm", and the guide says why to split a ban and a permission: since T190 a name that the text only allows gives `unsure`, not a violation.
+- **Validation:** 23 shared examples on both sides, 18 more frontend tests; `make` checks passed, except 7 existing checker tests that need Linux process limits and fail on macOS.
+- **By hand:** (Hoang writes this line before the merge.)
