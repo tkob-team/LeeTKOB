@@ -1,5 +1,7 @@
 package com.leetkob.backend.grade;
 
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -172,6 +174,19 @@ class GradeAdjustmentContractTest {
     scores(10);
     assertEquals(
         1, jdbc.sql("select count(*) from appeal_resolutions").query(Integer.class).single());
+  }
+
+  @Test
+  void eachAdjustmentCarriesTheNameOfItsReviewer() throws Exception {
+    publish();
+    adjust(ta, submission.toString(), "8", "No name yet")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.adjustments[0]").value(hasKey("reviewerName")))
+        .andExpect(jsonPath("$.adjustments[0].reviewerName").value(nullValue()));
+    jdbc.sql("update users set display_name = 'Trợ giảng A' where id = ?").param(ta).update();
+    mvc.perform(get("/labs/" + lab + "/grades").with(actor(ta, "TA")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[*].adjustments[*].reviewerName").value("Trợ giảng A"));
   }
 
   private ResultActions adjust(UUID reviewer, String id, String score, String reason)
