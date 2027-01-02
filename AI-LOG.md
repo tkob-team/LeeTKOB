@@ -1817,6 +1817,17 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Validation:** 10 new solutions, labels fixed by sha256 before the first call; every run is in the report; 449 calls, about 0.21 USD at paid-tier prices. The daily quota ran out in the last run, after the second version had already failed. The four `make` commands passed before the push.
 - **By hand:** Hiep asked why a correct merge sort still lost points, chose to try a fix before the demo, approved the criteria and the stop rule before the change, and accepted the revert when they were not met.
 
+## 2027-01-02 - T174 script to clean the deployment (C, Hoang)
+
+- **Tool:** Claude Code (read-only listing of the deployment database, the script, its test).
+- **Task:** remove the red team, `[test]` and `grading-walk-1512` data and the two trial accounts, without touching the PA#5 marking and load data.
+- **Kept:** every row outside the list, among them the PA#5 marking class, the load classes and the G4 labs.
+- **Changed:** `docs/pa6/t174-cleanup.sql` and `docs/pa6/t174-deployment-cleanup.md`. In a commit of its own: W2.3 in `docs/pa6/t184-workflow-evidence.md` is complete, with the red and the green run of #171.
+- **Found:** the submissions of the lab D01 are by a shared test account, so the database does not show who made it. Hiep confirmed that it belongs to the red team, and it stays in the list.
+- **Rejected:** deleting by a name pattern, because a pattern also takes rows nobody looked at; `session_replication_role = replica`, which switches off every trigger and foreign key.
+- **Validation:** on a throwaway PostgreSQL with the real migrations: trial run, refusal on an unexpected row, real run, second run. On the deployment the removed rows were the approved ones: 6 labs, 38 submissions, 2 classes, 2 accounts.
+- **By hand:** Hoang gave the order to delete after Hiep had approved the numbers of the trial run and Hoa had confirmed that nobody was using the deployment. He kept D01 in the list because Hiep confirmed that it is a lab of the red team; all seven submissions are by the shared account `sv1`, so the database does not tell who made it.
+
 ## 2027-01-02 - T177 four wording and navigation fixes from the walkthrough of 2026-12-22 (C, Hoang)
 
 - **Tool:** Claude Code.
@@ -1896,7 +1907,7 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** Python and JavaScript disagree on U+FEFF as white space; one shared example covers it.
 - **Changed after Hiep's review:** the label says "các tên được xét" instead of "cấm", and the guide says why to split a ban and a permission: since T190 a name that the text only allows gives `unsure`, not a violation.
 - **Validation:** 23 shared examples on both sides, 18 more frontend tests; `make` checks passed, except 7 existing checker tests that need Linux process limits and fail on macOS.
-- **By hand:** (Hoang writes this line before the merge.)
+- **By hand:** Before the merge Hoang typed `Do not use std::sort` in the form that creates a lab and saw the label change from "Mô hình quyết" to "Luật cứng quyết" once `std::sort` stood in backticks. He found the guide clear enough for a TA, because it has an example with the names in backticks and explains why a ban and a permission should be two constraints.
 
 ## 2027-01-02 - T148 temporary passwords, changing a password and the reset (C, Hoang)
 
@@ -1918,3 +1929,4 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** a finding of a deleted constraint would have blocked Publish for ever, since the count of pending reviews does not look at the constraints; the comparison in the worker prevents it.
 - **Validation:** contract tests for each rule and for sampling, Publish and the score after an edit; worker tests that edit, delete and lower between grading and storing.
 - **By hand:** Hoang asked to lower only the deduction of C1 from 3 to 2, with the same text, to check whether a change of the deduction makes the TA review again. The assistant reviewed the whole queue and then edited C1 on localhost: "Công bố điểm" was locked again, with exactly one item to review, C1, both when the queue was opened first and after a reload.
+- **By hand:** Hoang chose to open `/student/labs` directly in a private window, to check whether a temporary password can be used outside the page that changes it. The assistant checked this on localhost: `sv2` was sent to `/account/password`, and reached the list of labs after changing the password.
