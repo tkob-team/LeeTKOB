@@ -1838,3 +1838,14 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Found:** the first version accepted a line break in a password, which no password field can type again; a contract test caught it.
 - **Validation:** backend and frontend checks passed; the access matrix of T132 has rows for both endpoints.
 - **By hand:** (Hoang writes this line before the merge.)
+
+## 2027-01-02 - T147 students register themselves (A, Hoang)
+
+- **Tool:** Claude Code.
+- **Task:** registration with email, password and MSSV, always as STUDENT, limited like signing in; the class is joined with the invite code that exists already.
+- **Kept:** `POST /classes/join`, the sign-in and its limits, every test of `main`.
+- **Changed:** migration V14 (`users.student_code`), `POST /auth/register` (contract `register.md` 1.0.0), the page `/register`, `studentCode` for the administrator (classes 1.6.0). In the access matrix the list of public endpoints has one more entry.
+- **Rejected:** ignoring a `role` field in silence, because a refusal shows the attempt; counting refused registrations together with failed sign-ins, because one address could then lock a campus out of signing in; 20 registrations per address, because a class shares one.
+- **Open:** the email and the MSSV are not verified, so somebody can take the number of another student. Written in section 5 of the contract.
+- **Validation:** contract tests with 80 registrations from one address and with simultaneous requests; backend and frontend checks passed.
+- **By hand:** (Hoang writes this line before the merge.)
