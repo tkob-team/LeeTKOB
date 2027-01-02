@@ -1766,4 +1766,4 @@ Written on 2027-01-01 for work done earlier, around the PA#4 entries of 2026-12-
 - **Rejected:** translating `hard rule failed: <type>` under `hard_rule`, because the worker stores it as `guardrail`; a test that reads `hard_rules.py`, because it would need a change in `.github/ci-services.json`, outside this task.
 - **Validation:** new tests `review-queue.hard-rule-reasons.test.ts` (45, of which 12 were red first) and `ReviewQueuePage.hard-rule-cause.test.tsx` (8, of which 1 was red first); the others check what must not change. The nine sentences were compared with `hard_rules.py`, and six of them were also produced by running the checker. The four `make` commands passed before the push.
 - **Not covered:** nothing fails when a sentence changes in the checker later; the page then shows the English sentence.
-- **By hand:** <SV viết>
+- **By hand:** Hiep put this task before the PA#6 deployment, limited it to the frontend, and read the report and the list of reasons not checked by running the checker before merging.
